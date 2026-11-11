@@ -1,0 +1,106 @@
+.container {
+  width: min(100% - 2rem, 68rem);
+  margin-inline: auto;
+}
+
+.site-header {
+  background: #fff;
+  border-bottom: 1px solid #dce6dd;
+}
+
+.header-content {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 2rem;
+  padding-block: 1rem;
+}
+
+.wordmark {
+  color: #20553b;
+  font-size: 1.3rem;
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.nav-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nav-list a {
+  display: inline-block;
+  padding-block: 0.25rem;
+  text-decoration: none;
+}
+
+.nav-list a:hover {
+  text-decoration: underline;
+}
+
+main {
+  padding-block: clamp(1.25rem, 5vw, 4rem);
+}
+
+.welcome {
+  padding: clamp(1.5rem, 6vw, 4rem);
+  border-radius: 1.25rem;
+  background: #173e2c;
+  color: #fff;
+}
+
+.welcome h1 {
+  margin: 0;
+  font-size: clamp(2rem, 5vw, 4rem);
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+}
+
+.welcome p {
+  max-width: 42ch;
+  margin: 1rem 0 0;
+  color: #dbebdd;
+  font-size: 1.125rem;
+}
+
+.section-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.section-card {
+  display: flex;
+  flex-direction: column;
+  padding: 1.25rem;
+  background: #fff;
+  border: 1px solid #dce6dd;
+  border-radius: 1rem;
+  scroll-margin-top: 1rem;
+}
+
+.section-card:target {
+  border-color: #256344;
+}
+
+.section-card h2 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.section-card p {
+  margin: 0.5rem 0 1rem;
+  color: #485b51;
+}
+
+.section-card small {
+  margin-top: auto;
+  color: #256344;
+  font-weight: 650;
+}
