@@ -88,7 +88,7 @@ export default function MarketplaceSearch({ value, category, onSearch, onCommit 
       }}
     >
       <button ref={toggle} type="button" className="marketplace-search-trigger" aria-label="Search listings" title={term ? `Search listings: ${term}` : 'Search listings'} aria-expanded={visible} aria-controls={visible ? fieldId : undefined} onClick={() => visible ? collapse() : setVisible(true)}>
-        <Search size={18} aria-hidden="true" />
+        <Search size={16} aria-hidden="true" />
         {!visible && term && <span className="activity-search-dot" aria-hidden="true" />}
       </button>
       {!visible && term && <span className="activity-sr-only">Search filter active: {value}</span>}

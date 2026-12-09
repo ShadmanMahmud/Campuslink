@@ -41,7 +41,9 @@ async function value(el,next){assert.ok(el);await act(async()=>{const proto=el.t
 await mount('/marketplace');assert.equal(host.querySelectorAll('h1').length,1);assert.ok(host.textContent.includes('Student Seller'));assert.ok(host.querySelector(`a[href="/marketplace/${id}"]`));assert.ok(host.textContent.includes('RM'));assert.ok(button('Next'))
 assert.equal(button('Search listings').textContent,'')
 assert.ok(button('Search listings').querySelector('svg'))
-assert.deepEqual([...host.querySelectorAll('.marketplace-filters > select')].map(select=>select.getAttribute('aria-label')),['Category','Sort by'])
+const defaultFilters=[...host.querySelectorAll('.marketplace-filters select')]
+assert.deepEqual(defaultFilters.map(select=>select.getAttribute('aria-label')),['Category','Sort by'])
+assert.deepEqual(defaultFilters.map(select=>select.selectedOptions[0].textContent),['Category','Sort by'])
 assert.equal(host.querySelector('.marketplace-filters > label'),null)
 assert.equal(host.querySelector('[role=combobox]'),null);await click(button('Search listings'));const search=host.querySelector('[role=combobox]');assert.equal(document.activeElement,search);await value(search,'camp');assert.ok(host.querySelector('[role=listbox]'));await act(async()=>search.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true})));assert.ok(search.getAttribute('aria-activedescendant'));await act(async()=>search.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true})));await settle();assert.ok(host.querySelector('[data-path]').textContent.includes('q=Campus+textbook'))
 await click(button('Close search'));assert.equal(host.querySelector('[role=combobox]'),null);assert.ok(host.querySelector('.activity-search-dot'));assert.ok(host.textContent.includes('Search filter active: Campus textbook'));assert.equal(document.activeElement,button('Search listings'))

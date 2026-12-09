@@ -1080,3 +1080,5 @@ Production build, lint and all 44 frontend tests passed. Headless Edge verified 
 The Create Listing picker now appends unique files across selections. An over-limit batch leaves the current selection intact, and removing the cover promotes the first remaining photo. The chooser requested multiple selection in Edge at desktop and touch-emulated phone widths. Build, lint and all 44 frontend tests passed, including selection order in the upload payload.
 
 The Marketplace filter toolbar now uses an icon-only collapsed search, compact native filters and an accessible reset icon. Build, lint and the Marketplace regression suite passed. Local Edge verified the layout and search interactions at 1440, 1280, 768, 390 and 360px in Light and Dark, including reduced motion.
+
+A follow-up replaced the outlined toolbar controls with 29px neutral surfaces and reduced the gaps above and below the row from 16px to 8px. Edge confirmed 13px labels and 44px mobile targets in both themes. The measurements and screenshots use isolated Marketplace fixtures.
