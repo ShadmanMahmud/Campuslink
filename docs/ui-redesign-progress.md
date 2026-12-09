@@ -1042,3 +1042,7 @@ Checkpoint is owner visual review of the Student Home pilot on the design branch
 Refined the welcome banner, first-name greeting, illustrated discovery grid and Campus updates hierarchy on `design/editorial-bento`. Updated `src/profile/StudentHome.tsx`, `src/profile/StudentHomeView.tsx`, `src/profile/student-home.css`, `src/ui/tokens.css`, the isolated component preview, the Student Home regression test and both design documents.
 
 Build, lint, 43 frontend checks, five sandbox checks and the tile token contrast checks passed. Contrast checks covered main text, secondary text and icon accents against each of the three solid tile surfaces in both themes. Home regressions cover invitation priority, discovery destinations, first-name greeting, account isolation, notice labels and expansion. Browser review was attempted again. The local preview connection timed out before rendering, so viewport screenshots and rendered Light/Dark checks remain pending. Approved campus photography remains pending. Pause at the Student Home review checkpoint.
+
+## Design System 2.0 — Stage 2B photo foundations
+
+Prepared private identity photo metadata, closed-by-default upload RPCs, bucket-scoped policies, role checks, and durable cleanup contracts on the editorial branch. No frontend photo controls or hosted changes were made. The separate profile hardening candidate remains outside the deployable migration chain while full hosted policies and grant sources are pending. See the [Stage 2B implementation and deployment review](identity-photo-stage-2b.md).

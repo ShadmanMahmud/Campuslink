@@ -432,6 +432,22 @@ process.chdir(path.resolve(__dirname, '../..'))
       assert.equal((await q('select count(*) n from campuslink_private.club_event_photo_revision_intents where plan_id=$1',[mediaPlan]))[0].n,0)
       console.log('PASS queued photo revision/cleanup: no retired attachment or leaked intent (serialized engine)')
     }
+    if (process.env.CAMPUSLINK_TEST_IDENTITY_PHOTOS === '1') {
+      await db.exec('reset role')
+      // Match the hosted Storage bucket RLS flag for this compatibility replay.
+      await db.exec('alter table storage.buckets enable row level security')
+      const beforeIdentityPhotos = await fingerprint()
+      for (const name of ['20261205000100_identity_photo_foundation.sql','20261205000200_identity_photo_storage.sql']) {
+        await db.exec(fs.readFileSync('supabase/migrations/'+name,'utf8'))
+      }
+      const existingIdentityPhotoKeys = new Set(beforeIdentityPhotos.map(row => `${row.kind}:${row.id}`))
+      const existingAfterIdentityPhotos = (await fingerprint()).filter(row => existingIdentityPhotoKeys.has(`${row.kind}:${row.id}`))
+      assert.deepEqual(existingAfterIdentityPhotos, beforeIdentityPhotos, 'An existing policy or function changed during identity-photo installation')
+      for (const name of ['club_post_images.sql','club_post_image_download_operations.sql','identity_photo_foundation.sql']) {
+        await db.exec(fs.readFileSync('supabase/tests/'+name,'utf8'))
+        console.log('PASS after identity photo migrations',name)
+      }
+    }
     console.log('NOTE: PGlite is serialized; independent-session lock races require native PostgreSQL later.')
   } finally { await db.close() }
 })().catch(error => { console.error(error.message,error.code,error.where,error.detail); process.exitCode=1 })
