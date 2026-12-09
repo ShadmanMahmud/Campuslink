@@ -1,4 +1,4 @@
--- Review-only. Verify deployed Marketplace seller RPC compatibility before promotion.
+-- Keep the existing Marketplace seller RPC and its read privileges intact.
 begin;
 set local lock_timeout = '5s';
 lock table public.profiles in access exclusive mode;
@@ -7,7 +7,7 @@ lock table public.profiles in access exclusive mode;
 revoke truncate, references, trigger on public.profiles from public, anon, authenticated, service_role;
 do $$
 begin
-  -- PostgreSQL 17 introduced MAINTAIN. Keep the same candidate executable
+  -- PostgreSQL 17 introduced MAINTAIN. Keep the migration executable
   -- against older local runtimes without parsing an unknown privilege.
   if current_setting('server_version_num')::integer >= 170000 then
     execute 'revoke maintain on public.profiles from public, anon, authenticated, service_role';

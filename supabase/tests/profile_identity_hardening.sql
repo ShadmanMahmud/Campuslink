@@ -26,7 +26,14 @@ begin
   -- Pre-existing values stay intact when unrelated fields are edited.
   insert into profiles(id,full_name,university,student_id,course,email)
     values(outsider,'Legacy','Taylor''s University','legacy-student-id','Course',outsider||'@sd.taylors.edu.my');
-  insert into public.fixture_marketplace_sellers(seller_id) values(outsider);
+  insert into public.marketplace_listings(seller_id) values(outsider),(outsider);
+  set local role anon;
+  begin perform 1 from public.get_marketplace_sellers();
+    raise exception 'Anonymous Marketplace RPC allowed'; exception when insufficient_privilege then null; end;
+  reset role;
+  set local role authenticated;
+  assert not exists(select 1 from public.get_marketplace_sellers());
+  reset role;
   perform set_config('request.jwt.claim.sub',student::text,true);
   perform set_config('request.jwt.claims',jsonb_build_object('email',lower(address))::text,true);
   set local role authenticated;
@@ -35,8 +42,14 @@ begin
   update profiles set full_name='Updated Student',course='Updated Course' where id=student;
   assert (select full_name='Updated Student' and course='Updated Course' and email=stored_address from profiles where id=student);
   assert not exists(select 1 from profiles where id=outsider);
-  assert (select count(*)=1 and bool_and(id=outsider and full_name='Legacy' and university='Taylor''s University')
-    from public.get_marketplace_sellers());
+  assert (select jsonb_agg(to_jsonb(s)) = jsonb_build_array(jsonb_build_object(
+    'id',outsider,'full_name','Legacy','university','Taylor''s University'))
+    from public.get_marketplace_sellers() s);
+  perform set_config('request.jwt.claim.sub',unverified::text,true);
+  assert not exists(select 1 from public.get_marketplace_sellers());
+  perform set_config('request.jwt.claim.sub',former::text,true);
+  assert not exists(select 1 from public.get_marketplace_sellers());
+  perform set_config('request.jwt.claim.sub',student::text,true);
   begin update profiles set student_id='forged' where id=student;
     raise exception 'Identity update allowed'; exception when insufficient_privilege then null; end;
   begin update profiles set university='forged' where id=student;
@@ -49,7 +62,7 @@ begin
   update profiles set course='Changed' where id=outsider;
   assert (select course='Changed' and student_id='legacy-student-id' from profiles where id=outsider);
   reset role;
-  delete from public.fixture_marketplace_sellers where seller_id=outsider;
+  delete from public.marketplace_listings where seller_id=outsider;
   delete from profiles where id=outsider;
   set local role authenticated;
   begin insert into profiles(id,university,student_id,email)

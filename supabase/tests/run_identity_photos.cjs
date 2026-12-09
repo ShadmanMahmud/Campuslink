@@ -54,13 +54,21 @@ async function run() {
       try { await db.exec(sql) } catch (error) { console.error('Migration:', migration); throw error }
     }
     await db.exec(`
-      create table public.fixture_marketplace_sellers(seller_id uuid primary key references public.profiles(id));
+      insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
+      select bucket,bucket,false,5242880,array['image/jpeg','image/png','image/webp']
+      from unnest(array['marketplace-images','club-post-images','club-event-images']) bucket
+      on conflict (id) do nothing;
+      create table public.marketplace_listings(id uuid primary key default gen_random_uuid(), seller_id uuid not null);
       create function public.get_marketplace_sellers()
       returns table(id uuid, full_name text, university text)
       language sql stable security definer set search_path='' as $$
         select p.id,p.full_name,p.university from public.profiles p
-        where campuslink_private.is_verified_student()
-          and exists(select 1 from public.fixture_marketplace_sellers f where f.seller_id=p.id)
+        where exists (
+          select 1 from auth.users u
+          where u.id=auth.uid() and u.email_confirmed_at is not null
+            and u.email ~* '^[^[:space:]@]+@sd[.]taylors[.]edu[.]my$'
+        )
+        and exists(select 1 from public.marketplace_listings l where l.seller_id=p.id)
       $$;
       revoke all on function public.get_marketplace_sellers() from public;
       grant execute on function public.get_marketplace_sellers() to authenticated;
@@ -78,7 +86,16 @@ async function run() {
         from unnest(array['anon','authenticated','service_role']) r
       `)).rows[0].granted, true)
     }
-    await db.exec(read('proposals/20261205000000_profile_identity_hardening.sql'))
+    const verify = read('diagnostics/verify_identity_photo_stage_2b.sql')
+    const checkInstallation = async phase => {
+      const results = (await db.exec(phase === 'preflight' ? verify :
+        verify.replace("expected_phase constant text := 'preflight'", "expected_phase constant text := 'installed'")))
+        .flatMap(result => result.rows)
+      assert.equal(results.find(row => row.phase === phase)?.result, 'PASS')
+      return results.find(row => row.baseline)?.baseline
+    }
+    const preflight = await checkInstallation('preflight')
+    await db.exec(read('migrations/20261205000000_profile_identity_hardening.sql'))
     const after = (await db.query(`
       select policyname, permissive, roles, cmd, qual, with_check
       from pg_policies where schemaname='public' and tablename='profiles' and permissive='PERMISSIVE' order by policyname
@@ -87,11 +104,20 @@ async function run() {
     const [sellerAfter] = (await db.exec(sellerDiagnostic))[0].rows
     assert.deepEqual(sellerAfter,sellerBefore,'Existing seller RPC metadata and projection grants must remain intact')
     await db.exec(read('tests/profile_identity_hardening.sql'))
-    console.log('PASS profile hardening with exact hosted policy expressions and ACLs, plus modeled seller RPC (PostgreSQL ' + version + ')')
+    console.log('PASS profile hardening with hosted profile policies, ACLs and Marketplace seller behavior (PostgreSQL ' + version + ')')
     for (const name of ['20261205000100_identity_photo_foundation.sql','20261205000200_identity_photo_storage.sql']) {
       await db.exec(read('migrations/' + name))
       console.log('PASS apply locally', name)
     }
+    assert.deepEqual(await checkInstallation('installed'), preflight,
+      'Existing seller RPC, legacy policies and bucket configuration must match the preflight baseline')
+    await assert.rejects(checkInstallation('preflight'), /Unexpected profile .* in preflight/)
+    await db.exec('rollback')
+    await db.exec('update campuslink_private.identity_photo_rollout set uploads_enabled=true')
+    await assert.rejects(checkInstallation('installed'), /rollout flag must be false/)
+    await db.exec('rollback')
+    await db.exec('update campuslink_private.identity_photo_rollout set uploads_enabled=false')
+    console.log('PASS read-only preflight and post-installation checks')
     await db.exec(read('tests/identity_photo_foundation.sql'))
     console.log('PASS identity photo lifecycle, policies and role regressions (serialized local engine)')
   } finally {

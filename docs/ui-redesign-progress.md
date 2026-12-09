@@ -1045,10 +1045,10 @@ Build, lint, 43 frontend checks, five sandbox checks and the tile token contrast
 
 ## Design System 2.0 — Stage 2B photo foundations
 
-Prepared private identity photo metadata, closed-by-default upload RPCs, bucket-scoped policies, role checks, and durable cleanup contracts on the editorial branch. No frontend photo controls or hosted changes were made. The separate profile hardening candidate remains outside the deployable migration chain while full hosted policies and grant sources are pending. See the [Stage 2B implementation and deployment review](identity-photo-stage-2b.md).
+Prepared private identity photo metadata, closed-by-default upload RPCs, bucket-scoped policies, role checks, and durable cleanup contracts on the editorial branch. See the [Stage 2B implementation and deployment review](identity-photo-stage-2b.md).
 
 ### Stage 2B hosted profile and cleanup follow-up
 
-The owner supplied full hosted profile policy predicates and confirmed direct API-role grants from postgres. The profile candidate now revokes MAINTAIN where supported, preserves case-insensitive email matching, and validates student ID and university identity against current Auth on profile creation. Local fixtures mirror the hosted predicates and grants. The modeled seller projection remains compatible and the actual hosted seller RPC awaits metadata review.
+The owner supplied the hosted profile policy predicates, direct API-role grants and Marketplace seller compatibility findings. Profile hardening now precedes the photo foundation and Storage migrations. The local seller fixture verifies listing-backed reads, current verified Auth eligibility and the existing three-field projection. The hosted RPC itself is preserved.
 
-Across-slot reservation abuse is bounded by an actor lock and rolling quotas. Completed cleanup paths now have a bounded reconciliation sweep for late arrivals. The private rollout flag remains disabled and cross-student avatar reads remain closed. See the [Stage 2B review guide](identity-photo-stage-2b.md).
+Across-slot reservation abuse is bounded by an actor lock and rolling quotas. Completed cleanup paths have a bounded reconciliation sweep for late arrivals. The private rollout flag remains disabled and cross-student avatar reads remain closed. Dedicated SQL checks, both Club Home replay configurations, build, lint and all 43 frontend checks passed locally. The [Stage 2B review guide](identity-photo-stage-2b.md) includes the read-only preflight and post-installation checks and the manual SQL Editor sequence. Hosted execution, native concurrent sessions and real Storage requests remain pending.
