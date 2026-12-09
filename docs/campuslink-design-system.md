@@ -91,3 +91,11 @@ The Profile Bento grid places editable personal information beside read-only uni
 The shared account disclosure uses the same avatar and an identity block for verified students. Keep native labeled selects for appearance and authorized workspace switching. Keep the existing Profile, Messages and session actions, current-page styling, outside-pointer dismissal, Escape focus return and normal Tab order.
 
 Run `npm run dev:components` and open [the Profile preview](http://localhost:5188/?view=profile) to review initials, the fictional illustrated portrait, loading, errors and the simulated sidebar widths. Use the avatar menu to change appearance. The production Profile and account menu show initials or the neutral icon. The illustrated portrait is served only by the isolated local preview.
+
+### Login and registration
+
+Login and registration share a Midnight Blue editorial panel and an adjacent form panel. The panels stack on tablets and phones, with a compact illustration and full-width form controls. The original architectural illustration is decorative and stored with the auth UI. Use an approved campus photograph only when its use rights and subject permissions are documented.
+
+Keep the Taylor’s verification requirement beside the form heading and the exact `@sd.taylors.edu.my` domain beside the student email field. Password controls use native buttons and keep the appropriate login or new-password autofill hints. Validation identifies and focuses the affected field. Pending submission disables the controls and announces progress. Successful registration focuses the check-inbox heading and links back to login. Keep the account disclosure available for appearance changes on both auth routes.
+
+Run `npm run dev:components` and open the [login preview](http://localhost:5188/?view=auth) or the [registration preview](http://localhost:5188/?view=auth&mode=signup). The isolated preview can exercise confirmation and client validation by submitting fictional data. Add `fixture=expired`, `fixture=unconfirmed`, `fixture=invalid`, `fixture=network`, or `fixture=pending` to the query string to see the other states. The fixtures make no Supabase calls.

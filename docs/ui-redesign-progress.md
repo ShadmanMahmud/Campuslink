@@ -1060,3 +1060,11 @@ The Student Profile now uses the editorial portrait masthead and adaptive Bento 
 The local Profile preview includes a fictional portrait and loading and error fixtures. Production profile and account avatars use initials or the neutral icon. The project owner deferred backup and hosted photo deployment work. This stage is limited to the Profile and Account Menu UI.
 
 Production build, lint and all 43 frontend tests passed. Headless Edge rendered the isolated preview at 1440, 1280, 768, 390 and 360px in Light and Dark. Checks covered horizontal overflow, dropdown placement and Escape focus return, plus the illustrated portrait, edit focus, and narrow form controls. Screenshots use fictional data. Hosted sign-in, saves and photo behavior were outside the preview run.
+
+## Design System 2.0 — Login and registration
+
+The authentication routes now use an editorial split layout with original local campus art, focused student email and password forms, and a stacked layout at tablet and phone widths. The application header retains the account and appearance controls. The workspace destination rail is hidden on the two authentication routes.
+
+In-place password visibility, field-level validation focus, pending submission, expired-link recovery and the check-inbox confirmation use the existing Supabase password and email confirmation contracts. The student-domain rule, `/login` confirmation redirect, session listener, and verified-student route guards are preserved. No backend deployment or photo work was part of this stage.
+
+Production build, lint and all 44 frontend tests passed. Headless Edge checked both forms at 1440, 1280, 768, 390 and 360px in Light and Dark, including fit and layout transitions. It also exercised Tab and Space password controls, error and confirmation focus, return to login, and expired, unconfirmed and pending states. These checks used isolated fixtures. Hosted sign-in and email delivery were outside this validation.

@@ -76,7 +76,8 @@ function Workspace({ userId, authRevision, profileRevision, accountControls, chi
   const adminWorkspace = adminPath && authorized
   const [collapsed, setCollapsed] = useState(false)
   const destinations = adminWorkspace ? administratorDestinations : studentDestinations
-  const showNavigation = adminWorkspace || !adminPath
+  const authPath = ['/login', '/signup'].includes(workspacePathname(pathname))
+  const showNavigation = !authPath && (adminWorkspace || !adminPath)
   return <WorkspaceAccessContext.Provider value={{ recheck, deny }}>
     <div className="workspace-shell" data-workspace={adminPath ? 'administrator' : 'student'} data-sidebar={showNavigation ? (collapsed ? 'compact' : 'expanded') : 'hidden'}>
       <a className="workspace-skip" href="#workspace-content">Skip to content</a>

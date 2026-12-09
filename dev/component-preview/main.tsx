@@ -11,6 +11,7 @@ import { parseAppearance, useAppearance } from '../../src/workspaces/appearance'
 import { StudentHomeView } from '../../src/profile/StudentHomeView'
 import { VisualAvatar } from '../../src/ui/VisualMedia'
 import { ProfilePreview } from './ProfilePreview'
+import { AuthPreview } from './AuthPreview'
 import '../../src/ui/tokens.css'
 import '../../src/index.css'
 import '../../src/ui/foundations.css'
@@ -104,10 +105,17 @@ export function HomePreview() {
 }
 
 if (import.meta.env.DEV && import.meta.env.MODE === 'component-preview' && location.hostname === 'localhost') {
-  const view = new URLSearchParams(location.search).get('view')
+  const params = new URLSearchParams(location.search)
+  const view = params.get('view')
+  const fixture = params.get('fixture')
+  const authEntry = params.get('mode') === 'signup' ? '/signup' : '/login'
+  const initialEntry = view === 'auth'
+    ? authEntry + (fixture === 'expired' ? '#error=access_denied' : '')
+    : view === 'profile' ? '/profile' : '/'
   createRoot(document.getElementById('root')!).render(
-    <MemoryRouter initialEntries={[view === 'profile' ? '/profile' : '/']}>
-      {view === 'home' ? <HomePreview /> : view === 'profile' ? <ProfilePreview /> : <Preview />}
+    <MemoryRouter initialEntries={[initialEntry]}>
+      {view === 'home' ? <HomePreview /> : view === 'profile' ? <ProfilePreview /> :
+        view === 'auth' ? <AuthPreview fixture={fixture} /> : <Preview />}
     </MemoryRouter>,
   )
 }

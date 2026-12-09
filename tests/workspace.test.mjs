@@ -162,7 +162,7 @@ assert.equal(document.activeElement,account().querySelector('summary'))
 const readsBeforeGuest=profileReads.length
 await mount('/signup',null);assert.equal(document.documentElement.dataset.theme,'dark')
 assert.equal(profileReads.length,readsBeforeGuest);assert.equal(account().querySelector('a[href="/profile"]'),null)
-assert.equal(studentNav().querySelector('a[href="/profile"]'),null)
+assert.equal(studentNav(),null)
 await openAccount();await appearance('light');assert.equal(document.documentElement.dataset.theme,'light')
 await appearance('system')
 await act(async()=>{systemTheme.matches=true;systemTheme.dispatchEvent(new globalThis.Event('change'))})
