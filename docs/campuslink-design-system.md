@@ -102,7 +102,7 @@ Run `npm run dev:components` and open the [login preview](http://localhost:5188/
 
 ### Marketplace
 
-Marketplace uses a compact Midnight Blue banner with a local parcel illustration and a prominent Sell an Item action. The filter bar exposes the title search affordance, native category and sort controls, and a reset when a filter is active. Search retains the existing live filtering, keyboard suggestions, and URL state. The photo-first grid uses the available workspace width to select two, three, or four columns.
+Marketplace uses a compact Midnight Blue banner with a local parcel illustration and a prominent Sell an Item action. The filter toolbar pairs an icon-only title search with compact, accessibly named category and sort controls. Search opens inline on wider surfaces and below the toolbar on narrow ones. A reset icon appears when filters are active. Search retains live filtering, keyboard suggestions, and URL state. The photo-first grid uses the available workspace width to select two, three, or four columns.
 
 Cards show the listing photo, category, condition, RM price, seller initials and a status badge. Availability stays readable as text in every theme. Available uses the success palette, Reserved uses amber, and Sold uses the neutral palette. Detail galleries show the complete image with previous and next controls and selectable thumbnails. Keep seller actions in the existing authorized menu.
 

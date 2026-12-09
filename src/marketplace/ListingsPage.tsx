@@ -3,7 +3,8 @@ import { ResultState } from '../ui/InteractionControls'
 import { Toast } from '../ui/Toast'
 import ListingMenu from './ListingMenu'
 import { ListingSeller, ListingStatus, MarketplaceHeading } from './ListingPresentation'
-import { CompactPages, CompactToolbar } from '../ui/CompactControls'
+import { CompactPages, CompactToolbar, IconButton } from '../ui/CompactControls'
+import { FilterX } from 'lucide-react'
 import { useCallback, useState, type ReactNode } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import ListingPhoto from './ListingPhoto'
@@ -124,20 +125,19 @@ export default function ListingsPage({ userId, mine = false }: { userId: string;
               setFilter('q', value)
             }}
           />
-          <label>Category
-            <select value={category} onChange={(event) => setFilter('category', event.target.value)}>
-              <option value="">All categories</option>
-              {categories.map((value) => <option key={value}>{value}</option>)}
-            </select>
-          </label>
-          <label>Sort by
-            <select value={sort} onChange={(event) => setFilter('sort', event.target.value)}>
-              <option value="">Newest</option>
-              <option value="low">Price: low to high</option>
-              <option value="high">Price: high to low</option>
-            </select>
-          </label>
-          {(search || category || sort) && <button type="button" className="cl-button marketplace-reset" onClick={() => { setDraft({ source:'',value:'' });setParams({}) }}>Clear filters</button>}
+          <select aria-label="Category" value={category} onChange={(event) => setFilter('category', event.target.value)}>
+            <option value="">All categories</option>
+            {categories.map((value) => <option key={value}>{value}</option>)}
+          </select>
+          <select aria-label="Sort by" value={sort} onChange={(event) => setFilter('sort', event.target.value)}>
+            <option value="">Newest</option>
+            <option value="low">Price: low to high</option>
+            <option value="high">Price: high to low</option>
+          </select>
+          {(search || category || sort) && <IconButton label="Clear filters" onClick={() => {
+            setDraft({ source: '', value: '' })
+            setParams({})
+          }}><FilterX size={16} aria-hidden="true" /></IconButton>}
         </CompactToolbar>
       )}
       {notice && <Toast message={notice} dismiss={() => setNotice('')} />}
