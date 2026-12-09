@@ -1,10 +1,18 @@
--- Review-only. Keep outside migrations until full hosted policies and grant sources are approved.
+-- Review-only. Verify deployed Marketplace seller RPC compatibility before promotion.
 begin;
 set local lock_timeout = '5s';
 lock table public.profiles in access exclusive mode;
 
 -- Preserve existing SELECT grants, existing policies, and server-side seller reads.
 revoke truncate, references, trigger on public.profiles from public, anon, authenticated, service_role;
+do $$
+begin
+  -- PostgreSQL 17 introduced MAINTAIN. Keep the same candidate executable
+  -- against older local runtimes without parsing an unknown privilege.
+  if current_setting('server_version_num')::integer >= 170000 then
+    execute 'revoke maintain on public.profiles from public, anon, authenticated, service_role';
+  end if;
+end $$;
 revoke insert, update on public.profiles from public, anon, authenticated;
 revoke insert (id, full_name, university, student_id, course, email, created_at),
        update (id, full_name, university, student_id, course, email, created_at)
@@ -19,7 +27,7 @@ returns boolean language sql stable security definer set search_path = '' as $$
   select p_id = auth.uid()
     and campuslink_private.is_verified_student()
     and exists (select 1 from auth.users u where u.id = auth.uid()
-      and p_email = u.email and p_student_id = split_part(u.email,'@',1)
+      and lower(p_email) = lower(u.email) and p_student_id = split_part(u.email,'@',1)
       and p_university = 'Taylor''s University')
 $$;
 revoke all on function campuslink_private.profile_insert_matches_verified_identity(uuid,text,text,text) from public, anon, authenticated, service_role;
@@ -42,6 +50,11 @@ begin
     if has_table_privilege(role_name,'public.profiles','TRUNCATE,REFERENCES,TRIGGER')
       or has_any_column_privilege(role_name,'public.profiles','REFERENCES') then
       raise exception 'Unexpected inherited profile privilege for %; review the ACL sources.',role_name;
+    end if;
+    if current_setting('server_version_num')::integer >= 170000 then
+      if has_table_privilege(role_name,'public.profiles','MAINTAIN') then
+        raise exception 'Unexpected inherited profile MAINTAIN for %.',role_name;
+      end if;
     end if;
   end loop;
   if has_any_column_privilege('anon','public.profiles','INSERT,UPDATE')

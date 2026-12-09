@@ -9,13 +9,14 @@ do $$
 declare
   student uuid:=gen_random_uuid(); leader uuid:=gen_random_uuid(); officer uuid:=gen_random_uuid();
   unrelated uuid:=gen_random_uuid(); unverified uuid:=gen_random_uuid(); admin uuid:=gen_random_uuid();
+  churn_actor uuid:=gen_random_uuid();
   club uuid; other_club uuid; app uuid; officer_appointment uuid;
   r jsonb; r2 jsonb; rejected jsonb; request_id uuid:=gen_random_uuid();
   asset uuid; next_asset uuid; key text; key2 text; cleanup record; report uuid; n integer;
 begin
   insert into auth.users(id,email,email_confirmed_at)
   select id,id::text||'@sd.taylors.edu.my',case when id=unverified then null else now() end
-  from unnest(array[student,leader,officer,unrelated,unverified,admin]) t(id);
+  from unnest(array[student,leader,officer,unrelated,unverified,admin,churn_actor]) t(id);
   insert into campuslink_private.platform_administrators(user_id) values(admin);
   insert into public.club_applications(applicant_id,name,description,status,reviewed_by,reviewed_at)
     values(leader,'Fixture Club','Photo foundation fixture description','approved',admin,now()) returning id into app;
@@ -183,5 +184,38 @@ begin
     where asset_id=asset and variant='canonical');
   assert exists(select 1 from campuslink_private.identity_photo_audit
     where asset_id=asset and action='moderated' and reason='Fixture moderation reason');
+
+  -- The first cleanup observed absence. Simulate a previously started write
+  -- arriving after completion without touching live Storage or deleting rows.
+  select canonical_path into key2 from campuslink_private.identity_photo_assets
+    where id=(rejected->>'asset_id')::uuid;
+  insert into storage.objects(bucket_id,name,metadata) values('student-avatars',key2,'{}');
+  update campuslink_private.identity_photo_cleanup set recheck_at=clock_timestamp()-interval '1 second'
+    where asset_id=(rejected->>'asset_id')::uuid and variant='canonical';
+  set local role service_role;
+  select * into cleanup from public.claim_identity_photo_cleanup(1);
+  assert found and cleanup.asset_id=(rejected->>'asset_id')::uuid
+    and cleanup.variant='canonical' and cleanup.object_path=key2;
+  reset role;
+  assert exists(select 1 from campuslink_private.identity_photo_cleanup
+    where asset_id=(rejected->>'asset_id')::uuid and variant='canonical' and completed_at is null and recheck_at is null);
+
+  -- A Club Leader cannot evade the per-actor quota by switching photo slots.
+  perform set_config('request.jwt.claim.sub',unrelated::text,true);
+  set local role authenticated;
+  for n in 1..4 loop
+    perform public.reserve_identity_photo('club_avatar',other_club,0,gen_random_uuid(),'image/webp');
+    perform public.reserve_identity_photo('club_cover',other_club,0,gen_random_uuid(),'image/webp');
+  end loop;
+  begin perform public.reserve_identity_photo('student_avatar',unrelated,0,gen_random_uuid(),'image/webp');
+    raise exception 'Cross-slot actor cap bypassed'; exception when sqlstate 'PT429' then null; end;
+  perform set_config('request.jwt.claim.sub',churn_actor::text,true);
+  for n in 1..20 loop
+    r:=public.reserve_identity_photo('student_avatar',churn_actor,0,gen_random_uuid(),'image/webp');
+    perform public.abandon_identity_photo((r->>'asset_id')::uuid);
+  end loop;
+  begin perform public.reserve_identity_photo('student_avatar',churn_actor,0,gen_random_uuid(),'image/webp');
+    raise exception 'Reserve-and-abandon bypassed hourly limit'; exception when sqlstate 'PT429' then null; end;
+  reset role;
 end $$;
 rollback;
