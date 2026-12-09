@@ -1,0 +1,21 @@
+.cl-confirmation { width:min(26rem,calc(100vw - 2rem)); max-height:calc(100dvh - 2rem); overflow:auto; box-sizing:border-box; padding:0; border:1px solid var(--cl-border); border-radius:var(--cl-radius-card); color:var(--cl-text); background:var(--cl-surface); }
+.cl-confirmation::backdrop { background:var(--cl-backdrop); }
+.cl-confirmation-content { overflow-wrap:anywhere; padding:var(--cl-space-5); font:400 var(--cl-type-body)/1.5 var(--cl-font); }
+.cl-confirmation h2 { font-size:18px; margin:0 0 10px; }
+.cl-confirmation p { margin:8px 0; }
+.cl-confirmation-actions { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:8px; margin-top:20px; }
+.cl-confirmation .cl-field { margin-top: var(--cl-space-3); }
+@media (max-width: 40rem) {
+  .cl-confirmation {
+    inset: auto 0 0;
+    margin: 0;
+    width: 100%;
+    max-width: none;
+    max-height: min(85dvh, 38rem);
+    border-radius: var(--cl-radius-card) var(--cl-radius-card) 0 0;
+  }
+  .cl-confirmation-content {
+    padding-bottom: max(var(--cl-space-5), env(safe-area-inset-bottom));
+  }
+  .cl-confirmation textarea { font-size: 16px; }
+}

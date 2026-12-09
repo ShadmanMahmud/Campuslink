@@ -1,0 +1,33 @@
+.activity-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; margin-block:.25rem .8rem; }
+.activity-composer { display:flex; align-items:flex-end; gap:.4rem; margin-block:.65rem; }
+.activity-composer > .activity-composer-label { flex:1; min-width:0; margin:0; }
+.activity-composer textarea { display:block; width:100%; min-height:36px; max-height:128px; resize:vertical; box-sizing:border-box; border:1px solid var(--cl-border); border-radius:.5rem; padding:.45rem .65rem; background:var(--cl-surface-secondary); color:inherit; font:400 .88rem/1.4 system-ui,sans-serif; }
+.activity-browse,.activity-hub { width:100%; max-width:66rem; margin-inline:auto; }
+.activity-hub .clubs-nav { gap:.35rem; }
+.activity-hub .clubs-nav a { padding:.45rem .7rem; border-radius:.4rem; font-size:.87rem; text-decoration:none; }
+.activity-hub .clubs-nav a:hover { background:var(--cl-surface-secondary); }
+.activity-browse h2,.activity-hub h1 { font-size:1.4rem; margin:0; }
+.activity-browse .clubs-list { gap:.75rem; }
+.activity-browse .clubs-card { padding:1rem; box-shadow:none; }
+.activity-browse h3 { font-size:1rem; }
+.activity-browse .clubs-card p { margin:.5rem 0; font-size:.88rem; }
+.activity-browse a:not(.post-body a),.activity-hub .clubs-nav a { text-decoration:none; }
+.activity-browse a:hover:not(.post-body a) { text-decoration:underline; }
+@media(max-width:40rem) {
+ .activity-icon-button { width:44px; min-width:44px; height:44px; min-height:44px; }
+ .activity-toolbar { gap:.35rem; }
+ .activity-browse .clubs-card { padding:.85rem; }
+}
+
+.post-feed-heading { display:flex; align-items:center; justify-content:space-between; gap:.75rem; }
+.activity-hub { padding-block:1rem; gap:.8rem; }
+.activity-browse.event-student-page { gap:.65rem; }
+
+/* Club Home only: reduce nested surface weight without changing About/management. */
+.club-home { max-width:68rem; width:100%; box-sizing:border-box; margin-inline:auto; gap:var(--cl-space-4); }
+.club-home > .clubs-card-heading h2 { font-size:var(--cl-type-page); }
+.club-home > .club-home-description { font-size:var(--cl-type-body); line-height:1.55; white-space:pre-line; }
+.club-home .activity-browse h2,.club-home .post-feed-heading h2 { font-size:var(--cl-type-section); }
+.club-home .activity-browse { padding:0; }
+.club-home .event-student-page > .clubs-list > .clubs-card { padding:var(--cl-space-3); border-radius:var(--cl-radius-card); }
+.activity-hub > h1 { font-size:var(--cl-type-page); }

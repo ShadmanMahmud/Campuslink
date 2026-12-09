@@ -22,3 +22,50 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local environment overrides (keep the placeholder template)
+.env
+.env.*
+!.env.example
+
+# Local credentials and private keys
+.npmrc
+.netrc
+_netrc
+.pgpass
+.aws/
+.ssh/
+.secrets/
+secrets/
+credentials.json
+credentials.local.*
+service-account*.json
+serviceAccountKey*.json
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa
+id_ed25519
+
+# Local Supabase and Vercel CLI state
+/supabase/.temp/
+/supabase/.branches/
+/.vercel/
+
+# Caches, test output and local scratch files
+.cache/
+.vite/
+.turbo/
+.eslintcache
+.oxlintcache
+*.tsbuildinfo
+coverage/
+test-results/
+playwright-report/
+tmp/
+temp/
+*.tmp
+*.bak
+*.dump
+*.sql.gz

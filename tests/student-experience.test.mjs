@@ -1,0 +1,103 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import React, { act } from 'react'
+import { MemoryRouter } from 'react-router-dom'
+import { Window } from 'happy-dom'
+import { frontendLoader } from './helpers/frontendLoader.mjs'
+
+const window = new Window({ url: 'http://localhost' })
+for (const key of ['window', 'document', 'HTMLElement', 'Event', 'HTMLInputElement', 'Node']) {
+  Object.defineProperty(globalThis, key, { value: key === 'window' ? window : window[key], configurable: true })
+}
+globalThis.IS_REACT_ACT_ENVIRONMENT = true
+const { createRoot } = await import('react-dom/client')
+let account = 'first'
+let saveFails = true
+let release
+const profile = { id: 'first', full_name: 'First Student', course: 'Computing', university: 'University', student_id: '123', email: 'student@example.edu' }
+const future = '2099-04-01T10:00:00Z'
+const event = { event_id:'event', club_id:'joined', title:'Upcoming fixture', status:'active', club_status:'active', starts_at:future, location:'LT20' }
+const post = { post_id:'post', club_id:'joined', title:'Joined club update', club_name:'Fixture Club', created_at:future }
+globalThis.__studentExperience = {
+  loadStudentProfileName: async id => id === 'first' ? 'First Student' : 'Second Student',
+  loadStudentProfile: async () => profile,
+  saveStudentProfile: async (_id, fields) => { if (saveFails) throw Error('fixture'); return fields },
+  getMyEvents: async filter => {
+    assert.equal(filter.limit, 12)
+    if (account === 'empty') return []
+    await new Promise(resolve => { release = resolve })
+    return [event, { ...event, event_id:'cancelled', title:'Cancelled fixture', status:'cancelled' },
+      { ...event, event_id:'private', title:'Restricted location', essential_only:true }].map(event => ({ registration_status:'confirmed', event }))
+  },
+  getMyEventInvitations: async () => account === 'empty' ? [] : [{ invitation_id:'invite', can_respond:true, expires_at:future, event }],
+  getInvitations: async () => ({ invitations:[], asOf:Date.now() }),
+  getEventNotifications: async () => [],
+  getMyTerms: async () => account === 'empty' ? { terms:[], asOf:0 } :
+    { terms:[{club_id:'joined', started_at:'2020-01-01', clubs:{ status:'active' }}], asOf:Date.now() },
+  loadPosts: async club => club === 'joined' ? [post] : [],
+}
+const mocks = {}
+for (const [path, names] of Object.entries({
+  '/profile/studentProfile.ts': 'loadStudentProfileName,loadStudentProfile,saveStudentProfile',
+  '/clubs/events/eventParticipationApi.ts': 'getMyEvents,getMyEventInvitations',
+  '/clubs/events/eventLifecycleApi.ts': 'getEventNotifications',
+  '/clubs/invitationsApi.ts': 'getInvitations',
+  '/clubs/membershipApi.ts': 'getMyTerms',
+  '/clubs/postsApi.ts': 'loadPosts',
+})) mocks[path] = 'export const {' + names + '} = globalThis.__studentExperience'
+const compile = frontendLoader(mocks)
+const { default: Home } = await import(await compile('src/profile/StudentHome.tsx'))
+const { default: Profile } = await import(await compile('src/profile/ProfilePage.tsx'))
+const h = React.createElement
+const host = document.createElement('div')
+document.body.append(host)
+const root = createRoot(host)
+const render = (Component, id) => act(async () => root.render(h(MemoryRouter, null, h(Component, { key:id, userId:id }))))
+const click = label => act(async () => [...host.querySelectorAll('button')].find(btn => btn.textContent === label).click())
+
+test('Home scopes reads to the account and uses authorized links and separate loading and empty states', async () => {
+  await render(Home, 'first')
+  assert.match(host.textContent, /Loading your campus activity/)
+  assert.ok(host.querySelector('a[href="/clubs/invitations#event-invitations"]'))
+  assert.ok(host.querySelector('a[href="/clubs/joined/posts/post"]'))
+  await act(async () => release())
+  assert.match(host.textContent, /Confirmed · Scheduled/)
+  assert.ok(host.querySelector('a[href="/clubs/joined/events/event"]'))
+  assert.doesNotMatch(host.textContent, /Cancelled fixture|Restricted location/)
+  account = 'empty'
+  await render(Home, 'second')
+  assert.doesNotMatch(host.textContent, /Upcoming fixture|Joined club update|First Student/)
+  assert.match(host.textContent, /Second Student/)
+  assert.match(host.textContent, /Find your first campus activity/)
+})
+
+test('Profile keeps identity read-only and retains edits on failure until save or cancel', async () => {
+  await render(Profile, 'first')
+  assert.equal(host.querySelectorAll('input').length, 0)
+  assert.match(host.textContent, /Verified university identity/)
+  assert.match(host.textContent, /student@example.edu/)
+  await click('Edit personal information')
+  assert.equal(host.querySelectorAll('input').length, 2)
+  const editName = async name => {
+    const input = host.querySelector('[name="fullName"]')
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(input, name)
+      input.dispatchEvent(new Event('input', { bubbles:true }))
+    })
+  }
+  const save = () => act(async () => host.querySelector('form').dispatchEvent(new Event('submit', { bubbles:true, cancelable:true })))
+  await editName('Updated Student')
+  await save()
+  assert.match(host.querySelector('[role="alert"]').textContent, /Could not save/)
+  assert.equal(host.querySelector('[name="fullName"]').value, 'Updated Student')
+  await click('Cancel')
+  assert.match(host.textContent, /First Student/)
+  await click('Edit personal information')
+  await editName('Updated Student')
+  saveFails = false
+  await save()
+  assert.match(host.textContent, /Updated Student/)
+  assert.match(host.textContent, /Profile saved/)
+  await act(async () => root.unmount())
+  await window.happyDOM.abort()
+})

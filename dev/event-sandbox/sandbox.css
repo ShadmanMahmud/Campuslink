@@ -1,0 +1,14 @@
+.sandbox { max-width: 960px; margin: auto; padding: 1rem; color: #19352b; }
+.sandbox h1 { font-size: clamp(1.35rem, 4vw, 1.8rem); }
+.sandbox-card { background: white; padding: 1rem; border: 1px solid #d7e2dd; border-radius: .75rem; margin-block: .75rem; }
+.sandbox-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 13rem),1fr)); gap: .65rem; }
+.sandbox-actions { display: flex; flex-wrap: wrap; gap: .4rem; margin-block: .5rem; }
+.sandbox label { display: grid; gap: .35rem; margin-block: .4rem; }
+.sandbox .sandbox-check { display: flex; align-items: center; }
+.sandbox button, .sandbox input, .sandbox select { padding: .4rem .65rem; border: 1px solid #bdcec5; border-radius: .4rem; background: #fff; color: inherit; font: inherit; min-width: 0; }
+.sandbox button:not(:disabled) { cursor: pointer; }
+.sandbox button:disabled { opacity: .5; }
+.sandbox button[aria-current], .sandbox button[aria-pressed=true] { background: #dcece4; border-color: #32654e; }
+.sandbox details { padding: .5rem 0; }
+.sandbox [role=alert] { color: #8c2424; }
+@media (max-width: 480px) { .sandbox button { min-height: 44px; } }

@@ -1,0 +1,67 @@
+
+# CampusLink design system
+
+## Color and appearance
+
+The Midnight Blue palette is defined in [tokens.css](../src/ui/tokens.css). Import the tokens once at the application entry point. Feature styles consume semantic variables. Photographs and other uploaded content keep their original colors.
+
+| Role | Light | Dark |
+| --- | --- | --- |
+| App background | #F8FAFC | #0F172A |
+| Surface | #FFFFFF | #111827 |
+| Secondary / elevated surface | #F1F5F9 / #FFFFFF | #1E293B |
+| Border | #E2E8F0 | #334155 |
+| Main text | #0F172A | #F8FAFC |
+| Secondary text | #5B6B81 | #A4B2C5 |
+| Primary action | #2563EB | #3B82F6 |
+| Primary hover | #1D4ED8 | #60A5FA |
+| Action foreground | #FFFFFF | #0F172A |
+
+Use blue for interaction. Use the dedicated foreground/background pairs for success, warning, error and information. Use the separate destructive fill and contrasting foreground for destructive confirmation. Use control borders for inputs that need a clearer edge. Keep a textual label for each status.
+
+Appearance defaults to System. The selector in Account and appearance stores Light, Dark or System on this browser. The entry document applies the preference before the app renders. System follows device changes, and tabs on the same origin synchronize through the browser storage event. Appearance has no bearing on account or workspace authorization.
+
+## Typography and spacing
+
+The font stack starts with Inter when installed and falls back to the system UI font. No webfont request is required. Standard scales are 26px page title, 18px section heading, 16px card title, 14px body and form labels, and 12px supporting metadata. Use one meaningful page heading and group related fields with their labels.
+
+The spacing scale is 4, 8, 12, 16, 20, 24 and 32px. Typical corners are 7px for controls and 10px for cards. Use a single border for routine separation. Use elevation for floating panels such as the account disclosure. Content is centered up to 72rem inside the available shell width.
+
+## Navigation and interaction
+
+- Desktop uses a 216px sidebar or a 64px collapsed icon rail. Each destination keeps its accessible name when collapsed.
+- At 768px and below, the same navigation uses a bottom bar with 44px targets, safe-area insets and reserved content space. The header retains the avatar and its account actions.
+- Student destinations are Home, Marketplace, Clubs & Societies, Campus Activity and Academic Forums. The mobile labels are Home, Marketplace, Clubs, Activity and Forums.
+- The verified administrator workspace uses Clubs, Event Reviews, Events, University Venues and Announcements. The CampusLink wordmark leads to the existing administrator overview in that workspace. Direct routes, account selection and server authorization continue to use the existing workspace checks.
+- The account avatar uses initials from the existing verified student's profile name. If no name is available, the avatar shows a neutral user icon. The menu contains My Profile, appearance, authorized workspace switching, Messages in the student workspace and sign-out. Escape closes the disclosure and returns focus to its trigger. Outside pointer input and navigation close it as well.
+
+[Shared foundations](../src/ui/foundations.css) style native controls, existing operation feedback and route fallback skeletons. Keep existing compact icon, pagination and search controls from [CompactControls.tsx](../src/ui/CompactControls.tsx). Use 34px desktop controls, approximately 18px Lucide icons and 44px touch targets. Keep confirmations and real status/alert messages associated with their operation. The shell shows a dismissible confirmation after successful sign-out. Existing workflow feedback remains inline beside the relevant action.
+
+Use 140ms for hover and disclosure entry, and 200ms for rail resizing. Reduced-motion preferences disable these transitions. Shell headers and mobile navigation are on layer 20, menus on layer 24, the skip link on layer 30, and native modal dialogs use the browser top layer. Preserve a visible keyboard outline, accessible control names, motion preferences, and focus restoration. Screen-reader loading announcements accompany the visible skeletons.
+
+
+## Shared interactive components
+
+| Component | Use |
+| --- | --- |
+| [ContextMenu](../src/ui/ContextMenu.tsx) | Secondary item actions with icons, clear labels, optional separators and disabled explanations. Build the action list from existing authorized capabilities. Keep the main workflow action visible. |
+| [ConfirmationDialog and useConfirmation](../src/ui/ConfirmationDialog.tsx) | Short confirmations and destructive decisions. Supply a concise consequence and a required reason when the workflow calls for one. Keep complex forms in their existing pages. |
+| [ActionButton](../src/ui/InteractionControls.tsx) | Primary, secondary, ghost and destructive actions. Supply real pending state from the caller and keep the mutation guard in the workflow. |
+| [CompactControls](../src/ui/CompactControls.tsx) | Labeled icon actions, expandable search, compact toolbars and page navigation. Keep filter state and server pagination in the feature. |
+| [TabNavigation and SegmentedControl](../src/ui/InteractionControls.tsx) | Route-backed sections use navigation links and current-page semantics. Local single-choice settings use a labeled native radio group. Retain feature URLs and deep links. |
+| [ResultState and StatusBadge](../src/ui/InteractionControls.tsx) | Use separate states for loading, no results and errors. Status text remains visible in every theme. Offer retry when the underlying read can be repeated safely. |
+| [Toast](../src/ui/Toast.tsx) | Dismissible feedback for confirmed outcomes. Keep validation, authorization information and consequential errors beside the relevant action. |
+
+The menu uses the browser top layer where supported and positions itself against the usable viewport. Short menus and confirmations become mobile sheets with safe-area padding. Escape and outside interaction dismiss menus, with focus returned where appropriate. Confirmation dialogs trap focus and protect pending actions from dismissal and duplicate activation. Use native labels, visible focus outlines, and the semantic palette in both appearances. Menu, dialog and toast entry motion stays brief and respects the operating system's reduced-motion setting.
+
+Marketplace and invitation search share keyboard option traversal. Each workflow still owns its input threshold, debounce, response invalidation and authorization. Keep simple filters as native selects and use visible labels for ambiguous choices.
+
+### Local component preview
+
+From the repository root, run `npm run dev:components` and open [the local preview](http://localhost:5188/). Try Light and Dark, the contextual menu, the reason-required confirmation, feedback, tabs, search and paging. The preview is served under its own Vite configuration with fictional state and no application authentication or backend requests. Its entry point is separate from the production application.
+
+## Phase 3 student surfaces
+
+- Home shows a Malaysia-local greeting and date, with separate sections for invitations, upcoming registrations and campus updates. Use bounded, account-scoped reads and omit sections without useful data. Display approved times as scheduled times. Leave private and terminal Event details to their existing authorized views.
+- Profile groups the student's editable name and programme separately from verified university identity. The identity header uses initials or a neutral fallback. Keep personal navigation links compact.
+- Marketplace uses photo-first product cards and a two-column grid at readable phone widths. Use contained images in the detail gallery, labeled thumbnail and arrow controls, and existing authenticated photo downloads. The listing editor groups photos, product information and pricing. My Listings uses shared menus and destructive confirmation.

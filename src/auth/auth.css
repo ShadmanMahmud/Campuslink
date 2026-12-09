@@ -1,0 +1,82 @@
+.auth-panel {
+  max-width: 29rem;
+  margin-inline: auto;
+  padding: clamp(1.25rem, 4vw, 2rem);
+  border: 1px solid var(--cl-border);
+  border-radius: var(--cl-radius-card);
+  background: var(--cl-surface);
+}
+
+.auth-panel h1 {
+  margin: 0;
+  font-size: var(--cl-type-page);
+  letter-spacing: -.025em;
+  line-height: 1.2;
+}
+
+.auth-form,
+.auth-form label {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.auth-form {
+  gap: 1rem;
+}
+
+.auth-form input {
+  width: 100%;
+  min-height: var(--cl-touch-target);
+  padding: 0.5rem 0.75rem;
+  background: var(--cl-surface);
+  color: var(--cl-text);
+  border: 1px solid var(--cl-border-control);
+  border-radius: var(--cl-radius-control);
+  font: inherit;
+}
+
+.auth-button {
+  min-height: var(--cl-control-height);
+  padding: 0.4rem var(--cl-space-4);
+  border: 0;
+  border-radius: var(--cl-radius-control);
+  background: var(--cl-primary);
+  color: var(--cl-on-primary);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.auth-button:disabled {
+  background: var(--cl-disabled-bg);
+  color: var(--cl-disabled);
+  cursor: not-allowed;
+}
+
+.auth-button:hover:not(:disabled) { background: var(--cl-primary-hover); }
+
+.auth-error {
+  margin-block: 0.5rem;
+  color: var(--cl-error);
+}
+
+.profile-form {
+  margin-top: 1.25rem;
+}
+
+.profile-form input[readonly] {
+  background: var(--cl-background);
+  color: var(--cl-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.profile-success {
+  margin: 0;
+  color: var(--cl-success);
+}
+
+@media (max-width: 40rem) {
+  .auth-form :is(input, select, textarea) { font-size: 16px; }
+  .auth-button { min-height: var(--cl-touch-target); }
+}

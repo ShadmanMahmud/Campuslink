@@ -1,0 +1,48 @@
+import assert from 'node:assert/strict'
+import { Window } from 'happy-dom'
+import React, { act } from 'react'
+import { MemoryRouter, Routes, Route, useNavigate } from 'react-router-dom'
+import { frontendLoader } from './helpers/frontendLoader.mjs'
+const window = new Window({url:'http://localhost'})
+for (const name of ['window','document','HTMLElement','HTMLInputElement','HTMLTextAreaElement','Event','MouseEvent']) Object.defineProperty(globalThis,name,{value:name==='window'?window:window[name],configurable:true})
+globalThis.IS_REACT_ACT_ENVIRONMENT=true
+const {createRoot}=await import('react-dom/client')
+window.setInterval=()=>1;window.clearInterval=()=>{};window.confirm=()=>true
+const user='11111111-1111-4111-8111-111111111111', leader='22222222-2222-4222-8222-222222222222', club='33333333-3333-4333-8333-333333333333', plan='44444444-4444-4444-8444-444444444444'
+let role='officer',vacant=false,denied=false,fail=false,conflict=false,empty=false
+let row;const calls=[]
+function reset(){role='officer';vacant=false;denied=false;fail=false;conflict=false;empty=false;row={proposal_id:plan,club_id:club,proposer_name:'Officer Student',title:'Private proposal',description:'Private concept description',audience:'club',campus_kind:'on_campus',registration_mode:'open',fee_myr:0,status:'pending_concept',version:1,created_at:'2026-11-26T00:00:00Z',updated_at:'2026-11-26T00:00:00Z',closed_at:null,concept_decision:null,deciding_leader_name:null,decided_at:null,rejection_reason:null,can_edit:true,can_cancel:true,can_review:false}}
+reset()
+globalThis.__proposals={rpc(name,args){calls.push({name,args});const run=async()=>{if(denied||['student','member','administrator'].includes(role))return {error:{code:'42501',message:'PRIVATE SQL'},data:null};let data;if(name==='get_club_event_proposals')data=empty?[]:[{...row,can_review:role==='leader'&&!vacant}];else if(name==='get_club_event_proposal'){if(conflict)row.version++;data=[{...row,can_review:role==='leader'&&!vacant}]}
+else if(name==='get_club_event_proposal_history')data=[{action:'concept_created',actor_name:'Officer Student',reason:null,recorded_at:row.created_at,previous_version:null,resulting_version:1}];else {if(fail)return{error:{code:'NETWORK'},data:null};if(name==='submit_club_event_proposal')data=plan;else{assert.equal(args.p_expected_version,row.version);row.version++;if(name==='edit_club_event_proposal')row.title=args.p_title;if(name==='cancel_club_event_proposal'){row.status='cancelled';row.can_edit=false;row.can_cancel=false}if(name==='review_club_event_proposal'){row.status=args.p_decision==='accept'?'arrangements':'rejected';row.concept_decision=args.p_decision==='accept'?'accepted':'rejected';row.rejection_reason=args.p_reason;row.can_edit=false;row.can_cancel=false}data=row.version}}return{data,error:null}};return{abortSignal(){return this},then(a,b){return run().then(a,b)}}}}
+globalThis.__proposalClub=()=>({id:club,name:'Club',status:'active',leader_id:vacant?null:role==='leader'?user:leader})
+const compile=frontendLoader({'/lib/supabase.ts':'export const supabase=globalThis.__proposals','/clubs/clubsApi.ts':'export const clubsPageSize=20; export async function getClub(){return globalThis.__proposalClub()}'})
+const {default:Page}=await import(await compile('src/clubs/events/EventProposals.tsx'))
+const {validateConcept,emptyConcept}=await import(await compile('src/clubs/events/proposalValidation.ts'))
+assert.ok(validateConcept({...emptyConcept,title:'x',description:'x',feeMyr:1.001}).fee)
+assert.equal(validateConcept({...emptyConcept,title:'x',description:'x',feeMyr:1}).fee,'')
+const host=document.createElement('div');document.body.append(host);let root
+let navigate
+function NavigationProbe(){const go=useNavigate();React.useEffect(()=>{navigate=go},[go]);return null}
+async function settle(){for(let i=0;i<5;i++)await act(async()=>{await new Promise(r=>setImmediate(r))})}
+async function mount(path,account=user){if(root)await act(async()=>root.unmount());root=createRoot(host);await act(async()=>root.render(React.createElement(MemoryRouter,{initialEntries:[`/clubs/${club}/event-proposals${path}`]},React.createElement(NavigationProbe),React.createElement(Routes,null,React.createElement(Route,{path:'/clubs/:clubId/event-proposals/*',element:React.createElement(Page,{userId:account})}),React.createElement(Route,{path:'/clubs/:clubId/event-proposals/:planId',element:React.createElement(Page,{userId:account})})))));await settle()}
+async function click(text){const button=[...host.querySelectorAll('button')].find(b=>b.textContent===text);assert.ok(button,text);await act(async()=>button.click());await settle()}
+async function input(label,value){const el=[...host.querySelectorAll('label')].find(l=>l.textContent.startsWith(label)).querySelector('input,textarea');await act(async()=>{Object.getOwnPropertyDescriptor(el.tagName==='TEXTAREA'?window.HTMLTextAreaElement.prototype:window.HTMLInputElement.prototype,'value').set.call(el,value);el.dispatchEvent(new Event('input',{bubbles:true}))});await settle()}
+async function submit(){await act(async()=>host.querySelector('form').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true})));await settle()}
+await mount('');assert.ok(host.textContent.includes('Private proposal'));assert.ok(host.querySelector(`a[href$="/${plan}"]`));assert.ok(host.querySelector('a[href$="/new"]'))
+role='leader';await mount('');await act(async()=>navigate('?status=arrangements'));await settle();assert.equal(calls.filter(call=>call.name==='get_club_event_proposals').at(-1).args.p_status,'arrangements','Same-path query navigation must apply the arrangements filter');
+for(const deniedRole of ['student','member','administrator']){role=deniedRole;await mount('');assert.ok(!host.querySelector('form'));assert.ok(!host.textContent.includes('Private concept'))}
+role='member';await mount('');assert.ok(!host.textContent.includes('Private concept'));assert.ok(!host.querySelector('form'));assert.ok(!host.textContent.includes('PRIVATE SQL'))
+reset();role='leader';await mount('/new');assert.ok(!host.querySelector('form'),'Leader cannot use Officer submission');
+reset();await mount('/new');await input('Title','New concept');await input('Description','Concept details');await submit();assert.ok(calls.some(c=>c.name==='submit_club_event_proposal'&&c.args.p_title==='New concept'));assert.ok(host.textContent.includes('Event Proposal'))
+reset();await mount('/'+plan);assert.ok(host.textContent.includes('concept_created'));await click('Edit Proposal');await input('Title','Edited concept');await act(async()=>window.dispatchEvent(new Event('focus')));await settle();assert.equal(host.querySelector('form input').value,'Edited concept');window.confirm=()=>false;await act(async()=>host.querySelector('button[aria-label="Refresh Proposals"]').click());await settle();assert.equal(host.querySelector('form input').value,'Edited concept');window.confirm=()=>true;await submit();assert.equal(row.title,'Edited concept');assert.ok(calls.some(c=>c.name==='edit_club_event_proposal'&&c.args.p_expected_version===1))
+await click('Cancel Proposal');await input('Reason','No longer needed');await submit();assert.equal(row.status,'cancelled');assert.ok(!host.textContent.includes('Edit Proposal'))
+for(const decision of ['accept','reject']){reset();role='leader';await mount('/'+plan);await click(decision==='accept'?'Accept Proposal':'Reject Proposal');if(decision==='reject')await input('Reason','Needs revision');const beforeDecision=calls.filter(c=>c.name==='review_club_event_proposal').length;window.confirm=()=>false;await submit();assert.equal(calls.filter(c=>c.name==='review_club_event_proposal').length,beforeDecision);window.confirm=()=>true;await submit();assert.equal(row.status,decision==='accept'?'arrangements':'rejected');assert.ok(host.textContent.includes(decision==='accept'?'does not publish':'Needs revision'))}
+reset();vacant=true;await mount('/new');assert.ok(!host.querySelector('form'));await mount('/'+plan);assert.ok(host.textContent.includes('Edit Proposal'));assert.ok(!host.textContent.includes('Accept Proposal'));await click('Edit Proposal');await input('Title','Vacancy edit');await submit();assert.equal(row.title,'Vacancy edit')
+reset();await mount('/'+plan);await click('Edit Proposal');conflict=true;const count=calls.filter(c=>c.name==='edit_club_event_proposal').length;await input('Title','Stale draft');await submit();assert.equal(calls.filter(c=>c.name==='edit_club_event_proposal').length,count);assert.ok(host.textContent.includes('changed'))
+reset();await mount('/new');fail=true;await input('Title','Uncertain');await input('Description','Concept');await submit();assert.ok(host.textContent.includes('Inspect your proposals'));assert.ok(!host.querySelector('form'));assert.ok(host.textContent.includes('Local concept from the failed request'));assert.ok(host.textContent.includes('Uncertain'))
+reset();role='leader';row.club_id=leader;await mount('/'+plan);assert.ok(!host.textContent.includes('Private proposal'));assert.ok(!host.querySelector('form'))
+reset();await mount('/'+plan);await click('Edit Proposal');denied=true;await act(async()=>window.dispatchEvent(new Event('focus')));await settle();assert.ok(!host.textContent.includes('Private proposal'));assert.ok(!host.querySelector('form'));await mount('/'+plan,leader);assert.ok(!host.textContent.includes('Private concept'))
+reset();empty=true;await mount('');assert.ok(host.textContent.includes('No proposals match'))
+await act(async()=>root.unmount())
+console.log('PASS proposal roles, creation/edit/cancel, Leader review, vacancy, optimistic conflicts, uncertain submissions, privacy, account scoping and empty states (mocked RPCs)')

@@ -1,0 +1,10 @@
+.student-page { max-width: 54rem; display:grid; gap:1.1rem; align-content:start; }
+.student-page h1,.student-page h2,.student-page p { margin:0; }
+.student-page section { padding:1rem 1.25rem; border:1px solid var(--cl-border); border-radius:var(--cl-radius-card); background:var(--cl-surface); display:grid; gap:.7rem; }
+.student-page small,.student-page dt { display:block; color:var(--cl-text-secondary); }
+.student-page section > a { padding:.4rem 0; overflow-wrap:anywhere; }
+.student-page dl { display:grid; gap:.65rem; margin:0; }
+.student-page dd { margin:0; overflow-wrap:anywhere; }
+.student-identity {display:flex;align-items:center;gap:1rem}
+.student-avatar {border-radius:50%;padding:.8rem;background:var(--cl-surface-secondary);font-weight:700}
+.student-page nav {display:flex;flex-wrap:wrap;gap:1rem}

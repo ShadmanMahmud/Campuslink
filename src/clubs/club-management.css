@@ -1,0 +1,85 @@
+/* Opt-in student club management only. No administration/Event/Marketplace reset. */
+.clubs-primary-nav { flex-wrap:nowrap; overflow-x:auto; max-width:100%; min-width:0; gap:4px; padding-bottom:6px; scrollbar-width:thin; }
+.clubs-primary-nav a { flex:0 0 auto; white-space:nowrap; padding:7px 10px; font-size:13px; border-radius:6px; }
+.club-student-list { display:grid; gap:12px; min-width:0; }
+.club-student-list > h2 { font-size:24px; }
+.club-student-list > section { display:grid; gap:12px; }
+.club-student-list .clubs-grid { gap:12px; grid-template-columns:repeat(auto-fill,minmax(min(100%,15rem),1fr)); }
+.club-student-list .clubs-card { padding:14px; gap:8px; border:1px solid var(--cl-border); border-radius:10px; box-shadow:none; }
+.club-student-list .clubs-card :is(h3,h4) { font-size:16px; }
+.club-directory-preview,.club-about-summary { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; font-size:14px; line-height:1.5; }
+.club-student-list a { text-decoration:none; }
+.club-student-list a:hover { text-decoration:underline; }
+.club-open-link { justify-self:start; font-size:13px; }
+.club-student-list .clubs-secondary { min-height:34px; padding:6px 10px; font-size:14px; border-radius:6px; }
+.club-management-surface { width:100%; max-width:68rem; margin-inline:auto; min-width:0; box-sizing:border-box; font-size:var(--cl-type-body); gap:var(--cl-space-4); }
+.club-management-surface.section-card { padding:var(--cl-space-4); border:1px solid var(--cl-border); border-radius:var(--cl-radius-card); box-shadow:none; }
+.club-management-surface h2 { font-size:var(--cl-type-page); }
+.club-management-surface :is(h3,h4) { font-size:var(--cl-type-section); margin:0; }
+.club-management-surface small { font-size:var(--cl-type-meta); font-weight:400; line-height:1.5; margin-top:0; color:var(--cl-text-secondary); }
+.club-management-surface small.auth-error { color:var(--cl-error); }
+.club-management-surface a { text-decoration:none; }
+.club-management-surface a:hover { text-decoration:underline; }
+.club-management-surface .clubs-management { padding-block:var(--cl-space-3); gap:var(--cl-space-3); box-shadow:none; }
+.club-management-surface .auth-form { gap:var(--cl-space-3); font-size:var(--cl-type-body); }
+.club-management-surface .clubs-form { max-width:44rem; width:100%; }
+.club-management-surface .clubs-form label { gap:4px; min-width:0; }
+.club-management-surface :is(input:not([type=checkbox]):not([type=file]), select) { box-sizing:border-box; min-height:34px; min-width:0; padding:6px 10px; border:1px solid var(--cl-border); border-radius:var(--cl-radius-control); font-size:14px; background:var(--cl-surface); color:var(--cl-text); }
+.club-management-surface textarea { padding:8px 10px; min-height:6rem; border:1px solid var(--cl-border); border-radius:var(--cl-radius-control); font-size:14px; }
+.club-management-surface .clubs-form:has(input[type=search]) { display:grid; grid-template-columns:minmax(8rem,10rem) minmax(0,1fr); align-items:end; }
+.club-management-surface .clubs-form:has(input[type=search]) > button { justify-self:start; }
+.club-management-surface :is(.clubs-secondary,.auth-button) { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:34px; padding:6px 10px; border-radius:var(--cl-radius-control); font-size:14px; }
+.club-management-surface .clubs-member-list { margin:0; padding:0; }
+.club-management-surface :is(.clubs-member-row,.clubs-officer-row) { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding-block:12px; }
+.club-management-surface .clubs-member-identity { flex:1; min-width:0; gap:2px; }
+.club-management-surface .clubs-officer-editor { padding:12px; border:1px solid var(--cl-border); border-radius:8px; background:var(--cl-surface-secondary); }
+.club-management-surface .clubs-checkbox { min-height:34px; display:flex; align-items:center; gap:8px; }
+.club-management-surface .clubs-checkbox input { width:16px; height:16px; }
+.club-about .clubs-management-nav { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+.club-management-link-group { display:flex; flex-direction:column; gap:4px; min-width:0; }
+.club-management-surface .club-management-link-group h4 { font-size:14px; margin-bottom:4px; }
+.club-about .clubs-management-link { padding:8px 10px; border-radius:6px; border:1px solid var(--cl-border); background:var(--cl-surface); font-size:14px; box-shadow:none; }
+.club-applications { grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:start; }
+.club-applications .section-card { padding:16px; border:1px solid var(--cl-border); border-radius:10px; box-shadow:none; }
+.club-applications > section > h2 { font-size:18px; }
+.club-management-surface :is(a,button,input,select,textarea,summary):focus-visible { outline:2px solid var(--cl-focus); outline-offset:2px; }
+@media(max-width:40rem) {
+ .club-applications,.club-about .clubs-management-nav,.club-management-surface .clubs-form:has(input[type=search]) { grid-template-columns:minmax(0,1fr); }
+ .club-management-surface :is(input:not([type=checkbox]):not([type=file]),select) { min-height:44px; font-size:16px; }
+ .club-management-surface textarea { font-size:16px; }
+ .club-management-surface .clubs-checkbox { min-height:44px; }
+}
+
+/* Dashboard tiles and personal lists, after the Batch 4 compatibility rules. */
+.club-about .clubs-management-nav { grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-block:4px 12px; }
+.club-about .club-management-link-group { display:contents; }
+.club-about .club-management-link-group h4 { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.club-about .clubs-management-link { display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:70px; padding:10px; gap:6px; text-align:center; line-height:1.35; }
+.club-about .clubs-management-link:hover { background:var(--cl-hover); text-decoration:none; }
+.club-details { padding-block:8px; font-size:13px; color:var(--cl-text-secondary); }
+.club-details summary { cursor:pointer; font-weight:600; }
+.club-active-warning { padding:10px; border-left:3px solid var(--cl-warning); font-size:14px; }
+.club-invitation-page,.club-personal-events { max-width:60rem; width:100%; margin-inline:auto; min-width:0; gap:12px; }
+.club-list-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.club-list-heading :is(h2,h3) { font-size:22px; margin:0; }
+.club-list-heading .activity-icon-button { min-height:34px; }
+.club-list-help { justify-self:end; font-size:12px; color:var(--cl-text-secondary); margin-top:-8px; }
+.club-list-help summary { list-style:none; }
+.club-personal-events .clubs-list { gap:10px; }
+.club-personal-events .clubs-card,.club-invitation-page .clubs-card { padding:14px; gap:8px; border:1px solid var(--cl-border); border-radius:10px; box-shadow:none; font-size:14px; }
+.club-personal-events .clubs-card h3 { font-size:16px; }
+.club-invitation-page .clubs-management { padding-block:10px; }
+.club-invitation-page :is(.auth-button,.clubs-secondary),.club-personal-events :is(.auth-button,.clubs-secondary) { min-height:34px; padding:6px 10px; font-size:14px; border-radius:6px; }
+.club-invitation-page .event-student-page { min-width:0; }
+.clubs-student-shell > .activity-browse .clubs-card { border-radius:10px; padding:14px; font-size:14px; }
+.club-personal-events .cl-pages .cl-icon-button { min-height:34px; }
+.club-student-list :is(a,button,input,select,summary):focus-visible,.club-details summary:focus-visible,.club-list-help summary:focus-visible { outline:2px solid var(--cl-focus); outline-offset:2px; }
+@media(max-width:40rem) {
+ .clubs-primary-nav a { min-height:44px; display:inline-flex; align-items:center; box-sizing:border-box; }
+ .club-about .clubs-management-nav { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .club-personal-events :is(.auth-button,.clubs-secondary),.club-invitation-page :is(.auth-button,.clubs-secondary),.club-student-list .clubs-secondary,.club-list-heading .activity-icon-button,.club-personal-events .cl-pages .cl-icon-button { min-height:44px; }
+ .club-invitation-page .invitation-tabs button { padding:6px; font-size:12px; overflow-wrap:anywhere; }
+}
+
+.clubs-student-shell > h1 { font-size:24px; margin:0; }
+.club-invitation-page > [role=tabpanel] > .clubs-card { padding:0; border:0; background:transparent; }

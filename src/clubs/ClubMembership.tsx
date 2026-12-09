@@ -1,0 +1,193 @@
+import { CalendarDays, ClipboardList, Users, UserCog, Mail, Settings as SettingsIcon } from 'lucide-react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
+import useAsyncLoad from '../lib/useAsyncLoad'
+import useMembershipAction from './useMembershipAction'
+import { ClubDateTime, ClubLoadError, ClubPageControls } from './ClubComponents'
+import { clubsPageSize, type Club } from './clubsApi'
+import { getMembership, getMyTerms, membershipAction, type Settings } from './membershipApi'
+import { getOfficerPermissions, permissionDescription } from './officersApi'
+import useClubRefresh from './useClubRefresh'
+
+export function Feedback({ error, notice }: { error: string; notice: string }) {
+  return <>
+    {error && <p className="auth-error" role="alert">{error}</p>}
+    {notice && <p className="profile-success" role="status">{notice}</p>}
+  </>
+}
+
+export function SettingsForm({ settings, busy, save, cancel }: { settings: Settings | null; busy: boolean; save: (value: Settings) => void; cancel: () => void }) {
+  const [mode, setMode] = useState(settings?.mode ?? 'open')
+  const [error, setError] = useState('')
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const fields = new FormData(event.currentTarget)
+    const duration = Number(fields.get('duration'))
+    const fee = Number(fields.get('fee'))
+    if (mode === 'restricted' && (!Number.isInteger(duration) || duration < 1 || duration > 2147483647 ||
+      !Number.isFinite(fee) || fee < 0 || fee > 99999999.99)) {
+      setError('Enter a positive whole number of months and a valid MYR fee.')
+      return
+    }
+    setError('')
+    save({ mode, duration_months: mode === 'restricted' ? duration : null, fee_myr: mode === 'restricted' ? fee : 0 })
+  }
+  return (
+    <form className="auth-form clubs-form" onSubmit={submit}>
+      <label>Membership type
+        <select value={mode} disabled={busy} onChange={(event) => setMode(event.target.value === 'restricted' ? 'restricted' : 'open')}>
+          <option value="open">Open</option>
+          <option value="restricted">Restricted</option>
+        </select>
+      </label>
+      {mode === 'open' ? <p>Free to join with no expiration.</p> : <>
+        <label>Duration in months
+          <input name="duration" type="number" min={1} max={2147483647} step={1} required disabled={busy} defaultValue={settings?.duration_months ?? ''} />
+        </label>
+        <label>Fee (MYR)
+          <input name="fee" type="number" min={0} max={99999999.99} step="0.01" disabled={busy} defaultValue={settings?.fee_myr ?? 0} />
+        </label>
+      </>}
+      <p>Existing membership terms keep their original dates.</p>
+      {error && <p className="auth-error" role="alert">{error}</p>}
+      <div className="clubs-actions">
+        <button type="submit" className="auth-button" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
+        <button type="button" className="clubs-secondary" disabled={busy} onClick={cancel}>Cancel</button>
+      </div>
+    </form>
+  )
+}
+
+export function ClubMembership({ club, userId, isLeader }: {
+  club: Club & { leader_id: string | null; leaderName: string | null }
+  userId: string
+  isLeader: boolean
+}) {
+  const action = useMembershipAction()
+  const { refresh } = action
+  useEffect(() => {
+    window.addEventListener('focus', refresh)
+    return () => window.removeEventListener('focus', refresh)
+  }, [refresh])
+  const focus = useClubRefresh()
+  const load = useCallback(async (signal: AbortSignal) => {
+    const [membership, permissions] = await Promise.all([
+      getMembership(club.id, userId, signal), getOfficerPermissions(club.id, signal),
+    ])
+    return { ...membership, permissions }
+  }, [club.id, userId])
+  const result = useAsyncLoad(load, 'Could not load membership information.', action.revision + focus.revision)
+  const { settings, term, restricted, permissions } = result?.data ?? {}
+  return (
+    <section className="clubs-management" aria-label="Club membership">
+      <div className="clubs-card-heading"><h3>Membership</h3>{result?.data && <span className="clubs-status">{isLeader ? 'Club Leader' : permissions?.can_post ? 'Club Officer' : term ? 'Member' : 'Not a member'}</span>}</div>
+      {(isLeader || term) && !restricted && club.status === 'active' && (
+        <nav className="clubs-management-nav" aria-label="Club management">
+          {(isLeader || permissions?.can_post) && <div className="club-management-link-group"><h4>Event planning</h4>
+          {isLeader && <Link className="clubs-management-link" to={`/clubs/${club.id}/my-events`}><CalendarDays size={18} aria-hidden="true" /><span>My Club Events</span></Link>}
+          {(isLeader || permissions?.can_post) && <Link className="clubs-management-link" to={`/clubs/${club.id}/event-proposals`}><ClipboardList size={18} aria-hidden="true" /><span>Event Proposals</span></Link>}
+          </div>}
+          <div className="club-management-link-group"><h4>Membership &amp; people</h4>
+          {isLeader && <Link className="clubs-management-link" to={`/clubs/${club.id}/settings`}><SettingsIcon size={18} aria-hidden="true" /><span>Membership Settings</span></Link>}
+          {permissions?.manage_invitations && settings?.mode === 'restricted' && (
+            <Link className="clubs-management-link" to={`/clubs/${club.id}/invitations`}><Mail size={18} aria-hidden="true" /><span>Manage Invitations</span></Link>
+          )}
+          {isLeader && <Link className="clubs-management-link" to={`/clubs/${club.id}/officers`}><UserCog size={18} aria-hidden="true" /><span>Manage Officers</span></Link>}
+          <Link className="clubs-management-link" to={`/clubs/${club.id}/members`}><Users size={18} aria-hidden="true" /><span>View Members</span></Link>
+          </div>
+        </nav>
+      )}
+      <Feedback {...action.feedback} />
+      {!result && <p role="status">Loading membership…</p>}
+      {result?.error && <ClubLoadError message={result.error} retry={action.refresh} />}
+      {result?.data && <>
+        {club.status !== 'active' ? <p>Joining and membership management are unavailable while this club is inactive.</p> :
+          !settings ? <p>Joining is not configured yet.</p> :
+            settings.mode === 'open' ? <p>Open · Free to join</p> :
+              <>
+                <p>Restricted · {settings.duration_months} months · {settings.fee_myr > 0 ? `RM ${Number(settings.fee_myr).toFixed(2)}` : 'Free'}</p>
+                {!isLeader && (club.leader_id ? <details className="club-details"><summary>Membership policy</summary><p>Membership is by invitation. Contact the Club Leader{club.leaderName ? ` (${club.leaderName})` : ''} to arrange membership. Any payment arrangements take place outside CampusLink.</p></details> : <p>Restricted membership invitations are paused until a club leader is in place.</p>)}
+              </>}
+        {!isLeader && term && <p>{club.status === 'active' ? 'Current member' : 'Membership on hold'}{term.expires_at && <> · Expires <ClubDateTime value={term.expires_at} /></>}</p>}
+        {!isLeader && !term && !restricted && <p>No current membership. <Link to="/clubs/mine">View membership history</Link>.</p>}
+        {!isLeader && term && !term.expires_at && <p>No expiration date applies to this membership term.</p>}
+        {!isLeader && term && settings?.mode === 'restricted' && <p>Renewal requires an authorized invitation. Payments remain external.</p>}
+        {restricted && <p>You cannot rejoin until the club leader lifts your restriction.</p>}
+        {isLeader && <p>Transfer leadership before leaving this club.</p>}
+        {!isLeader && permissions?.can_post && <p>Club Officer · {permissionDescription(permissions.manage_invitations, permissions.manage_members)}</p>}
+        {!isLeader && term && (
+          <button className="clubs-secondary" type="button" disabled={action.busy} onClick={() => {
+            if (window.confirm(`Leave “${club.name}”?`)) void action.run(() => membershipAction('leave_club', club.id), 'You left the club.')
+          }}>Leave Club</button>
+        )}
+        {!isLeader && !term && !restricted && club.status === 'active' && settings?.mode === 'open' && (
+          <button className="auth-button" type="button" disabled={action.busy} onClick={() => void action.run(() => membershipAction('join_open_club', club.id), 'You joined the club.')}>
+            {action.busy ? 'Joining…' : 'Join Club'}
+          </button>
+        )}
+      </>}
+    </section>
+  )
+}
+
+export function JoinedClubs({ userId }: { userId: string }) {
+  const [history, setHistory] = useState(false)
+  const [page, setPage] = useState(0)
+  const action = useMembershipAction()
+  const { refresh } = action
+  useEffect(() => {
+    window.addEventListener('focus', refresh)
+    return () => window.removeEventListener('focus', refresh)
+  }, [refresh])
+  const load = useCallback((signal: AbortSignal) => getMyTerms(page, history, signal), [page, history])
+  const result = useAsyncLoad(load, 'Could not load your memberships.', action.revision)
+  const membershipPage = result?.data
+  return (
+    <section className="clubs-management" aria-label="Joined clubs">
+      <h3>Clubs you’ve joined</h3>
+      <div className="clubs-actions">
+        <button type="button" className="clubs-secondary" disabled={action.busy} aria-pressed={!history} onClick={() => { setPage(0); setHistory(false) }}>Current memberships</button>
+        <button type="button" className="clubs-secondary" disabled={action.busy} aria-pressed={history} onClick={() => { setPage(0); setHistory(true) }}>Membership history</button>
+      </div>
+      <Feedback {...action.feedback} />
+      {!result && <p role="status">Loading memberships…</p>}
+      {result?.error && <ClubLoadError message={result.error} retry={action.refresh} />}
+      {membershipPage && <>
+        {!membershipPage.terms.length && <p>{history ? 'No membership history on this page.' : 'No current memberships on this page.'}</p>}
+        <div className="clubs-list">
+          {membershipPage.terms.slice(0, clubsPageSize).map((term) => {
+            const now = membershipPage.asOf
+            const ended = Boolean(term.ended_at && Date.parse(term.ended_at) <= now)
+            const expired = Boolean(term.expires_at && Date.parse(term.expires_at) <= now)
+            const scheduled = Date.parse(term.started_at) > now
+            const current = !ended && !expired && !scheduled
+            const club = term.clubs
+            const name = club?.name ?? 'Club unavailable'
+            const label = ended ? `Ended (${term.end_reason ?? 'closed'})` : expired ? 'Expired' :
+              scheduled ? 'Scheduled' : club?.status === 'active' ? 'Current member' : 'Membership on hold'
+            return (
+              <article key={term.id} className="section-card clubs-card">
+                <h4>{club ? <Link to={`/clubs/${club.id}`}>{name}</Link> : name}</h4>
+                <p>{label} · {scheduled ? 'Starts' : 'Started'} <ClubDateTime value={term.started_at} /></p>
+                {ended && term.ended_at ? <p>Ended <ClubDateTime value={term.ended_at} /></p> :
+                  term.expires_at && <p>Expires <ClubDateTime value={term.expires_at} /></p>}
+                {current && (club?.leader_id === userId ? <p>Transfer leadership before leaving this club.</p> : (
+                  <div className="clubs-actions">
+                    <button type="button" className="clubs-secondary" disabled={action.busy} onClick={() => {
+                      if (!window.confirm(club ? `Leave “${name}”?` : 'Leave this unavailable club?')) return
+                      void action.run(async () => {
+                        await membershipAction('leave_club', term.club_id)
+                        if (!history && page > 0 && membershipPage.terms.length === 1) setPage(page - 1)
+                      }, 'You left the club.')
+                    }}>Leave Club</button>
+                  </div>
+                ))}
+              </article>
+            )
+          })}
+        </div>
+        <ClubPageControls page={page} count={membershipPage.terms.length} disabled={action.busy} onPage={setPage} />
+      </>}
+    </section>
+  )
+}

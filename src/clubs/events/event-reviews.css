@@ -1,0 +1,48 @@
+/* Review-specific adoption. Inspection/lifecycle/venue editors are not restyled. */
+.event-review-workspace { max-width:68rem; width:100%; min-width:0; margin-inline:auto; gap:12px; }
+.event-review-workspace h2 { font-size:24px; margin:0; }
+.event-review-workspace :is(h3,h4) { font-size:18px; margin:0; }
+.event-review-workspace p { font-size:14px; line-height:1.5; margin:0; }
+.event-review-workspace a { text-decoration:none; }
+.event-review-workspace a:hover { text-decoration:underline; }
+.event-student-page.event-review-workspace button { min-height:34px; padding:6px 10px; border-radius:6px; font-size:14px; }
+.event-student-page.event-review-workspace .activity-icon-button { padding:0; width:34px; height:34px; border-color:transparent; }
+.event-review-workspace .clubs-card { padding:14px; border:1px solid var(--cl-border); border-radius:10px; box-shadow:none; display:grid; gap:8px; }
+.event-review-workspace .clubs-card h3 { font-size:16px; }
+.event-review-workspace .admin-review-tabs { gap:6px; flex-wrap:nowrap; overflow-x:auto; }
+.event-review-workspace .admin-review-tabs a { white-space:nowrap; padding:7px 10px; border-radius:6px; font-size:14px; }
+.review-case-status { justify-self:start; padding:3px 7px; border:1px solid var(--cl-border); border-radius:4px; background:var(--cl-surface-secondary); }
+.review-case-history summary { cursor:pointer; font-size:13px; color:var(--cl-primary); }
+.event-review-workspace .admin-review-layout { grid-template-columns:minmax(0,1.3fr) minmax(20rem,1fr); gap:16px; }
+.event-review-workspace .admin-review-content { gap:12px; }
+.event-review-workspace :is(.admin-event-detail-card,.admin-review-form) { padding:16px; border:1px solid var(--cl-border); border-radius:10px; box-shadow:none; gap:12px; }
+.event-review-workspace .admin-review-detail-grid { gap:12px 16px; }
+.event-review-workspace :is(dt,small,.admin-review-help) { font-size:12px; }
+.event-review-workspace dd { font-size:14px; margin:0; }
+.event-review-workspace .admin-review-form :is(input:not([type=checkbox]):not([type=radio]),select) { min-height:34px; padding:6px 10px; border-radius:6px; font-size:14px; }
+.event-review-workspace .admin-review-form textarea { min-height:6rem; padding:8px 10px; font-size:14px; }
+.event-review-workspace .admin-review-form fieldset { gap:10px; }
+.event-review-workspace .admin-review-form legend { font-size:16px; }
+.event-review-workspace .admin-event-comparison { gap:12px; align-items:start; }
+.event-review-feedback { min-width:0; }
+.event-review-feedback .event-review-reason { white-space:pre-wrap; overflow-wrap:anywhere; }
+.event-review-feedback .event-review-decision { align-items:start; gap:8px; }
+.event-review-feedback .event-schedule-comparison section { padding:12px; border-radius:8px; }
+.event-review-workspace :is(a,button,input,select,textarea,summary):focus-visible { outline:2px solid var(--cl-focus); outline-offset:2px; }
+@media(max-width:56rem) { .event-review-workspace .admin-review-layout { grid-template-columns:minmax(0,1fr); } }
+@media(max-width:40rem) {
+ .event-student-page.event-review-workspace button,.event-review-workspace .admin-review-tabs a { min-height:44px; }
+ .event-student-page.event-review-workspace .activity-icon-button { width:44px; height:44px; }
+ .event-review-workspace .admin-review-form :is(input,select,textarea) { font-size:16px; }
+ .event-review-workspace .admin-review-form :is(input:not([type=checkbox]):not([type=radio]),select) { min-height:44px; }
+}
+
+.event-review-workspace.admin-review-page .admin-review-form input:not([type=checkbox]):not([type=radio]),.event-review-workspace.admin-review-page .admin-review-form select { min-height:34px; padding:6px 10px; border-radius:6px; font-size:14px; }
+.event-review-workspace.admin-review-page .admin-review-heading h2 { font-size:24px; }
+.event-review-workspace .review-decision-section,.event-review-workspace .review-requirements-section { padding:12px; gap:10px; border-radius:8px; }
+@media(max-width:40rem) { .event-review-workspace.admin-review-page .admin-review-form input:not([type=checkbox]):not([type=radio]),.event-review-workspace.admin-review-page .admin-review-form select { min-height:44px; font-size:16px; } }
+
+.review-history-timeline { display:grid; gap:12px; }
+.review-history-timeline > article { border-left:2px solid var(--cl-border); padding-left:14px; }
+.event-review-feedback .event-review-decision strong { font-size:14px; }
+.event-review-feedback .event-review-decision span { font-size:12px; color:var(--cl-text-secondary); }

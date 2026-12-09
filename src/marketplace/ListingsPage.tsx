@@ -1,0 +1,173 @@
+import { useConfirmation } from '../ui/useConfirmation'
+import { ResultState } from '../ui/InteractionControls'
+import { Toast } from '../ui/Toast'
+import ListingMenu from './ListingMenu'
+import { Plus } from 'lucide-react'
+import { CompactPages, CompactToolbar } from '../ui/CompactControls'
+import { useCallback, useState, type ReactNode } from 'react'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
+import ListingPhoto from './ListingPhoto'
+import MarketplaceSearch from './MarketplaceSearch'
+import { categories, errorMessage, formatPrice, type Listing } from './listing'
+import { browseListings, deleteListing, getMarketplaceSellers, safePhotoPaths, searchDelay, updateListing } from './marketplaceApi'
+import useMarketplaceLoad from './useMarketplaceLoad'
+
+function ListingCard({ listing, seller, children }: { listing: Listing; seller?: string; children?: ReactNode }) {
+  const cover = safePhotoPaths(listing.seller_id, listing.image_paths)[0]
+  return (
+    <article className="section-card listing-card">
+      <Link to={`/marketplace/${listing.id}`} className="listing-card-link">
+        <ListingPhoto key={cover} path={cover} alt="" />
+        <p className="listing-price">{formatPrice(listing.price)}</p>
+        <h2>{listing.title}</h2>
+      </Link>
+      <p className="listing-meta">{listing.item_condition}{listing.is_negotiable && ' · Negotiable'}</p>
+      <p className="listing-meta">{listing.category} · {seller || 'Name unavailable'}</p><span className="listing-status" data-status={listing.status}>{listing.status}</span>
+      {children}
+    </article>
+  )
+}
+
+export default function ListingsPage({ userId, mine = false }: { userId: string; mine?: boolean }) {
+  const confirmation = useConfirmation()
+  const { state } = useLocation()
+  const [params, setParams] = useSearchParams()
+  const urlSearch = mine ? '' : params.get('q') ?? ''
+  const [draft, setDraft] = useState({ source: urlSearch, value: urlSearch })
+  const searchInput = draft.source === urlSearch ? draft.value : urlSearch
+  const search = searchInput.trim()
+  const category = mine ? '' : params.get('category') ?? ''
+  const sort = mine ? '' : params.get('sort') ?? ''
+  const requestedPage = search === urlSearch.trim() ? Number(params.get('page') ?? 1) : 1
+  const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 && requestedPage < 1000000 ? requestedPage - 1 : 0
+  const [revision, setRevision] = useState(0)
+  const [busyId, setBusyId] = useState('')
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState<string>(typeof state?.notice === 'string' ? state.notice : '')
+  const load = useCallback(
+    async (signal: AbortSignal) => {
+      const [listings, sellers] = await Promise.all([browseListings({ search, category, sort, page, seller: mine ? userId : undefined }, signal), getMarketplaceSellers(signal).catch(() => [])])
+      return { ...listings, sellers }
+    },
+    [search, category, sort, page, mine, userId],
+  )
+  const result = useMarketplaceLoad(load, 'Could not load listings. Please try again.', revision, mine ? 0 : searchDelay)
+
+  function setFilter(name: string, value: string) {
+    const next = new URLSearchParams(params)
+    next.delete('page')
+    if (search) next.set('q', search)
+    else next.delete('q')
+    if (value) next.set(name, value)
+    else next.delete(name)
+    if (next.toString() !== params.toString()) setParams(next, { replace: name === 'q' })
+  }
+
+  function setPage(nextPage: number) {
+    const next = new URLSearchParams(params)
+    if (!mine && search) next.set('q', search)
+    else if (!mine) next.delete('q')
+    if (nextPage > 0) next.set('page', String(nextPage + 1))
+    else next.delete('page')
+    setParams(next)
+  }
+
+  async function changeStatus(listing: Listing, status: Listing['status']) {
+    if (busyId || status === listing.status) return
+    setBusyId(listing.id)
+    setNotice('')
+    setError('')
+    try {
+      await updateListing(userId, listing.id, { status })
+      setNotice(`Listing marked ${status.toLowerCase()}.`)
+      setRevision((value) => value + 1)
+    } catch (failure) {
+      setError(errorMessage(failure, 'Could not change the listing status. Please try again.'))
+    } finally {
+      setBusyId('')
+    }
+  }
+
+  async function remove(listing: Listing) {
+    if (busyId) return
+    setBusyId(listing.id)
+    setError('')
+    setNotice('')
+    try {
+      const cleaned = await deleteListing(userId, listing.id)
+      setNotice('Listing deleted.')
+      if (!cleaned) setError('Some listing photos could not be cleaned up.')
+      if (page > 0 && result?.data?.items.length === 1) setPage(page - 1)
+      setRevision((value) => value + 1)
+    } catch (failure) {
+      setError(errorMessage(failure, 'Could not confirm deletion. Refresh My Listings to check before retrying.'))
+    } finally {
+      setBusyId('')
+    }
+  }
+
+  return (
+    <>
+      {confirmation.dialog}
+      <header className="marketplace-heading"><h1>{mine ? 'My Listings' : 'Marketplace'}</h1><Link className="marketplace-create" to="/marketplace/new"><Plus size={18} aria-hidden="true" />Sell</Link></header>
+      {!mine && (
+        <CompactToolbar className="marketplace-filters" aria-label="Listing filters">
+          <MarketplaceSearch
+            value={searchInput}
+            category={category}
+            onSearch={(value) => setDraft({ source: urlSearch, value })}
+            onCommit={(value) => {
+              setDraft({ source: urlSearch, value })
+              setFilter('q', value)
+            }}
+          />
+          <label>Category
+            <select value={category} onChange={(event) => setFilter('category', event.target.value)}>
+              <option value="">All categories</option>
+              {categories.map((value) => <option key={value}>{value}</option>)}
+            </select>
+          </label>
+          <label>Sort by
+            <select value={sort} onChange={(event) => setFilter('sort', event.target.value)}>
+              <option value="">Newest</option>
+              <option value="low">Price: low to high</option>
+              <option value="high">Price: high to low</option>
+            </select>
+          </label>
+          {(search || category || sort) && <button type="button" className="marketplace-secondary" onClick={() => { setDraft({ source:'',value:'' });setParams({}) }}>Clear filters</button>}
+        </CompactToolbar>
+      )}
+      {notice && <Toast message={notice} dismiss={() => setNotice('')} />}
+      {error && <p className="auth-error" role="alert">{error}</p>}
+      {!result && <ResultState kind="loading">Loading listings…</ResultState>}
+      {result?.error && (
+        <p role="alert" className="auth-error">
+          {result.error} <button type="button" className="marketplace-secondary" onClick={() => setRevision((value) => value + 1)}>Retry</button>
+        </p>
+      )}
+      {result?.data && (
+        <>
+          {result.data.items.length === 0 ? (
+            <p className="section-card">
+              {page > 0 ? 'No listings on this page.' : mine ? 'You haven’t created any listings yet.' : search || category ? 'No listings match your search.' : 'There are no listings yet.'}
+            </p>
+          ) : (
+            <div className="section-grid marketplace-grid">
+              {result.data.items.map((listing) => (
+                <ListingCard key={listing.id} listing={listing} seller={result.data?.sellers.find(seller => seller.id === listing.seller_id)?.fullName}>
+                  {mine && (
+                    <div className="listing-actions">
+                      <ListingMenu id={listing.id} busy={Boolean(busyId)} status={listing.status} change={value => void changeStatus(listing,value)} remove={() => void confirmation.confirm({ title: "Delete this listing?", description: listing.title + " will be permanently removed.", confirmLabel: "Delete", destructive: true }, () => remove(listing))} />
+                      {busyId === listing.id && <p role="status">Updating listing…</p>}
+                    </div>
+                  )}
+                </ListingCard>
+              ))}
+            </div>
+          )}
+          <CompactPages page={page} more={result.data.hasNext} change={setPage} label="Listing pages" />
+        </>
+      )}
+    </>
+  )
+}

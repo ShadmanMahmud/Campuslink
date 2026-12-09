@@ -1,0 +1,94 @@
+import {getEventLifecycle} from './eventLifecycleApi'
+import Lifecycle from './EventLifecycleWorkspace'
+import {RefreshCw} from 'lucide-react'
+import {CompactPages,IconButton} from '../../ui/CompactControls'
+import './event-management.css'
+import { OfficialInspectionQueue } from './OfficialAdminQueues'
+import { getOfficialEvent, useOfficialAdministration } from './officialAdminApi'
+import { AdminRevisionPhotos } from './EventPhotos'
+import { useCallback, useEffect, useState } from 'react'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { planId, eventId } from './eventTypes'
+import { getModerationEvents, getModerationPlan, getModerationRevisions, getModerationEventAudit } from './moderationApi'
+import { useAdminEventRead } from './useAdminEvent'
+import useClubRefresh from '../useClubRefresh'
+import { eventPage, eventPageSize, malaysiaDate } from './studentEventPresentation'
+import { AdminClubFilter, ArrangementInspection } from './AdminInspectionComponents'
+
+export default function AdminEventInspection({ userId }: { userId: string }) {
+  const { planId: raw } = useParams()
+  const feature = useOfficialAdministration(userId)
+  if (!feature) return <section><h2>Event Inspection</h2><p role="status">Checking Event inspection access…</p></section>
+  if (feature.error) return <p role="alert">{feature.error}</p>
+  const official = feature.data === 1
+  return raw ? <Inspection key={`${userId}:${raw}:${official}`} userId={userId} raw={raw} official={official} /> : official ? <OfficialInspectionQueue userId={userId} /> : <Queue key={userId} userId={userId} />
+}
+function Queue({ userId }: { userId: string }) {
+  const focus = useClubRefresh()
+  const [page, setPage] = useState(0), [club, setClub] = useState(''), [search, setSearch] = useState('')
+  const [status, setStatus] = useState<NonNullable<Parameters<typeof getModerationEvents>[0]>['status']>(null)
+  const load = useCallback((signal: AbortSignal) => getModerationEvents({ clubId: club || null, status, search }, eventPage(page), signal), [club, status, search, page])
+  const read = useAdminEventRead(userId, load, focus.revision, 275)
+  return <section className="event-student-page"><h2>Event Inspection</h2><p>University administrator inspection includes private Officer concepts, Leader plans, drafts and historical Events. Inspection does not grant Club membership or publishing rights.</p><div className="event-filters"><label>Search Event titles<input type="search" maxLength={160} value={search} onChange={e => { setSearch(e.target.value); setPage(0) }} /></label><label>Event or plan status<select value={status ?? ''} onChange={e => { setStatus((e.target.value || null) as typeof status); setPage(0) }}><option value="">All concepts, plans and Events</option>{['pending_concept','arrangements','rejected','cancelled','published','active','frozen','started','completed'].map(value => <option key={value} value={value}>{value.replaceAll('_', ' ')}</option>)}</select></label></div><AdminClubFilter userId={userId} value={club} change={value => { setClub(value); setPage(0) }} revision={focus.revision} /><button onClick={focus.refresh}>Refresh Event Inspection</button>
+    {!read && <p role="status">Loading administrator Event records…</p>}{read?.error && <p role="alert">{read.error}</p>}{read?.data?.length === 0 && <p>No Event records match these filters.</p>}{read?.data?.slice(0, eventPageSize).map(row => <article className="clubs-card" key={row.plan_id}><h3><Link to={`/clubs/admin/events/plans/${row.plan_id}`} aria-label={`Event Details: ${row.title}`} className="admin-event-title-link">{row.title}<span>Event Details →</span></Link></h3><p>{row.club_name} · Club {row.club_status} · {row.origin === 'officer' ? 'Officer proposal' : 'Leader-created'} · {row.proposer_name}</p><p>Plan {row.plan_status} · Event {row.effective_status ?? row.event_status ?? 'Not published'} · Audience {row.audience}</p><p>Created {malaysiaDate(row.created_at)}</p>{row.event_id && <Link to={`/clubs/admin/events/${row.event_id}/lifecycle?plan=${row.plan_id}`}>Manage Freeze/Unfreeze</Link>}</article>)}<CompactPages label="Event page navigation" page={page} more={(read?.data?.length ?? 0) > eventPageSize} busy={!read} change={setPage} />
+  </section>
+}
+function Inspection({ userId, raw, official, expectedEvent }: { userId: string; raw: string; official: boolean; expectedEvent?: string }) {
+  const focus = useClubRefresh()
+  const [revisionPage, setRevisionPage] = useState(0), [auditPage, setAuditPage] = useState(0)
+  const [actionNotice,setActionNotice]=useState('')
+  const [managementIdentity,setManagementIdentity]=useState<{event:ReturnType<typeof eventId>;plan:ReturnType<typeof planId>}|null>(null)
+  const load = useCallback(async (signal: AbortSignal) => {
+    const id = planId(raw)
+    const data = await (official ? getOfficialEvent(id, signal) : getModerationPlan(id, signal))
+    const [revisions, audit] = await Promise.all([getModerationRevisions(id, eventPage(revisionPage), signal), getModerationEventAudit(id, eventPage(auditPage), signal)])
+    if ((expectedEvent && data.event?.id!==expectedEvent) || data.plan.id !== id || (data.draft && data.draft.plan_id !== id) || (data.event && data.event.plan_id !== id) || revisions.some(row => row.revision.plan_id !== id)) throw { code: 'EVENT_CONTRACT' }
+    return { ...data, revisions, audit }
+  }, [raw, official, revisionPage, auditPage,expectedEvent])
+  const read = useAdminEventRead(userId, load, focus.revision)
+  const data = read?.data
+  // Keep the operation controller mounted through focus revalidation, but hide private UI.
+  // Account/plan keys remount; confirmed access/read failures immediately remove it.
+  // oxlint-disable-next-line react/set-state-in-effect
+  useEffect(()=>{if(read?.error)setManagementIdentity(null);else if(data?.event)setManagementIdentity(previous=>previous?.event===data.event!.id?previous:{event:data.event!.id,plan:data.plan.id})},[read?.error,data])
+  const management=data?.event?{event:data.event.id,plan:data.plan.id}:managementIdentity
+  const revisionsPanel = data && (<details className="event-management-disclosure"><summary>Event Revisions</summary><Link to="/clubs/admin/events/reviews?tab=pending-approvals">University review queue</Link>{!data.revisions.length && <p>No submitted revisions on this page.</p>}{data.revisions.slice(0, eventPageSize).map(row => <article key={row.revision.id} className="clubs-card"><h4>Revision {row.revision.revision_number}{row.is_effective ? ' — Currently effective' : ' — Historical / proposed'}</h4><ArrangementInspection data={row.revision} /><AdminRevisionPhotos userId={userId} revisionId={row.revision.id} /><p>Submitted {malaysiaDate(row.revision.submitted_at)}</p>{row.review ? <><p>{row.review.decision} · {row.review.reviewer_name_snapshot || 'Name unavailable'} · {malaysiaDate(row.review.reviewed_at)}</p><p>{row.review.reason}</p>{row.review.availability_reference && <p>External availability reference: {row.review.availability_reference}</p>}{row.review.alternative_starts_at && <p>Suggested start {malaysiaDate(row.review.alternative_starts_at)}</p>}{row.review.alternative_ends_at && <p>Suggested end {malaysiaDate(row.review.alternative_ends_at)}</p>}{row.review.alternative_venue_id && <p>Alternative venue reference recorded; see university review and venue tools.</p>}</> : <p>No university review recorded for this revision.</p>}{row.booking && <p>CampusLink booking {row.booking.state} · {malaysiaDate(row.booking.starts_at)} – {malaysiaDate(row.booking.ends_at)}{row.booking.closed_at ? ` · Closed ${malaysiaDate(row.booking.closed_at)}` : ''}</p>}</article>)}<CompactPages label="Event page navigation" page={revisionPage} more={data.revisions.length > eventPageSize} busy={!read} change={setRevisionPage} /></details>)
+  const auditPanel = data && (<details className="event-management-disclosure"><summary>Event Audit History</summary>{!data.audit.length && <p>No audit records on this page.</p>}{data.audit.slice(0, eventPageSize).map((entry, index) => <article key={`${entry.recorded_at}:${index}`} className="clubs-card"><p>{entry.action} · {entry.actor_is_system ? 'System action' : entry.actor_name || 'Name unavailable'} · {malaysiaDate(entry.recorded_at)}</p>{entry.reason && <p>{entry.reason}</p>}</article>)}<CompactPages label="Event page navigation" page={auditPage} more={data.audit.length > eventPageSize} busy={!read} change={setAuditPage} /></details>)
+  return <section className="event-student-page admin-event-detail event-management-workspace"><h2>Event Management</h2><Link to="/clubs/admin/events">Back to Event Inspection</Link>{!data?.event && <IconButton label="Reload Event Inspection" onClick={focus.refresh}><RefreshCw size={18} aria-hidden="true" /></IconButton>}{!read && <p role="status">Loading authorized Event records…</p>}{read?.error && <p role="alert">{read.error}</p>}
+    {data && <>
+      {actionNotice && <p role="status">{actionNotice}</p>}<header className="admin-event-summary"><h3>{data.plan.title}</h3><p>{data.club_name}</p></header><p>Club {data.club_status} · {data.plan.origin === 'officer' ? 'Officer proposal' : 'Leader-created plan'} · Proposer {data.plan.proposer_name_snapshot || 'Name unavailable'}</p>{!data.event && <p>Plan status {data.plan.status} · Version {data.plan.version}</p>}<p>Created {malaysiaDate(data.plan.created_at)} · Updated {malaysiaDate(data.plan.updated_at)}</p>
+
+      {!official && <><section><h3>Original Concept / Plan</h3><ArrangementInspection data={data.plan} />{data.plan.concept_decision && <p>Concept {data.plan.concept_decision} by {data.plan.concept_leader_name_snapshot || 'Name unavailable'}{data.plan.concept_decided_at ? ` · ${malaysiaDate(data.plan.concept_decided_at)}` : ''}</p>}{data.plan.concept_rejection_reason && <p>Rejection reason: {data.plan.concept_rejection_reason}</p>}</section>
+      <section><h3>Leader Arrangements Draft</h3>{data.draft ? <><ArrangementInspection data={data.draft} /><p>Saved {malaysiaDate(data.draft.updated_at)}. This mutable draft is separate from immutable submitted revisions.</p></> : <p>No arrangements draft.</p>}</section>
+      </>}{data.event && <><p>Published {malaysiaDate(data.event.published_at)}</p></>}
+
+      {!data.event && <>{revisionsPanel}{auditPanel}</>}
+
+    </>}
+    {management && !read?.error && <div hidden={!data}><Lifecycle key={`${userId}:${management.event}`} userId={userId} event={management.event} club={null} administrator plan={management.plan} embedded revalidating={!data} onStarting={()=>setActionNotice('')} onChanged={message=>{setActionNotice(message);focus.refresh()}} revisionsPanel={revisionsPanel} auditPanel={auditPanel}/></div>}
+  </section>
+}
+
+
+
+
+
+export function AdminEventManagementRoute({userId}:{userId:string}){
+ const {eventId:rawEvent=''}=useParams(),[query]=useSearchParams()
+ const feature=useOfficialAdministration(userId)
+ const rawPlan=query.get('plan')
+ const resolvePlan=useCallback(async(signal:AbortSignal)=>{
+  const event=eventId(rawEvent)
+  if(rawPlan)return {event,plan:planId(rawPlan)}
+  // Legacy Event-ID URLs resolve their plan through the existing authorized lifecycle RPC.
+  const lifecycle=await getEventLifecycle(event,signal)
+  if(lifecycle.event_id!==event || !lifecycle.arrangements)throw {code:'42501'}
+  return {event,plan:planId(lifecycle.arrangements.plan_id)}
+ },[rawEvent,rawPlan])
+ const resolved=useAdminEventRead(userId,resolvePlan,0)
+ if(!feature || !resolved)return <section><h2>Event Management</h2><p role="status">Checking Event management access…</p></section>
+ if(feature.error || resolved.error)return <section><h2>Event Management</h2><p role="alert">{feature.error || resolved.error}</p><Link to="/clubs/admin/events">Event Inspection</Link></section>
+ if(!resolved.data)return null
+ const {event,plan}=resolved.data
+ return <Inspection key={`${userId}:${event}:${plan}`} userId={userId} raw={plan} expectedEvent={event} official={feature.data===1}/>
+}

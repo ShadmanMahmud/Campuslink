@@ -1,0 +1,98 @@
+.posts-feed { display: grid; gap: 1rem; }
+.post-body { white-space: pre-wrap; overflow-wrap: anywhere; margin-block: .5rem; }
+.post-editor { width: 100%; max-width: 46rem; }
+.post-comment { padding-block: .8rem; border-top: 1px solid var(--cl-border); }
+.post-filters { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; }
+.post-filters label { display: grid; gap: .3rem; flex: 1 1 12rem; min-width: 0; }
+.post-filters input, .post-filters select { width: 100%; min-width: 0; padding: .6rem; border: 1px solid var(--cl-border-control); border-radius: .4rem; font: inherit; background: var(--cl-surface); color: var(--cl-text); }
+@media (max-width: 600px) { .post-editor .clubs-actions > button { flex: 1; } }
+.post-images { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: .65rem; }
+.post-images:empty { display: none; }
+.post-images img { display: block; width: 100%; max-height: 17rem; object-fit: contain; border-radius: .4rem; }
+.post-photo-open { border: 0; background: var(--cl-surface-secondary); padding: .3rem; width: 100%; cursor: zoom-in; }
+.post-lightbox { max-width: 94vw; max-height: 92vh; border: 1px solid var(--cl-border-control); border-radius: .5rem; }
+.post-lightbox img { max-width: 88vw; max-height: 78vh; object-fit: contain; }
+.post-lightbox::backdrop { background: var(--cl-media-overlay); }
+.post-body a { color: var(--cl-link); text-decoration: underline; text-underline-offset: .15em; }
+
+.announcement-interactions { border-top: 1px solid var(--cl-border); margin-top: 1rem; padding-top: .75rem; }
+.announcement-replies { margin-left: clamp(.5rem,3vw,1.5rem); padding-left: .75rem; border-left: 2px solid var(--cl-border); }
+.announcement-discussion textarea,.announcement-replies textarea { width: 100%; box-sizing: border-box; }
+
+/* Compact student announcement surfaces; editorial body links keep underlines. */
+.activity-post-card,.post-detail { width:100%; max-width:46rem; margin-inline:auto; box-sizing:border-box; padding:1rem; border:1px solid var(--cl-border); border-radius:.65rem; background:var(--cl-surface); box-shadow:none; min-width:0; }
+.posts-feed.activity-browse { max-width:46rem; gap:.8rem; }
+.post-detail { display:block; }
+.activity-post-card h3,.post-detail h2 { margin:.8rem 0 .5rem; font-size:1.05rem; font-weight:650; line-height:1.4; }
+.post-identity { display:flex; gap:.6rem; align-items:center; min-width:0; }
+.post-identity > div { min-width:0; }
+.post-identity small { display:block; font-size:.76rem; line-height:1.5; color:var(--cl-text-secondary); }
+.post-club-icon,.post-person-icon { flex-shrink:0; color:var(--cl-text-secondary); }
+.post-club-link { font-size:.9rem; font-weight:600; }
+.activity-post-card > .post-body,.post-detail > .post-body { font-size:.92rem; line-height:1.65; margin:.6rem 0; }
+.activity-post-card a:not(.post-body a),.post-detail a:not(.post-body a) { text-decoration:none; }
+.activity-post-card a:not(.post-body a):hover,.post-detail a:not(.post-body a):hover { color:var(--cl-link); text-decoration:underline; }
+.activity-post-card a:focus-visible,.post-detail a:focus-visible,.post-options summary:focus-visible { outline:2px solid var(--cl-focus); outline-offset:3px; }
+.post-detail-navigation,.post-detail-header { display:flex; align-items:center; justify-content:space-between; gap:.6rem; }
+.post-detail-navigation { margin-bottom:.65rem; font-size:.8rem; }
+.post-options { position:relative; flex-shrink:0; }
+.post-options summary { list-style:none; }
+.post-options summary::-webkit-details-marker { display:none; }
+.post-options-panel { position:absolute; z-index:3; right:0; top:calc(100% + .25rem); width:10rem; padding:.3rem; background:var(--cl-surface); border:1px solid var(--cl-border); border-radius:.45rem; box-shadow:0 3px 12px var(--cl-shadow-color); }
+.post-options-panel button { display:block; width:100%; text-align:left; border:0; padding:.55rem .65rem; background:var(--cl-surface); color:inherit; border-radius:.3rem; font:inherit; font-size:.85rem; cursor:pointer; }
+.post-options-panel button:hover { background:var(--cl-surface-secondary); }
+.announcement-interactions { margin-top:.75rem; padding-top:.5rem; }
+.activity-reactions { display:flex; flex-wrap:wrap; align-items:center; gap:.3rem; }
+.activity-reactions > :last-child { margin-left:auto; }
+.post-detail .announcement-discussion { margin-top:.5rem; }
+.announcement-discussion > .post-comment,.announcement-replies > .post-comment { display:flex; gap:.65rem; padding:.8rem 0; border-top:1px solid var(--cl-surface-secondary); }
+.post-comment-content { flex:1; min-width:0; }
+.post-comment-content > header { display:flex; justify-content:space-between; align-items:flex-start; gap:.4rem; }
+.post-comment-content strong { font-size:.85rem; font-weight:600; }
+.post-comment-content time { display:block; font-size:.73rem; color:var(--cl-text-secondary); }
+.post-comment-content .post-body { font-size:.9rem; margin:.35rem 0; line-height:1.5; }
+.post-read-only { font-size:.8rem; color:var(--cl-text-secondary); }
+.post-comments-anchor { scroll-margin-top:1.5rem; outline-offset:3px; }
+@media(max-width:40rem) { .activity-post-card,.post-detail { padding:.85rem; } .post-identity small { font-size:.73rem; } .post-options-panel { max-width:calc(100vw - 3rem); } }
+
+/* Batch 2: student feeds share the compact foundation; admin inspection is untouched. */
+.posts-feed.activity-browse .post-filters { align-items:center; gap:var(--cl-space-2); }
+.posts-feed.activity-browse .post-filters > label { flex:0 1 auto; display:flex; align-items:center; gap:var(--cl-space-2); font-size:13px; }
+.posts-feed.activity-browse .post-filters select { width:auto; max-width:min(100%,20rem); height:var(--cl-control-height); min-height:var(--cl-control-height); padding:0 1.5rem 0 var(--cl-space-2); font-size:13px; border-color:var(--cl-border); }
+.posts-feed.activity-browse { gap:var(--cl-space-3); }
+.activity-post-card h3,.post-detail h2 { font-size:var(--cl-type-card); }
+.activity-post-card > .post-body,.post-detail > .post-body { font-size:var(--cl-type-body); line-height:1.55; }
+.post-identity small { font-size:var(--cl-type-meta); color:var(--cl-text-secondary); }
+.activity-post-card .announcement-interactions { margin-top:var(--cl-space-3); }
+.post-thread-link { display:inline-block; font-size:12px; margin-block:4px; }
+.posts-feed.activity-browse > .activity-icon-button { justify-self:start; }
+@media(max-width:40rem) {
+ .posts-feed.activity-browse .post-filters { align-items:start; }
+ .posts-feed.activity-browse .post-filters > label { max-width:100%; flex-wrap:wrap; }
+ .posts-feed.activity-browse .post-filters select { height:var(--cl-touch-target); min-height:var(--cl-touch-target); max-width:100%; }
+}
+
+/* Focused creation/editing panel: long editors do not become modal dialogs. */
+.post-editor-panel { width:100%; max-width:46rem; margin-inline:auto; padding:var(--cl-space-4); box-sizing:border-box; background:var(--cl-surface); border:1px solid var(--cl-border); border-radius:var(--cl-radius-card); }
+.post-editor.auth-form { gap:var(--cl-space-3); width:100%; min-width:0; font-size:var(--cl-type-body); }
+.post-editor h3 { margin:0; font-size:var(--cl-type-section); }
+.post-editor input:not([type=checkbox]):not([type=file]), .post-editor select { min-height:var(--cl-control-height); padding:6px 10px; border-radius:var(--cl-radius-control); }
+.post-editor textarea { min-height:7rem; padding:8px 10px; resize:vertical; border-radius:var(--cl-radius-control); }
+.post-editor-settings { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:end; gap:var(--cl-space-3); }
+.post-editor .post-editor-comment-setting { display:flex; align-items:center; gap:8px; min-height:var(--cl-control-height); }
+.post-editor .post-editor-comment-setting input { width:16px; height:16px; }
+.post-editor-help { font-size:12px; color:var(--cl-text-secondary); }
+.post-editor-help summary { cursor:pointer; }
+.post-editor .clubs-actions button { min-height:var(--cl-control-height); padding:6px 12px; font-size:14px; border-radius:var(--cl-radius-control); }
+.post-editor .clubs-actions { position:sticky; bottom:0; padding-block:8px; background:var(--cl-surface); border-top:1px solid var(--cl-border); }
+.activity-reactions .post-interaction-reload:not(:disabled) { opacity:.65; }
+.activity-reactions .post-interaction-reload:hover, .activity-reactions .post-interaction-reload:focus-visible { opacity:1; }
+.activity-reactions .post-thread-link { display:inline-flex; margin:0; }
+.post-editor :is(input,textarea,select,button,summary):focus-visible { outline:2px solid var(--cl-focus); outline-offset:2px; }
+@media(max-width:40rem) {
+ .post-editor-settings { grid-template-columns:1fr; }
+ .post-editor input:not([type=checkbox]):not([type=file]), .post-editor select, .post-editor .clubs-actions button { min-height:44px; }
+ .post-editor :is(input,textarea,select) { font-size:16px; }
+}
+
+.posts-feed .post-comment.clubs-card-heading { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; }
