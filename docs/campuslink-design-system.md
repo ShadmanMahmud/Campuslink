@@ -99,3 +99,13 @@ Login and registration share a Midnight Blue editorial panel and an adjacent for
 Keep the Taylor’s verification requirement beside the form heading and the exact `@sd.taylors.edu.my` domain beside the student email field. Password controls use native buttons and keep the appropriate login or new-password autofill hints. Validation identifies and focuses the affected field. Pending submission disables the controls and announces progress. Successful registration focuses the check-inbox heading and links back to login. Keep the account disclosure available for appearance changes on both auth routes.
 
 Run `npm run dev:components` and open the [login preview](http://localhost:5188/?view=auth) or the [registration preview](http://localhost:5188/?view=auth&mode=signup). The isolated preview can exercise confirmation and client validation by submitting fictional data. Add `fixture=expired`, `fixture=unconfirmed`, `fixture=invalid`, `fixture=network`, or `fixture=pending` to the query string to see the other states. The fixtures make no Supabase calls.
+
+### Marketplace
+
+Marketplace uses a compact Midnight Blue banner with a local parcel illustration and a prominent Sell an Item action. The filter bar exposes the title search affordance, native category and sort controls, and a reset when a filter is active. Search retains the existing live filtering, keyboard suggestions, and URL state. The photo-first grid uses the available workspace width to select two, three, or four columns.
+
+Cards show the listing photo, category, condition, RM price, seller initials and a status badge. Availability stays readable as text in every theme. Available uses the success palette, Reserved uses amber, and Sold uses the neutral palette. Detail galleries show the complete image with previous and next controls and selectable thumbnails. Keep seller actions in the existing authorized menu.
+
+Group the editor into photo, product information, and pricing fieldsets. Show a cover preview for the first selected image and report upload progress as files complete. Preserve the existing five-photo limit and show published photos as read-only when editing. Use inline validation messages for inputs and the shared result state for loading, empty results, or a failed read.
+
+Run `npm run dev:components` and open the [Marketplace preview](http://localhost:5188/?view=marketplace). Use `surface=details`, `surface=new`, `surface=edit`, or `surface=mine` to open the other routes. The `empty`, `loading`, and `error` surfaces exercise the result states. Listings and product illustrations are fictional, and the preview uses an isolated adapter with no hosted calls.

@@ -9,6 +9,9 @@ export default defineConfig(({ command, mode }) => {
   return {
     root,
     plugins: [react()],
+    resolve: {
+      alias: [{ find: /^\.\/marketplaceApi$/, replacement: fileURLToPath(new URL('./dev/component-preview/marketplaceFixture.ts', import.meta.url)) }],
+    },
     envPrefix: 'CAMPUSLINK_COMPONENT_PREVIEW_',
     server: { host: 'localhost', port: 5188, strictPort: true, fs: { allow: [searchForWorkspaceRoot(root)] } },
   }

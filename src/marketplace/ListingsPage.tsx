@@ -2,7 +2,7 @@ import { useConfirmation } from '../ui/useConfirmation'
 import { ResultState } from '../ui/InteractionControls'
 import { Toast } from '../ui/Toast'
 import ListingMenu from './ListingMenu'
-import { Plus } from 'lucide-react'
+import { ListingSeller, ListingStatus, MarketplaceHeading } from './ListingPresentation'
 import { CompactPages, CompactToolbar } from '../ui/CompactControls'
 import { useCallback, useState, type ReactNode } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
@@ -15,14 +15,17 @@ import useMarketplaceLoad from './useMarketplaceLoad'
 function ListingCard({ listing, seller, children }: { listing: Listing; seller?: string; children?: ReactNode }) {
   const cover = safePhotoPaths(listing.seller_id, listing.image_paths)[0]
   return (
-    <article className="section-card listing-card">
+    <article className="listing-card">
       <Link to={`/marketplace/${listing.id}`} className="listing-card-link">
         <ListingPhoto key={cover} path={cover} alt="" />
-        <p className="listing-price">{formatPrice(listing.price)}</p>
-        <h2>{listing.title}</h2>
+        <div className="listing-card-body">
+          <p className="listing-meta">{listing.category} · {listing.item_condition}</p>
+          <h2>{listing.title}</h2>
+          <p className="listing-card-price"><span className="listing-price">{formatPrice(listing.price)}</span>
+            {listing.is_negotiable && <span className="listing-negotiable">Negotiable</span>}</p>
+        </div>
       </Link>
-      <p className="listing-meta">{listing.item_condition}{listing.is_negotiable && ' · Negotiable'}</p>
-      <p className="listing-meta">{listing.category} · {seller || 'Name unavailable'}</p><span className="listing-status" data-status={listing.status}>{listing.status}</span>
+      <div className="listing-card-footer"><ListingSeller name={seller} /><ListingStatus status={listing.status} /></div>
       {children}
     </article>
   )
@@ -109,7 +112,7 @@ export default function ListingsPage({ userId, mine = false }: { userId: string;
   return (
     <>
       {confirmation.dialog}
-      <header className="marketplace-heading"><h1>{mine ? 'My Listings' : 'Marketplace'}</h1><Link className="marketplace-create" to="/marketplace/new"><Plus size={18} aria-hidden="true" />Sell</Link></header>
+      <MarketplaceHeading mine={mine} />
       {!mine && (
         <CompactToolbar className="marketplace-filters" aria-label="Listing filters">
           <MarketplaceSearch
@@ -134,25 +137,24 @@ export default function ListingsPage({ userId, mine = false }: { userId: string;
               <option value="high">Price: high to low</option>
             </select>
           </label>
-          {(search || category || sort) && <button type="button" className="marketplace-secondary" onClick={() => { setDraft({ source:'',value:'' });setParams({}) }}>Clear filters</button>}
+          {(search || category || sort) && <button type="button" className="cl-button marketplace-reset" onClick={() => { setDraft({ source:'',value:'' });setParams({}) }}>Clear filters</button>}
         </CompactToolbar>
       )}
       {notice && <Toast message={notice} dismiss={() => setNotice('')} />}
-      {error && <p className="auth-error" role="alert">{error}</p>}
-      {!result && <ResultState kind="loading">Loading listings…</ResultState>}
-      {result?.error && (
-        <p role="alert" className="auth-error">
-          {result.error} <button type="button" className="marketplace-secondary" onClick={() => setRevision((value) => value + 1)}>Retry</button>
-        </p>
-      )}
+      {error && <p className="marketplace-error" role="alert">{error}</p>}
+      {!result && <ResultState className="marketplace-state" kind="loading">Loading listings…</ResultState>}
+      {result?.error && <ResultState className="marketplace-state" kind="error" retry={() => setRevision(value => value + 1)}>{result.error}</ResultState>}
       {result?.data && (
         <>
           {result.data.items.length === 0 ? (
-            <p className="section-card">
-              {page > 0 ? 'No listings on this page.' : mine ? 'You haven’t created any listings yet.' : search || category ? 'No listings match your search.' : 'There are no listings yet.'}
-            </p>
+            <section className="marketplace-empty" aria-label="Listing results">
+              <ResultState className="marketplace-state" kind="empty">
+                {page > 0 ? 'No listings on this page.' : mine ? 'You haven’t created any listings yet.' : search || category ? 'No listings match your search.' : 'There are no listings yet.'}
+              </ResultState>
+              {mine && page === 0 && <Link to="/marketplace/new" className="cl-button" data-variant="primary">Sell an Item</Link>}
+            </section>
           ) : (
-            <div className="section-grid marketplace-grid">
+            <div className="marketplace-grid">
               {result.data.items.map((listing) => (
                 <ListingCard key={listing.id} listing={listing} seller={result.data?.sellers.find(seller => seller.id === listing.seller_id)?.fullName}>
                   {mine && (

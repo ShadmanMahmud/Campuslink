@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { ImageIcon } from 'lucide-react'
 import { photos } from './marketplaceApi'
 import { imageExtensions } from './listing'
 
@@ -37,11 +38,12 @@ export default function ListingPhoto({ path, alt }: { path?: string; alt: string
   }, [path])
 
   return (
-    <div className="listing-photo">
+    <div className="listing-photo" data-loading={Boolean(path && !url && !failed) || undefined}>
       {url && !failed ? (
         <img src={url} alt={alt} onError={() => setFailed(true)} />
       ) : (
-        <span>{failed ? 'Photo unavailable' : path ? 'Loading photo…' : 'No photo'}</span>
+        <span className="listing-photo-fallback"><ImageIcon size={20} aria-hidden="true" />
+          <span>{failed ? 'Photo unavailable' : path ? 'Loading photo…' : 'No photo'}</span></span>
       )}
     </div>
   )

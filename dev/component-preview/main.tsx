@@ -12,6 +12,8 @@ import { StudentHomeView } from '../../src/profile/StudentHomeView'
 import { VisualAvatar } from '../../src/ui/VisualMedia'
 import { ProfilePreview } from './ProfilePreview'
 import { AuthPreview } from './AuthPreview'
+import { MarketplacePreview } from './MarketplacePreview'
+import { previewListing } from './marketplaceFixture'
 import '../../src/ui/tokens.css'
 import '../../src/index.css'
 import '../../src/ui/foundations.css'
@@ -109,13 +111,16 @@ if (import.meta.env.DEV && import.meta.env.MODE === 'component-preview' && locat
   const view = params.get('view')
   const fixture = params.get('fixture')
   const authEntry = params.get('mode') === 'signup' ? '/signup' : '/login'
+  const marketplacePaths: Record<string, string> = { details: '/' + previewListing, new: '/new', edit: '/' + previewListing + '/edit', mine: '/mine' }
   const initialEntry = view === 'auth'
     ? authEntry + (fixture === 'expired' ? '#error=access_denied' : '')
-    : view === 'profile' ? '/profile' : '/'
+    : view === 'marketplace' ? '/marketplace' + (marketplacePaths[params.get('surface') ?? ''] ?? '')
+      : view === 'profile' ? '/profile' : '/'
   createRoot(document.getElementById('root')!).render(
     <MemoryRouter initialEntries={[initialEntry]}>
       {view === 'home' ? <HomePreview /> : view === 'profile' ? <ProfilePreview /> :
-        view === 'auth' ? <AuthPreview fixture={fixture} /> : <Preview />}
+        view === 'auth' ? <AuthPreview fixture={fixture} /> :
+        view === 'marketplace' ? <MarketplacePreview /> : <Preview />}
     </MemoryRouter>,
   )
 }

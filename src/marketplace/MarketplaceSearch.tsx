@@ -87,7 +87,11 @@ export default function MarketplaceSearch({ value, category, onSearch, onCommit 
         if (!event.currentTarget.contains(event.relatedTarget)) close()
       }}
     >
-      <button ref={toggle} type="button" className={`activity-icon-button ${term ? 'is-active' : ''}`} aria-label="Search listings" title={term ? `Search listings: ${term}` : 'Search listings'} aria-expanded={visible} aria-controls={fieldId} onClick={() => visible ? collapse() : setVisible(true)}><Search size={18} aria-hidden="true" />{term && <span className="activity-search-dot" aria-hidden="true" />}</button>
+      <button ref={toggle} type="button" className="marketplace-search-trigger" aria-label="Search listings" title={term ? `Search listings: ${term}` : 'Search listings'} aria-expanded={visible} aria-controls={visible ? fieldId : undefined} onClick={() => visible ? collapse() : setVisible(true)}>
+        <Search size={18} aria-hidden="true" />
+        {!visible && <span aria-hidden="true">{term || 'Search by title'}</span>}
+        {!visible && term && <span className="activity-search-dot" aria-hidden="true" />}
+      </button>
       {!visible && term && <span className="activity-sr-only">Search filter active: {value}</span>}
       {visible && <div className="marketplace-search-expanded" id={fieldId}><label><span className="activity-sr-only">Search listings</span>
         <input
@@ -126,7 +130,7 @@ export default function MarketplaceSearch({ value, category, onSearch, onCommit 
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => select(title)}
               >
-                {title}
+                <Search size={15} aria-hidden="true" />{title}
               </li>
             ))}
           </ul>

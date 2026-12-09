@@ -104,7 +104,7 @@ async function removePhotos(paths: string[]) {
   }
 }
 
-export async function createListing(expectedId: string, fields: ListingFields, files: File[]) {
+export async function createListing(expectedId: string, fields: ListingFields, files: File[], onPhotoUploaded?: (completed: number) => void) {
   validatePhotos(files)
   let sellerId: string
   try {
@@ -125,6 +125,7 @@ export async function createListing(expectedId: string, fields: ListingFields, f
         if (error.statusCode === '409' || error.statusCode === '400') attemptedPaths.pop()
         throw error
       }
+      onPhotoUploaded?.(attemptedPaths.length)
     }
   } catch {
     const cleaned = await removePhotos(attemptedPaths)

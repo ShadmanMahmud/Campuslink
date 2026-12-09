@@ -1,8 +1,11 @@
 import ListingMenu from './ListingMenu'
 import { useCallback, useState } from 'react'
-import { ActionButton, ResultState } from '../ui/InteractionControls'
-import { Link, useParams } from 'react-router-dom'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { IconButton } from '../ui/CompactControls'
+import { ResultState } from '../ui/InteractionControls'
+import { useParams } from 'react-router-dom'
 import ListingPhoto from './ListingPhoto'
+import { ListingSeller, ListingStatus, MarketplaceBack } from './ListingPresentation'
 import { formatPrice } from './listing'
 import { getListing, getSeller, safePhotoPaths } from './marketplaceApi'
 import useMarketplaceLoad from './useMarketplaceLoad'
@@ -15,34 +18,47 @@ export default function ListingDetails({ userId }: { userId: string }) {
     const seller = await getSeller(listing.seller_id, signal).catch(() => null)
     return { listing, seller }
   }, [listingId])
-  const result = useMarketplaceLoad(load, 'Could not load this listing. Refresh the page to try again.')
+  const [revision, setRevision] = useState(0)
+  const result = useMarketplaceLoad(load, 'Could not load this listing. Please try again.', revision)
 
-  if (!result) return <ResultState kind="loading">Loading listing…</ResultState>
-  if (result.error) return <p role="alert" className="auth-error">{result.error}</p>
-  if (!result.data) return <p>This listing is unavailable or has been removed.</p>
+  if (!result) return <><MarketplaceBack /><ResultState className="marketplace-state" kind="loading">Loading listing…</ResultState></>
+  if (result.error) return <><MarketplaceBack /><ResultState className="marketplace-state" kind="error" retry={() => setRevision(value => value + 1)}>{result.error}</ResultState></>
+  if (!result.data) return <><MarketplaceBack /><ResultState className="marketplace-state" kind="empty">This listing is unavailable or has been removed.</ResultState></>
 
   const { listing, seller } = result.data
   const paths = safePhotoPaths(listing.seller_id, listing.image_paths)
 
   return (
-    <article className="section-card listing-details"><Link className="listing-back" to="/marketplace">Back to Marketplace</Link>
-      <header className="listing-detail-heading"><div>
-        <h1>{listing.title}</h1>
-        <p className="listing-price">{formatPrice(listing.price)} · {listing.is_negotiable ? 'Negotiable' : 'Fixed price'}</p>
-        <p className="listing-meta">{listing.category} · {listing.item_condition}</p><span className="listing-status" data-status={listing.status}>{listing.status}</span>
-      </div>{listing.seller_id === userId && <ListingMenu id={listing.id} />}</header>
-      <ProductGallery key={listing.id} title={listing.title} paths={paths} />
-      <div>
-        <h2>Description</h2>
-        <p className="listing-description">{listing.description}</p>
-        <p>Listed on {new Date(listing.created_at).toLocaleDateString('en-MY')}</p>
-      </div>
-      <section className="listing-seller" aria-label="Seller information">
-        <h2>Seller</h2>
-        <p><strong>{seller?.fullName || 'CampusLink student'}</strong></p>
-        {seller?.university && <p>{seller.university}</p>}
-      </section>
-    </article>
+    <>
+      <MarketplaceBack />
+      <article className="listing-details">
+        <header className="listing-detail-heading">
+          <div>
+            <ListingStatus status={listing.status} />
+            <h1>{listing.title}</h1>
+            <p className="listing-detail-price"><span className="listing-price">{formatPrice(listing.price)}</span>
+              <span className="listing-negotiable">{listing.is_negotiable ? 'Negotiable' : 'Fixed price'}</span></p>
+          </div>
+          {listing.seller_id === userId && <ListingMenu id={listing.id} />}
+        </header>
+        <ProductGallery key={listing.id} title={listing.title} paths={paths} />
+        <div className="listing-detail-info">
+          <section className="listing-detail-section">
+            <h2>Description</h2>
+            <p className="listing-description">{listing.description}</p>
+            <dl className="listing-specs">
+              <div><dt>Condition</dt><dd>{listing.item_condition}</dd></div>
+              <div><dt>Category</dt><dd>{listing.category}</dd></div>
+            </dl>
+            <p className="listing-meta">Listed on {new Date(listing.created_at).toLocaleDateString('en-MY')}</p>
+          </section>
+          <section className="listing-detail-section" aria-label="Seller information">
+            <h2>Seller</h2>
+            <ListingSeller name={seller?.fullName} university={seller?.university} />
+          </section>
+        </div>
+      </article>
+    </>
   )
 }
 
@@ -53,9 +69,9 @@ function ProductGallery({ title, paths }: { title: string; paths: string[] }) {
     <ListingPhoto key={paths[current]} path={paths[current]} alt={title + ', photo ' + (current + 1)} />
     {paths.length > 1 && <>
       <nav aria-label="Photo navigation">
-        <ActionButton disabled={current === 0} onClick={() => setPosition(current - 1)}>Previous photo</ActionButton>
+        <IconButton label="Previous photo" disabled={current === 0} onClick={() => setPosition(current - 1)}><ChevronLeft size={18} aria-hidden="true" /></IconButton>
         <span aria-live="polite">{current + 1} / {paths.length}</span>
-        <ActionButton disabled={current === paths.length - 1} onClick={() => setPosition(current + 1)}>Next photo</ActionButton>
+        <IconButton label="Next photo" disabled={current === paths.length - 1} onClick={() => setPosition(current + 1)}><ChevronRight size={18} aria-hidden="true" /></IconButton>
       </nav>
       <div className="listing-thumbnails">
         {paths.map((path, index) => <button type="button" key={path} aria-pressed={current === index}

@@ -1068,3 +1068,11 @@ The authentication routes now use an editorial split layout with original local 
 In-place password visibility, field-level validation focus, pending submission, expired-link recovery and the check-inbox confirmation use the existing Supabase password and email confirmation contracts. The student-domain rule, `/login` confirmation redirect, session listener, and verified-student route guards are preserved. No backend deployment or photo work was part of this stage.
 
 Production build, lint and all 44 frontend tests passed. Headless Edge checked both forms at 1440, 1280, 768, 390 and 360px in Light and Dark, including fit and layout transitions. It also exercised Tab and Space password controls, error and confirmation focus, return to login, and expired, unconfirmed and pending states. These checks used isolated fixtures. Hosted sign-in and email delivery were outside this validation.
+
+## Design System 2.0 — Marketplace
+
+Marketplace browsing now uses the Midnight Blue welcome banner, a compact filter bar, and a photo-first grid. Detail pages place the full-image gallery alongside price, availability, product details and seller identity. The editor groups photos, product information and pricing, and reports completion of each photo upload. My Listings shares the redesigned cards and retains its authorized edit, status and confirmed deletion actions.
+
+Marketplace continues to use the existing listing and Storage requests, image restrictions, ownership checks and search URL contract. The preview adapter is loaded only by the local component preview and uses fictional listings with original product illustrations. No backend, authentication, migration or photo deployment work was included.
+
+Production build, lint and all 44 frontend tests passed. Headless Edge verified browsing, details, create, edit and My Listings at 1440, 1280, 768, 390 and 360px in Light and Dark. The screenshot set also covers autocomplete, the seller menu and loading, empty and error states. Local frontend regressions exercise search and filter behavior, the gallery, seller actions, upload previews and pending progress. Hosted listing writes and authenticated Storage traffic were outside this validation.
