@@ -1,13 +1,19 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { Camera, ImagePlus, Tag, TextCursorInput, X } from 'lucide-react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ActionButton, ResultState } from '../ui/InteractionControls'
 import { IconButton } from '../ui/CompactControls'
-import { categories, conditions, errorMessage, listingFields, validatePhotos, type Listing } from './listing'
+import { categories, conditions, errorMessage, listingFields, maxPhotos, validatePhotos, type Listing } from './listing'
 import { createListing, getListing, safePhotoPaths, updateListing } from './marketplaceApi'
 import ListingPhoto from './ListingPhoto'
 import { MarketplaceBack } from './ListingPresentation'
 import useMarketplaceLoad from './useMarketplaceLoad'
+
+type SelectedPhoto = { file: File; url: string }
+
+function photoKey(file: File) {
+  return JSON.stringify([file.name, file.size, file.type, file.lastModified])
+}
 
 function ListingForm({ userId, listing }: { userId: string; listing?: Listing }) {
   const navigate = useNavigate()
@@ -15,19 +21,67 @@ function ListingForm({ userId, listing }: { userId: string; listing?: Listing })
   const [uploaded, setUploaded] = useState(0)
   const [error, setError] = useState('')
   const [photoError, setPhotoError] = useState('')
+  const [duplicatesSkipped, setDuplicatesSkipped] = useState(false)
   const [dirty, setDirty] = useState(false)
   const [fieldErrors, setFieldErrors] = useState<Record<string,string>>({})
-  const [previews, setPreviews] = useState<{url:string;name:string}[]>([])
-  const [selected,setSelected] = useState<File[]>([])
+  const [selected, setSelected] = useState<SelectedPhoto[]>([])
   const submitting = useRef(false)
-  const previewUrls = useRef<string[]>([])
-  useEffect(() => () => previewUrls.current.forEach(url => URL.revokeObjectURL(url)), [])
-  function previewFiles(files: File[]) {
-    previewUrls.current.forEach(url => URL.revokeObjectURL(url))
-    setSelected(files)
-    const images = files.map(file => ({url:URL.createObjectURL(file),name:file.name}))
-    previewUrls.current = images.map(image => image.url)
-    setPreviews(images)
+  const previewUrls = useRef(new Set<string>())
+  useEffect(() => {
+    const urls = previewUrls.current
+    return () => {
+      urls.forEach(url => URL.revokeObjectURL(url))
+      urls.clear()
+    }
+  }, [])
+
+  function addPhotos(event: ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(event.currentTarget.files ?? [])
+    event.currentTarget.value = ''
+    if (files.length === 0) return
+
+    const seen = new Set(selected.map(photo => photoKey(photo.file)))
+    const additions = files.filter(file => {
+      const key = photoKey(file)
+      if (seen.has(key)) return false
+      seen.add(key)
+      return true
+    })
+    const remaining = maxPhotos - selected.length
+    setDuplicatesSkipped(false)
+    if (additions.length > remaining) {
+      setPhotoError(remaining === 0
+        ? `You’ve reached the ${maxPhotos}-photo limit. Remove a photo before adding another.`
+        : `You can add ${remaining} more ${remaining === 1 ? 'photo' : 'photos'} (maximum ${maxPhotos}). Select fewer files or remove photos first.`)
+      return
+    }
+
+    try {
+      validatePhotos(additions)
+    } catch (failure) {
+      setPhotoError(errorMessage(failure, 'Choose valid photos.'))
+      return
+    }
+
+    setPhotoError('')
+    setDuplicatesSkipped(additions.length < files.length)
+    if (!additions.length) return
+    const previews = additions.map(file => {
+      const url = URL.createObjectURL(file)
+      previewUrls.current.add(url)
+      return { file, url }
+    })
+    setSelected([...selected, ...previews])
+    setDirty(true)
+  }
+
+  function removePhoto(photo: SelectedPhoto) {
+    URL.revokeObjectURL(photo.url)
+    previewUrls.current.delete(photo.url)
+    setSelected(selected.filter(item => item.url !== photo.url))
+    setPhotoError('')
+    setDuplicatesSkipped(false)
+    setDirty(true)
   }
   useEffect(() => {
     if (!dirty && !busy) return
@@ -41,10 +95,11 @@ function ListingForm({ userId, listing }: { userId: string; listing?: Listing })
     event.preventDefault()
     if (submitting.current) return
     const form = new FormData(event.currentTarget)
-    const files = selected
+    const files = selected.map(photo => photo.file)
     submitting.current = true
     setError('')
     setPhotoError('')
+    setDuplicatesSkipped(false)
     setUploaded(0)
     setBusy(true)
     try {
@@ -82,7 +137,9 @@ function ListingForm({ userId, listing }: { userId: string; listing?: Listing })
         <h1>{listing ? 'Edit listing' : 'Create a listing'}</h1>
         <button className="listing-back" type="button" disabled={busy} onClick={cancel}>Back to My Listings</button>
       </header>
-      <form className="listing-form" aria-busy={busy} onSubmit={submit} onChangeCapture={() => setDirty(true)}
+      <form className="listing-form" aria-busy={busy} onSubmit={submit} onChangeCapture={event => {
+        if (!(event.target instanceof HTMLInputElement && event.target.type === 'file')) setDirty(true)
+      }}
         onInvalidCapture={event => { const field = event.target as HTMLInputElement; setFieldErrors(current => ({ ...current, [field.name]: field.validationMessage })) }}
         onInput={event => { const field = event.target as HTMLInputElement; setFieldErrors(current => ({ ...current, [field.name]: '' })) }}>
         <fieldset className="listing-editor-section" disabled={busy}>
@@ -99,39 +156,26 @@ function ListingForm({ userId, listing }: { userId: string; listing?: Listing })
               <span className="listing-upload-icon"><ImagePlus size={23} aria-hidden="true" /></span>
               <div className="listing-photo-upload">
                 <div className="listing-photo-picker">
-                  <label htmlFor="listing-photos">{selected.length ? 'Replace selected photos' : 'Choose photos'}</label>
+                  <label htmlFor="listing-photos">{selected.length ? 'Add more photos' : 'Choose photos'}</label>
                   <input name="photos" id="listing-photos" type="file" accept="image/jpeg,image/png,image/webp" multiple
                     aria-invalid={Boolean(photoError)} aria-describedby={photoError ? 'photo-help listing-photo-error' : 'photo-help'}
-                    onChange={event => {
-                      const files = Array.from(event.currentTarget.files ?? [])
-                      event.currentTarget.value = ''
-                      if (!files.length) return
-                      try {
-                        validatePhotos(files)
-                        setPhotoError('')
-                        previewFiles(files)
-                      } catch (failure) {
-                        setPhotoError(errorMessage(failure, 'Choose valid photos.'))
-                      }
-                    }} />
+                    onChange={addPhotos} />
                 </div>
-                <small id="photo-help">Up to 5 JPEG, PNG, or WebP files, 5 MB each. The first photo is the cover.</small>
+                <small id="photo-help">Choose up to {maxPhotos} JPEG, PNG, or WebP photos, 5 MB each. You can add photos in several selections. The first photo is the cover.</small>
               </div>
             </div>
           )}
           {photoError && <p id="listing-photo-error" className="marketplace-error" role="alert">{photoError}</p>}
-          {!!previews.length && <>
-            <p className="listing-field-note" role="status">{previews.length} of 5 photos selected.</p>
-            <div className="listing-preview-grid" aria-label="Selected photos">{previews.map((image, index) => <figure key={image.url}>
-              <img src={image.url} alt={`Selected photo ${index + 1}`} />
-              <IconButton label={'Remove ' + image.name} onClick={() => {
-                setDirty(true)
-                setPhotoError('')
-                previewFiles(selected.filter((_, i) => i !== index))
-              }}><X size={16} aria-hidden="true" /></IconButton>
-              <figcaption>{index === 0 && 'Cover · '}{image.name}</figcaption>
-            </figure>)}</div>
-          </>}
+          {!listing && <p className="listing-field-note" role="status">
+            {selected.length}/{maxPhotos} photos selected.{duplicatesSkipped && ' Duplicate photos were skipped.'}
+          </p>}
+          {selected.length > 0 && <div className="listing-preview-grid" aria-label="Selected photos">
+            {selected.map((photo, index) => <figure key={photo.url}>
+              <img src={photo.url} alt={`Selected photo ${index + 1}`} />
+              <IconButton label={'Remove ' + photo.file.name} onClick={() => removePhoto(photo)}><X size={16} aria-hidden="true" /></IconButton>
+              <figcaption>{index === 0 && 'Cover · '}{photo.file.name}</figcaption>
+            </figure>)}
+          </div>}
         </fieldset>
         <fieldset className="listing-editor-section listing-editor-grid" disabled={busy}>
           <legend><TextCursorInput size={18} aria-hidden="true" />Product information</legend>
