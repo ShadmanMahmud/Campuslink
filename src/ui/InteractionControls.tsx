@@ -12,8 +12,13 @@ export function TabNavigation({ className = '', ...props }: HTMLAttributes<HTMLE
   return <nav {...props} className={'cl-tabs ' + className} />
 }
 
-export function ResultState({ kind, children, retry }: { kind: 'loading' | 'empty' | 'error'; children: ReactNode; retry?: () => void }) {
-  return <div className="cl-state" data-kind={kind}>
+export function ResultState({ kind, children, retry, className }: {
+  kind: 'loading' | 'empty' | 'error'
+  children: ReactNode
+  retry?: () => void
+  className?: string
+}) {
+  return <div className={className ? `cl-state ${className}` : 'cl-state'} data-kind={kind}>
     {kind === 'empty' && <SearchX size={18} aria-hidden="true" />}
     {kind === 'error' && <CircleAlert size={18} aria-hidden="true" />}
     <p role={kind === 'error' ? 'alert' : kind === 'loading' ? 'status' : undefined}>{children}</p>

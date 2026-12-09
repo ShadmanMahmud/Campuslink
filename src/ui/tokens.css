@@ -65,6 +65,21 @@
   --cl-sidebar-width: 216px;
   --cl-sidebar-compact: 64px;
   --cl-content-max: 72rem;
+  --cl-editorial-display: clamp(1.75rem, 1.35rem + 1.5vw, 2.5rem);
+  --cl-editorial-section: 1.1875rem;
+  --cl-editorial-space-lg: 2.5rem;
+  --cl-editorial-space-xl: 3rem;
+  --cl-editorial-radius: 1rem;
+  --cl-editorial-media-radius: 1.25rem;
+  --cl-editorial-feature: #eef3fa;
+  --cl-editorial-ink: #0f172a;
+  --cl-editorial-banner: #122342;
+  --cl-editorial-banner-text: #f8fafc;
+  --cl-editorial-banner-meta: #bfcee6;
+  --cl-editorial-art: #9eb9e7;
+  --cl-editorial-art-accent: #cfddf5;
+  --cl-editorial-media-surface: #243e6a;
+  --cl-editorial-shadow: 0 10px 24px -18px var(--cl-shadow-color);
 }
 
 :root[data-theme="dark"] {
@@ -98,4 +113,10 @@
   --cl-disabled-bg: #263246;
   --cl-backdrop: #020617bb;
   --cl-shadow-color: #02061755;
+  --cl-editorial-feature: #192944;
+  --cl-editorial-ink: #f8fafc;
+  --cl-editorial-banner: #152746;
+  --cl-editorial-art: #91aade;
+  --cl-editorial-art-accent: #c3d6f8;
+  --cl-editorial-media-surface: #203559;
 }

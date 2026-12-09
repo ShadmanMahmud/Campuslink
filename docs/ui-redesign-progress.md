@@ -1026,3 +1026,13 @@ Changed files include src/App.tsx, src/profile/StudentHome.tsx, src/profile/Prof
 The browser connection to the local app timed out. Light and Dark browser checks at 1440, 1280, 768, 390 and 360px remain pending. Checkpoint is Phase 3 review.
 
 Final automated validation passed. Production build and lint completed successfully. All 43 frontend checks and five Event sandbox tests passed, including production bundle isolation for both local previews. The frontend run used local fixtures and mocked API responses.
+
+## Design System 2.0 — Stage 1 Student Home pilot
+
+Implemented on the separate `design/editorial-bento` branch for visual review. The shared editorial grid, header, card, avatar and decorative media are scoped to the opted-in components. Student Home now gives actionable invitations priority, groups upcoming Events and campus updates, and offers existing discovery links when activity is sparse. Home retains its existing bounded account-scoped reads and visibility filtering. The welcome media uses an original Midnight Blue SVG until approved campus photography is available.
+
+Files changed are `src/ui/tokens.css`, `src/ui/EditorialLayout.tsx`, `src/ui/VisualMedia.tsx`, `src/ui/editorial.css`, `src/ui/InteractionControls.tsx`, `src/profile/StudentHome.tsx`, `src/profile/StudentHomeView.tsx`, `src/profile/student-home.css`, `dev/component-preview/main.tsx`, `dev/component-preview/home-preview.css`, `tests/student-experience.test.mjs`, `tests/shared-interactions.test.mjs`, and these two design documents.
+
+Local validation covered build, lint, 43 frontend checks and five Event sandbox checks. The focused Home tests exercise populated, empty, loading, error/retry and account switching against fixtures. The reserved media area and decorative SVG are also covered. Local HTTP smoke checks returned 200 for the preview and its modules. The browser connection to localhost timed out before rendering. Screenshots and the requested visual matrix at 1440, 1280, 768, 390 and 360px in Light and Dark remain pending, including expanded and collapsed rail layouts. Live Supabase behavior was outside this presentation pilot.
+
+Checkpoint is owner visual review of the Student Home pilot on the design branch.

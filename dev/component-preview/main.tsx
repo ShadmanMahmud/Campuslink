@@ -8,10 +8,13 @@ import { ActionButton, ResultState, SegmentedControl, StatusBadge, TabNavigation
 import { Toast } from '../../src/ui/Toast'
 import { useConfirmation } from '../../src/ui/useConfirmation'
 import { parseAppearance, useAppearance } from '../../src/workspaces/appearance'
+import { StudentHomeView } from '../../src/profile/StudentHomeView'
+import { VisualAvatar } from '../../src/ui/VisualMedia'
 import '../../src/ui/tokens.css'
 import '../../src/index.css'
 import '../../src/ui/foundations.css'
 import '../../src/App.css'
+import './home-preview.css'
 
 export function Preview() {
   const { appearance, selectAppearance } = useAppearance()
@@ -64,6 +67,38 @@ export function Preview() {
   </main>
 }
 
+export function HomePreview() {
+  const { appearance, selectAppearance } = useAppearance()
+  const [scenario, selectScenario] = useState('activity')
+  const [rail, selectRail] = useState('expanded')
+  const populated = scenario === 'activity'
+  return <>
+    <header className="container">
+      <CompactToolbar aria-label="Home preview settings">
+        <VisualAvatar name="Aisha Tan" />
+        <SegmentedControl label="Appearance" value={appearance} options={[
+          { value: 'system', label: 'System' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' },
+        ]} change={value => selectAppearance(parseAppearance(value))} />
+        <label>Fixture <select value={scenario} onChange={event => selectScenario(event.target.value)}>
+          <option value="activity">With activity</option><option value="empty">Empty</option>
+          <option value="loading">Loading</option><option value="error">Error</option>
+        </select></label>
+        <label>Desktop sidebar width <select value={rail} onChange={event => selectRail(event.target.value)}>
+          <option value="expanded">Expanded</option><option value="collapsed">Collapsed</option>
+        </select></label>
+      </CompactToolbar>
+    </header>
+    <div className="home-preview-content" data-rail={rail}>
+      <StudentHomeView greeting="Good morning, Aisha Tan" date="Tuesday, 8 December 2026"
+        invitations={populated ? [{ id: 'invite', title: 'Respond to invitation · Campus volunteer day', to: '#preview-invitation' }] : []}
+        events={populated ? [{ id: 'event', title: 'Student Makers Showcase', detail: 'Confirmed · Scheduled 12 Dec 2026, 2:00 pm · Main Atrium', to: '#preview-event' }] : []}
+        updates={populated ? [{ id: 'update', title: 'December studio sessions', detail: 'Creative Arts Club · Announcement', to: '#preview-update' }] : []}
+        loading={scenario === 'loading'} failed={scenario === 'error'} retry={() => selectScenario('activity')} />
+    </div>
+  </>
+}
+
 if (import.meta.env.DEV && import.meta.env.MODE === 'component-preview' && location.hostname === 'localhost') {
-  createRoot(document.getElementById('root')!).render(<MemoryRouter><Preview /></MemoryRouter>)
+  const home = new URLSearchParams(location.search).get('view') === 'home'
+  createRoot(document.getElementById('root')!).render(<MemoryRouter>{home ? <HomePreview /> : <Preview />}</MemoryRouter>)
 }

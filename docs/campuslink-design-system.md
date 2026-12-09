@@ -65,3 +65,13 @@ From the repository root, run `npm run dev:components` and open [the local previ
 - Home shows a Malaysia-local greeting and date, with separate sections for invitations, upcoming registrations and campus updates. Use bounded, account-scoped reads and omit sections without useful data. Display approved times as scheduled times. Leave private and terminal Event details to their existing authorized views.
 - Profile groups the student's editable name and programme separately from verified university identity. The identity header uses initials or a neutral fallback. Keep personal navigation links compact.
 - Marketplace uses photo-first product cards and a two-column grid at readable phone widths. Use contained images in the detail gallery, labeled thumbnail and arrow controls, and existing authenticated photo downloads. The listing editor groups photos, product information and pricing. My Listings uses shared menus and destructive confirmation.
+
+## Design System 2.0 — Editorial Home pilot
+
+The editorial tokens retain the Midnight Blue palette and the existing Light, Dark, and System preference. They add a fluid 28–40px display tier, a 19px section heading, 40px and 48px spacing steps, and 16px and 20px editorial radii. Use the existing compact control sizes. Reserve editorial typography and elevation for opted-in surfaces.
+
+Use `BentoGrid` with `EditorialHeader` and `VisualCard`. Cards follow document order. The grid responds to its content width, including the space occupied by the desktop rail. Use `wide` for featured content or a card that stands alone. `EditorialMedia` accepts an approved image and shows the decorative SVG when no image is supplied or the image fails. `VisualAvatar` provides initials and a generic fallback. Use informative alternative text only for images that convey information. Decorative graphics are hidden from assistive technology.
+
+Home preserves the existing Malaysia-local greeting and date. Pending invitations lead the content, followed by effective upcoming registrations, campus updates, and discovery links. Empty Home uses real destinations. Loading and recoverable errors use the existing accessible result component with an opt-in editorial class.
+
+To preview without signing in, run `npm run dev:components` and open [Student Home preview](http://localhost:5188/?view=home). Switch appearance, fixture state and simulated sidebar width. This uses the production Home view with fictional data and no Supabase reads.

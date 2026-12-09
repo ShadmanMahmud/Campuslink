@@ -1,0 +1,4 @@
+@media (min-width: 48.01rem) {
+  .home-preview-content[data-rail="expanded"] { margin-inline-start: var(--cl-sidebar-width); }
+  .home-preview-content[data-rail="collapsed"] { margin-inline-start: var(--cl-sidebar-compact); }
+}

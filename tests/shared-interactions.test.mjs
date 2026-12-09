@@ -148,6 +148,6 @@ test('component preview uses production components and is absent from the app en
   let assets
   try { assets = readdirSync('dist/assets') } catch { return }
   for (const file of assets.filter(file => file.endsWith('.js'))) {
-    assert.doesNotMatch(readFileSync('dist/assets/' + file, 'utf8'), /Preview item removed|Remove this preview item/)
+    assert.doesNotMatch(readFileSync('dist/assets/' + file, 'utf8'), /Preview item removed|Remove this preview item|Student Makers Showcase/)
   }
 })

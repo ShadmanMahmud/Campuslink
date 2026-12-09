@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { loadStudentProfileName } from './studentProfile'
 import { getMyEvents, getMyEventInvitations } from '../clubs/events/eventParticipationApi'
 import { getEventNotifications } from '../clubs/events/eventLifecycleApi'
@@ -8,8 +7,7 @@ import { getInvitations } from '../clubs/invitationsApi'
 import { getMyTerms } from '../clubs/membershipApi'
 import { loadPosts } from '../clubs/postsApi'
 import useEventRead from '../clubs/events/useEventRead'
-import { ResultState } from '../ui/InteractionControls'
-import './student.css'
+import { StudentHomeView } from './StudentHomeView'
 
 const zone = 'Asia/Kuala_Lumpur'
 const schedule = new Intl.DateTimeFormat('en-MY', { timeZone: zone, dateStyle: 'medium', timeStyle: 'short' })
@@ -61,32 +59,37 @@ export default function StudentHome({ userId }: { userId: string }) {
   const pending = eventInvites?.data?.filter(invite => invite.can_respond && Date.parse(invite.expires_at) > now.getTime()).slice(0, 3) ?? []
   const clubPending = clubInvites?.data
   const hasClubInvitation = clubPending?.invitations.some(invite => invite.status === 'pending' && invite.clubs?.status === 'active' && Date.parse(invite.expires_at) > clubPending.asOf)
-  return <main className="container student-page">
-    <header><small>{now.toLocaleDateString('en-MY', { timeZone: zone, dateStyle: 'full' })}</small>
-      <h1>Good {hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening'}{name?.data && ', ' + name.data}</h1>
-    </header>
-    {loading && <ResultState kind="loading">Loading your campus activity…</ResultState>}
-    {failed && <ResultState kind="error" retry={() => refresh(value => value + 1)}>Some campus activity could not be loaded.</ResultState>}
-    {!!(pending.length || hasClubInvitation) && <section><h2>Needs your attention</h2>
-      {pending.map(invite => <Link key={invite.invitation_id} to="/clubs/invitations#event-invitations">Respond to invitation · {invite.event.title}</Link>)}
-      {hasClubInvitation && <Link to="/clubs/invitations#club-invitations">Review your Club invitations</Link>}
-    </section>}
-    {events.length > 0 && <section><h2>Upcoming Events</h2>
-      {events.map(event => <Link key={event.event_id} to={eventLink(event)}>{event.title}
-        <small>Confirmed · Scheduled {schedule.format(new Date(event.starts_at))} · {event.location}</small>
-      </Link>)}
-    </section>}
-    {!!(updates?.data?.length || posts?.data?.length) && <section><h2>Campus updates</h2>
-      {updates?.data?.slice(0, 3).map(update => <Link key={update.notification_id} to={update.event.current_status_unavailable ? '/clubs/event-updates' : eventLink(update.event)}>
-        {update.event.title}<small>{update.notice}</small>
-      </Link>)}
-      {posts?.data?.map(post => <Link key={post.post_id} to={'/clubs/' + post.club_id + '/posts/' + post.post_id}>
-        {post.title}<small>{post.club_name} · Announcement</small>
-      </Link>)}
-    </section>}
-    {!loading && !failed && !pending.length && !hasClubInvitation && !events.length && !posts?.data?.length && !updates?.data?.length &&
-      <section><h2>Find your first campus activity</h2><Link to="/clubs/events">Explore Club Events</Link></section>}
-  </main>
+  const greeting = 'Good ' + (hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening')
+  const invitations = pending.map(invite => ({
+    id: 'event-invite-' + invite.invitation_id,
+    title: 'Respond to invitation · ' + invite.event.title,
+    to: '/clubs/invitations#event-invitations',
+  }))
+  if (hasClubInvitation) invitations.push({
+    id: 'club-invitations', title: 'Review your Club invitations', to: '/clubs/invitations#club-invitations',
+  })
+  return <StudentHomeView
+    greeting={greeting + (name?.data ? ', ' + name.data : '')}
+    date={now.toLocaleDateString('en-MY', { timeZone: zone, dateStyle: 'full' })}
+    invitations={invitations}
+    events={events.map(event => ({
+      id: event.event_id, title: event.title, to: eventLink(event),
+      detail: 'Confirmed · Scheduled ' + schedule.format(new Date(event.starts_at)) + ' · ' + event.location,
+    }))}
+    updates={[
+      ...(updates?.data?.slice(0, 3).map(update => ({
+        id: 'notice-' + update.notification_id, title: update.event.title,
+        to: update.event.current_status_unavailable ? '/clubs/event-updates' : eventLink(update.event),
+        detail: update.notice,
+      })) ?? []),
+      ...(posts?.data?.map(post => ({
+        id: 'post-' + post.post_id, title: post.title,
+        to: '/clubs/' + post.club_id + '/posts/' + post.post_id,
+        detail: post.club_name + ' · Announcement',
+      })) ?? []),
+    ]}
+    loading={loading} failed={failed} retry={() => refresh(value => value + 1)}
+  />
 }
 
 const readRegistrations = (signal: AbortSignal) => getMyEvents(page, signal)
