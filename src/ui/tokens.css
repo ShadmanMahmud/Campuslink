@@ -79,6 +79,12 @@
   --cl-editorial-art: #9eb9e7;
   --cl-editorial-art-accent: #cfddf5;
   --cl-editorial-media-surface: #243e6a;
+  --cl-editorial-blue-surface: #e7effd;
+  --cl-editorial-blue-ink: #2f5694;
+  --cl-editorial-sage-surface: #e9f0e7;
+  --cl-editorial-sage-ink: #376047;
+  --cl-editorial-amber-surface: #fbefdc;
+  --cl-editorial-amber-ink: #805522;
   --cl-editorial-shadow: 0 10px 24px -18px var(--cl-shadow-color);
 }
 
@@ -119,4 +125,10 @@
   --cl-editorial-art: #91aade;
   --cl-editorial-art-accent: #c3d6f8;
   --cl-editorial-media-surface: #203559;
+  --cl-editorial-blue-surface: #1c2e4c;
+  --cl-editorial-blue-ink: #acc8f4;
+  --cl-editorial-sage-surface: #21342c;
+  --cl-editorial-sage-ink: #b5d9bd;
+  --cl-editorial-amber-surface: #3a2e21;
+  --cl-editorial-amber-ink: #edcb91;
 }

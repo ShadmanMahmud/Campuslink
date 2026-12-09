@@ -60,6 +60,7 @@ export default function StudentHome({ userId }: { userId: string }) {
   const clubPending = clubInvites?.data
   const hasClubInvitation = clubPending?.invitations.some(invite => invite.status === 'pending' && invite.clubs?.status === 'active' && Date.parse(invite.expires_at) > clubPending.asOf)
   const greeting = 'Good ' + (hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening')
+  const firstName = name?.data?.trim().split(/\s+/)[0]
   const invitations = pending.map(invite => ({
     id: 'event-invite-' + invite.invitation_id,
     title: 'Respond to invitation · ' + invite.event.title,
@@ -69,7 +70,7 @@ export default function StudentHome({ userId }: { userId: string }) {
     id: 'club-invitations', title: 'Review your Club invitations', to: '/clubs/invitations#club-invitations',
   })
   return <StudentHomeView
-    greeting={greeting + (name?.data ? ', ' + name.data : '')}
+    greeting={greeting + (firstName ? ', ' + firstName : '')}
     date={now.toLocaleDateString('en-MY', { timeZone: zone, dateStyle: 'full' })}
     invitations={invitations}
     events={events.map(event => ({
@@ -81,11 +82,13 @@ export default function StudentHome({ userId }: { userId: string }) {
         id: 'notice-' + update.notification_id, title: update.event.title,
         to: update.event.current_status_unavailable ? '/clubs/event-updates' : eventLink(update.event),
         detail: update.notice,
+        kind: 'event' as const,
       })) ?? []),
       ...(posts?.data?.map(post => ({
         id: 'post-' + post.post_id, title: post.title,
         to: '/clubs/' + post.club_id + '/posts/' + post.post_id,
-        detail: post.club_name + ' · Announcement',
+        detail: post.club_name,
+        kind: 'announcement' as const,
       })) ?? []),
     ]}
     loading={loading} failed={failed} retry={() => refresh(value => value + 1)}

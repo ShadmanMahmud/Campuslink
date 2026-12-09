@@ -1036,3 +1036,9 @@ Files changed are `src/ui/tokens.css`, `src/ui/EditorialLayout.tsx`, `src/ui/Vis
 Local validation covered build, lint, 43 frontend checks and five Event sandbox checks. The focused Home tests exercise populated, empty, loading, error/retry and account switching against fixtures. The reserved media area and decorative SVG are also covered. Local HTTP smoke checks returned 200 for the preview and its modules. The browser connection to localhost timed out before rendering. Screenshots and the requested visual matrix at 1440, 1280, 768, 390 and 360px in Light and Dark remain pending, including expanded and collapsed rail layouts. Live Supabase behavior was outside this presentation pilot.
 
 Checkpoint is owner visual review of the Student Home pilot on the design branch.
+
+### Stage 1 visual refinement
+
+Refined the welcome banner, first-name greeting, illustrated discovery grid and Campus updates hierarchy on `design/editorial-bento`. Updated `src/profile/StudentHome.tsx`, `src/profile/StudentHomeView.tsx`, `src/profile/student-home.css`, `src/ui/tokens.css`, the isolated component preview, the Student Home regression test and both design documents.
+
+Build, lint, 43 frontend checks, five sandbox checks and the tile token contrast checks passed. Contrast checks covered main text, secondary text and icon accents against each of the three solid tile surfaces in both themes. Home regressions cover invitation priority, discovery destinations, first-name greeting, account isolation, notice labels and expansion. Browser review was attempted again. The local preview connection timed out before rendering, so viewport screenshots and rendered Light/Dark checks remain pending. Approved campus photography remains pending. Pause at the Student Home review checkpoint.

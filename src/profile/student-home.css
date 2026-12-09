@@ -1,56 +1,187 @@
 .student-home { max-width: 70rem; }
 
-.student-home-links {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.student-home .cl-editorial-header {
+  grid-template-columns: minmax(0, 1fr) minmax(5.5rem, 29%);
+  min-height: 0;
 }
 
-.student-home-links li + li { border-top: 1px solid var(--cl-border); }
+.student-home .cl-editorial-heading {
+  gap: .35rem;
+  padding: clamp(1rem, 3cqi, 1.9rem);
+}
 
-.student-home-links a, .student-home-discovery a {
+.student-home .cl-editorial-heading h1 {
+  font-size: clamp(1.5rem, 1.15rem + 1.8cqi, 2.35rem);
+  font-weight: 680;
+  letter-spacing: -.04em;
+}
+
+.student-home .cl-editorial-heading p { font-size: .8125rem; }
+
+.student-home .cl-editorial-media {
+  min-height: 6.25rem;
+  margin: var(--cl-space-2) var(--cl-space-2) var(--cl-space-2) 0;
+}
+
+.student-home-explore { min-width: 0; }
+
+.student-home-explore h2 {
+  margin: 0 0 var(--cl-space-3);
+  font-size: var(--cl-editorial-section);
+  letter-spacing: -.02em;
+}
+
+.student-home-discovery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--cl-space-3);
+}
+
+.student-home-discovery a {
+  position: relative;
+  isolation: isolate;
   display: flex;
-  min-height: var(--cl-touch-target);
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--cl-space-4);
   min-width: 0;
-  align-items: center;
-  gap: var(--cl-space-2);
+  min-height: 8rem;
+  padding: clamp(.8rem, 2.3cqi, 1.2rem);
+  border: 1px solid transparent;
+  border-radius: var(--cl-editorial-radius);
+  background: var(--student-tile-surface);
   color: var(--cl-text);
   text-decoration: none;
-  transition: background-color var(--cl-motion-fast), color var(--cl-motion-fast);
+  overflow-wrap: anywhere;
+  transition: border-color var(--cl-motion-fast);
 }
 
-.student-home-links a {
-  justify-content: space-between;
-  padding: var(--cl-space-2) var(--cl-space-1);
+.student-home-discovery a:hover { border-color: var(--student-tile-ink); }
+.student-home-discovery a:hover strong { text-decoration: underline; text-underline-offset: .18em; }
+
+.student-home-discovery a[data-tone="blue"] {
+  --student-tile-surface: var(--cl-editorial-blue-surface);
+  --student-tile-ink: var(--cl-editorial-blue-ink);
+  grid-column: 1 / -1;
+  min-height: 9rem;
 }
 
-.student-home-links a:hover, .student-home-discovery a:hover { color: var(--cl-link); }
-.student-home-links a:hover strong, .student-home-discovery a:hover span { text-decoration: underline; }
-.student-home-links svg, .student-home-discovery svg { flex: none; color: var(--cl-link); }
+.student-home-discovery a[data-tone="sage"] {
+  --student-tile-surface: var(--cl-editorial-sage-surface);
+  --student-tile-ink: var(--cl-editorial-sage-ink);
+}
 
-.student-home-links small {
+.student-home-discovery a[data-tone="amber"] {
+  --student-tile-surface: var(--cl-editorial-amber-surface);
+  --student-tile-ink: var(--cl-editorial-amber-ink);
+}
+
+.student-discovery-icon, .student-update-icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: var(--cl-radius-control);
+  color: var(--student-tile-ink);
+  background: var(--cl-surface);
+}
+
+.student-discovery-arrow {
+  position: absolute;
+  inset-block-start: var(--cl-space-3);
+  inset-inline-end: var(--cl-space-3);
+  color: var(--student-tile-ink);
+}
+
+.student-discovery-art {
+  position: absolute;
+  z-index: -1;
+  inset: auto 0 0 auto;
+  width: min(45%, 9rem);
+  height: 100%;
+  opacity: .14;
+  color: var(--student-tile-ink);
+  mask-image: linear-gradient(#000 28%, transparent 64%);
+  pointer-events: none;
+}
+
+[data-tone="blue"] .student-discovery-art {
+  width: min(52%, 16rem);
+  opacity: .24;
+  mask-image: linear-gradient(#000 38%, transparent 78%);
+}
+
+.student-discovery-copy { display: grid; gap: .13rem; }
+
+.student-discovery-copy strong {
+  font-size: clamp(1.05rem, .95rem + .6cqi, 1.4rem);
+  letter-spacing: -.025em;
+  line-height: 1.2;
+}
+
+[data-tone="blue"] .student-discovery-copy strong {
+  font-size: clamp(1.35rem, 1.05rem + 1.2cqi, 2rem);
+}
+
+.student-discovery-copy small, .student-home-links small {
   display: block;
-  margin-top: .18rem;
   color: var(--cl-text-secondary);
   font-size: .8125rem;
   line-height: 1.4;
 }
 
-.student-home-discovery {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr));
+.student-home-links { margin: 0; padding: 0; list-style: none; }
+.student-home-links li + li { border-top: 1px solid var(--cl-border); }
+
+.student-home-links a {
+  display: flex;
+  min-height: var(--cl-touch-target);
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
   gap: var(--cl-space-2);
+  padding: var(--cl-space-2) var(--cl-space-1);
+  color: var(--cl-text);
+  text-decoration: none;
 }
 
-.student-home-discovery a {
-  padding: var(--cl-space-2) var(--cl-space-3);
-  border-radius: var(--cl-radius-control);
-  background: var(--cl-surface-secondary);
+.student-home-links a:hover { color: var(--cl-link); }
+.student-home-links a:hover strong { text-decoration: underline; }
+.student-home-links a > svg { flex: none; color: var(--cl-link); }
+.student-home-links small { margin-top: .14rem; }
+
+.student-update-links a { align-items: flex-start; justify-content: flex-start; }
+.student-update-copy strong { display: block; font-size: .9rem; }
+
+.student-update-icon {
+  width: 1.9rem;
+  height: 1.9rem;
+  background: var(--cl-editorial-blue-surface);
+  color: var(--cl-editorial-blue-ink);
+}
+
+.student-update-icon[data-kind="announcement"] {
+  background: var(--cl-editorial-sage-surface);
+  color: var(--cl-editorial-sage-ink);
+}
+
+.student-update-more summary {
+  display: list-item;
+  align-content: center;
+  min-height: var(--cl-touch-target);
+  padding-inline: var(--cl-space-1);
+  color: var(--cl-link);
   font-size: var(--cl-type-body);
-  font-weight: 625;
+  cursor: pointer;
 }
 
-.student-home-discovery a:hover { background: var(--cl-hover); }
-.student-home-discovery a span { flex: 1; }
 .student-home-state { grid-column: 1 / -1; }
 .student-home-state[data-kind="loading"] .cl-state-bars { max-width: 28rem; }
+
+@container editorial-grid (min-width: 36rem) {
+  .student-home-discovery { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+  .student-home-discovery a { min-height: 6.75rem; gap: var(--cl-space-2); }
+  .student-home-discovery a[data-tone="blue"] { grid-column: 1; grid-row: span 2; }
+}

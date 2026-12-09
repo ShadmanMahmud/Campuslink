@@ -89,10 +89,14 @@ export function HomePreview() {
       </CompactToolbar>
     </header>
     <div className="home-preview-content" data-rail={rail}>
-      <StudentHomeView greeting="Good morning, Aisha Tan" date="Tuesday, 8 December 2026"
+      <StudentHomeView greeting="Good morning, Aisha" date="Tuesday, 8 December 2026"
         invitations={populated ? [{ id: 'invite', title: 'Respond to invitation · Campus volunteer day', to: '#preview-invitation' }] : []}
         events={populated ? [{ id: 'event', title: 'Student Makers Showcase', detail: 'Confirmed · Scheduled 12 Dec 2026, 2:00 pm · Main Atrium', to: '#preview-event' }] : []}
-        updates={populated ? [{ id: 'update', title: 'December studio sessions', detail: 'Creative Arts Club · Announcement', to: '#preview-update' }] : []}
+        updates={populated ? [
+          { id: 'notice', kind: 'event', title: 'Student Makers Showcase', detail: 'The venue has moved to the Main Atrium.', to: '#preview-event' },
+          { id: 'update', kind: 'announcement', title: 'December studio sessions', detail: 'Creative Arts Club', to: '#preview-update' },
+          { id: 'update-2', kind: 'announcement', title: 'January open studio', detail: 'Creative Arts Club', to: '#preview-update-2' },
+        ] : []}
         loading={scenario === 'loading'} failed={scenario === 'error'} retry={() => selectScenario('activity')} />
     </div>
   </>

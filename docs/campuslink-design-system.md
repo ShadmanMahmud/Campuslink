@@ -75,3 +75,9 @@ Use `BentoGrid` with `EditorialHeader` and `VisualCard`. Cards follow document o
 Home preserves the existing Malaysia-local greeting and date. Pending invitations lead the content, followed by effective upcoming registrations, campus updates, and discovery links. Empty Home uses real destinations. Loading and recoverable errors use the existing accessible result component with an opt-in editorial class.
 
 To preview without signing in, run `npm run dev:components` and open [Student Home preview](http://localhost:5188/?view=home). Switch appearance, fixture state and simulated sidebar width. This uses the production Home view with fictional data and no Supabase reads.
+
+### Student Home composition refinement
+
+The Home banner uses a compact display tier and a smaller reserved photography area. Home addresses the student using the first word of the saved name. Profile and account identity continue to use the existing name. Invitations precede the discovery tiles, which use paired Light and Dark blue, sage, and amber tokens. The Events tile spans two rows when the content width allows. The Club and Marketplace tiles stack alongside it, or sit below it at narrower widths. Tail off the decorative art behind copy and keep focus outlines outside the tile.
+
+Campus updates use a neutral surface with distinct text and icons for Event notices and Club announcements. When both types are present, Home highlights the first of each and keeps additional authorized entries available in a native disclosure. All displayed entries keep their existing destinations.

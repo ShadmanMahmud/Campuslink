@@ -32,7 +32,10 @@ globalThis.__studentExperience = {
   },
   getMyEventInvitations: async () => account === 'first' ? [{ invitation_id:'invite', can_respond:true, expires_at:future, event }] : [],
   getInvitations: async () => ({ invitations:[], asOf:Date.now() }),
-  getEventNotifications: async () => [],
+  getEventNotifications: async () => account === 'first' ? [
+    { notification_id: 'notice', event, notice: 'Venue confirmed' },
+    { notification_id: 'older', event: { ...event, title: 'Earlier event notice', current_status_unavailable: true }, notice: 'See the Event Updates feed' },
+  ] : [],
   getMyTerms: async () => account !== 'first' ? { terms:[], asOf:0 } :
     { terms:[{club_id:'joined', started_at:'2020-01-01', clubs:{ status:'active' }}], asOf:Date.now() },
   loadPosts: async club => club === 'joined' ? [post] : [],
@@ -58,7 +61,7 @@ const click = label => act(async () => [...host.querySelectorAll('button')].find
 
 test('Home scopes reads to the account and uses authorized links and separate loading and empty states', async () => {
   await render(Home, 'first')
-  assert.match(host.querySelector('.cl-editorial-header h1').textContent, /First Student/)
+  assert.match(host.querySelector('.cl-editorial-header h1').textContent, /, First$/)
   assert.ok(host.querySelector('.cl-editorial-media svg[aria-hidden="true"][focusable="false"]'))
   assert.equal(host.querySelector('.cl-editorial-media img'), null)
   assert.match(host.textContent, /Loading your campus activity/)
@@ -67,13 +70,21 @@ test('Home scopes reads to the account and uses authorized links and separate lo
   await act(async () => release())
   assert.match(host.textContent, /Confirmed · Scheduled/)
   assert.deepEqual([...host.querySelectorAll('.cl-bento-grid h2')].map(heading => heading.textContent),
-    ['Needs your attention', 'Upcoming Events', 'Campus updates', 'Explore CampusLink'])
+    ['Needs your attention', 'Explore CampusLink', 'Upcoming Events', 'Campus updates'])
+  assert.deepEqual([...host.querySelectorAll('.student-home-discovery a')].map(link => link.dataset.tone), ['blue', 'sage', 'amber'])
+  assert.deepEqual([...host.querySelectorAll('.student-update-icon')].map(icon => icon.dataset.kind), ['event', 'announcement', 'event'])
+  assert.match(host.querySelector('.student-update-links').textContent, /Event notice.*Club announcement/)
+  const updates = host.querySelector('.student-update-more')
+  assert.equal(updates.open, false)
+  await act(async () => updates.querySelector('summary').click())
+  assert.equal(updates.open, true)
+  assert.ok(updates.querySelector('a[href="/clubs/event-updates"]'))
   assert.ok(host.querySelector('a[href="/clubs/joined/events/event"]'))
   assert.doesNotMatch(host.textContent, /Cancelled fixture|Restricted location/)
   account = 'empty'
   await render(Home, 'second')
-  assert.doesNotMatch(host.textContent, /Upcoming fixture|Joined club update|First Student/)
-  assert.match(host.textContent, /Second Student/)
+  assert.doesNotMatch(host.textContent, /Upcoming fixture|Joined club update|, First/)
+  assert.match(host.querySelector('.cl-editorial-header h1').textContent, /, Second$/)
   assert.match(host.textContent, /Find your first campus activity/)
   assert.deepEqual([...host.querySelectorAll('.cl-bento-grid h2')].map(heading => heading.textContent),
     ['Find your first campus activity'])
