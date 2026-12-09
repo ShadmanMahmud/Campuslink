@@ -10,6 +10,7 @@ import { useConfirmation } from '../../src/ui/useConfirmation'
 import { parseAppearance, useAppearance } from '../../src/workspaces/appearance'
 import { StudentHomeView } from '../../src/profile/StudentHomeView'
 import { VisualAvatar } from '../../src/ui/VisualMedia'
+import { ProfilePreview } from './ProfilePreview'
 import '../../src/ui/tokens.css'
 import '../../src/index.css'
 import '../../src/ui/foundations.css'
@@ -103,6 +104,10 @@ export function HomePreview() {
 }
 
 if (import.meta.env.DEV && import.meta.env.MODE === 'component-preview' && location.hostname === 'localhost') {
-  const home = new URLSearchParams(location.search).get('view') === 'home'
-  createRoot(document.getElementById('root')!).render(<MemoryRouter>{home ? <HomePreview /> : <Preview />}</MemoryRouter>)
+  const view = new URLSearchParams(location.search).get('view')
+  createRoot(document.getElementById('root')!).render(
+    <MemoryRouter initialEntries={[view === 'profile' ? '/profile' : '/']}>
+      {view === 'home' ? <HomePreview /> : view === 'profile' ? <ProfilePreview /> : <Preview />}
+    </MemoryRouter>,
+  )
 }

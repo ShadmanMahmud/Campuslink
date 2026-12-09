@@ -14,14 +14,24 @@ const { createRoot } = await import('react-dom/client')
 let account = 'first'
 let saveFails = true
 let release
+let profileLoadFails = false
+let savedFields
 const profile = { id: 'first', full_name: 'First Student', course: 'Computing', university: 'University', student_id: '123', email: 'student@example.edu' }
 const future = '2099-04-01T10:00:00Z'
 const event = { event_id:'event', club_id:'joined', title:'Upcoming fixture', status:'active', club_status:'active', starts_at:future, location:'LT20' }
 const post = { post_id:'post', club_id:'joined', title:'Joined club update', club_name:'Fixture Club', created_at:future }
 globalThis.__studentExperience = {
   loadStudentProfileName: async id => id === 'first' ? 'First Student' : 'Second Student',
-  loadStudentProfile: async () => profile,
-  saveStudentProfile: async (_id, fields) => { if (saveFails) throw Error('fixture'); return fields },
+  loadStudentProfile: async () => {
+    if (profileLoadFails) throw Error('Fixture profile read failed')
+    return profile
+  },
+  saveStudentProfile: async (id, fields) => {
+    assert.equal(id, profile.id)
+    savedFields = fields
+    if (saveFails) throw Error('fixture')
+    return fields
+  },
   getMyEvents: async filter => {
     assert.equal(filter.limit, 12)
     if (account === 'empty') return []
@@ -52,6 +62,7 @@ for (const [path, names] of Object.entries({
 const compile = frontendLoader(mocks)
 const { default: Home } = await import(await compile('src/profile/StudentHome.tsx'))
 const { default: Profile } = await import(await compile('src/profile/ProfilePage.tsx'))
+const { StudentProfileView } = await import(await compile('src/profile/StudentProfileView.tsx'))
 const h = React.createElement
 const host = document.createElement('div')
 document.body.append(host)
@@ -101,12 +112,24 @@ test('Home scopes reads to the account and uses authorized links and separate lo
 })
 
 test('Profile keeps identity read-only and retains edits on failure until save or cancel', async () => {
+  profileLoadFails = true
   await render(Profile, 'first')
+  assert.match(host.querySelector('[role="alert"]').textContent, /Fixture profile read failed/)
+  profileLoadFails = false
+  await click('Retry')
+  assert.equal(host.querySelector('[role="alert"]'), null)
   assert.equal(host.querySelectorAll('input').length, 0)
+  assert.equal(host.querySelector('.student-profile-avatar').textContent, 'FS')
+  assert.equal(host.querySelector('.student-profile-portrait img'), null)
+  assert.match(host.querySelector('[data-status="verified"]').textContent, /Verified student/)
+  assert.match(host.textContent, /Read-only/)
   assert.match(host.textContent, /Verified university identity/)
   assert.match(host.textContent, /student@example.edu/)
+  assert.deepEqual([...host.querySelectorAll('.student-profile-links a')].map(link => link.getAttribute('href')),
+    ['/clubs/my-events', '/clubs/invitations', '/marketplace/mine'])
   await click('Edit personal information')
   assert.equal(host.querySelectorAll('input').length, 2)
+  assert.equal(document.activeElement, host.querySelector('[name="fullName"]'))
   const editName = async name => {
     const input = host.querySelector('[name="fullName"]')
     await act(async () => {
@@ -121,12 +144,24 @@ test('Profile keeps identity read-only and retains edits on failure until save o
   assert.equal(host.querySelector('[name="fullName"]').value, 'Updated Student')
   await click('Cancel')
   assert.match(host.textContent, /First Student/)
+  assert.equal(document.activeElement.textContent, 'Edit personal information')
   await click('Edit personal information')
-  await editName('Updated Student')
+  await editName(' Updated Student ')
   saveFails = false
   await save()
   assert.match(host.textContent, /Updated Student/)
   assert.match(host.textContent, /Profile saved/)
+  assert.deepEqual(savedFields, { full_name: 'Updated Student', course: 'Computing' })
+  assert.equal(document.activeElement.textContent, 'Edit personal information')
+
+  await act(async () => root.render(h(MemoryRouter, null, h(StudentProfileView, {
+    profile, photoSrc: '/local-fixture.svg', retry: () => {}, saveDetails: async () => {},
+  }))))
+  const portrait = host.querySelector('.student-profile-avatar img')
+  assert.equal(portrait.getAttribute('alt'), '')
+  await act(async () => portrait.dispatchEvent(new Event('error')))
+  assert.equal(host.querySelector('.student-profile-avatar img'), null)
+  assert.equal(host.querySelector('.student-profile-avatar').textContent, 'FS')
   await act(async () => root.unmount())
   await window.happyDOM.abort()
 })

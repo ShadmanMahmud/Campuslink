@@ -81,3 +81,13 @@ To preview without signing in, run `npm run dev:components` and open [Student Ho
 The Home banner uses a compact display tier and a smaller reserved photography area. Home addresses the student using the first word of the saved name. Profile and account identity continue to use the existing name. Invitations precede the discovery tiles, which use paired Light and Dark blue, sage, and amber tokens. The Events tile spans two rows when the content width allows. The Club and Marketplace tiles stack alongside it, or sit below it at narrower widths. Tail off the decorative art behind copy and keep focus outlines outside the tile.
 
 Campus updates use a neutral surface with distinct text and icons for Event notices and Club announcements. When both types are present, Home highlights the first of each and keeps additional authorized entries available in a native disclosure. All displayed entries keep their existing destinations.
+
+### Student Profile and Account Menu
+
+The Profile uses a Midnight Blue masthead with a square portrait area, decorative line art, the full name, and the verified-student badge. The shared `VisualAvatar` derives initials from the saved name and falls back to a neutral user icon for missing names. Keep the portrait decorative when the adjacent text names the student.
+
+The Profile Bento grid places editable personal information beside read-only university identity whenever the content width allows. The edit action focuses the name field. Save and cancel return focus to the edit action, and an unsuccessful save keeps both draft fields visible. The university, student ID, and university email stay in a definition list during editing. Personal activity links use the blue, sage, and amber surfaces from Student Home.
+
+The shared account disclosure uses the same avatar and an identity block for verified students. Keep native labeled selects for appearance and authorized workspace switching. Keep the existing Profile, Messages and session actions, current-page styling, outside-pointer dismissal, Escape focus return and normal Tab order.
+
+Run `npm run dev:components` and open [the Profile preview](http://localhost:5188/?view=profile) to review initials, the fictional illustrated portrait, loading, errors and the simulated sidebar widths. Use the avatar menu to change appearance. The production Profile and account menu show initials or the neutral icon. The illustrated portrait is served only by the isolated local preview.

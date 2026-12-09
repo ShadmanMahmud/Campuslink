@@ -1,9 +1,9 @@
-import { useId, type ButtonHTMLAttributes, type HTMLAttributes, type ReactNode } from 'react'
+import { useId, type ComponentProps, type HTMLAttributes, type ReactNode } from 'react'
 import { CircleAlert, SearchX } from 'lucide-react'
 import './interactions.css'
 
 export function ActionButton({ variant = 'secondary', pending, pendingLabel = 'Processing…', children, ...props }:
-  ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'ghost' | 'destructive'; pending?: boolean; pendingLabel?: string }) {
+  ComponentProps<'button'> & { variant?: 'primary' | 'secondary' | 'ghost' | 'destructive'; pending?: boolean; pendingLabel?: string }) {
   return <button type="button" {...props} className={('cl-button ' + (props.className ?? '')).trim()} data-variant={variant}
     disabled={pending || props.disabled} aria-busy={pending || undefined}>{pending ? pendingLabel : children}</button>
 }

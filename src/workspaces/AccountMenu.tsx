@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { UserRound } from 'lucide-react'
+import { ArrowUpRight, BadgeCheck, ChevronDown, Monitor, UserRound } from 'lucide-react'
+import { VisualAvatar } from '../ui/VisualMedia'
 import { appearances, parseAppearance, useAppearance } from './appearance'
 import { secondaryDestinations } from './workspaceNavigation'
 import type { WorkspaceMode } from './workspacePreference'
@@ -15,7 +16,6 @@ export default function AccountMenu({ studentWorkspace, pathname, verifiedStuden
   children: ReactNode
 }) {
   const { appearance, selectAppearance } = useAppearance()
-  const initials = profileName?.split(/\s+/).slice(0, 2).map(word => Array.from(word)[0]).join('').toUpperCase()
   const menu = useRef<HTMLDetailsElement>(null)
   const trigger = useRef<HTMLElement>(null)
   useEffect(() => {
@@ -29,21 +29,37 @@ export default function AccountMenu({ studentWorkspace, pathname, verifiedStuden
     return () => document.removeEventListener('pointerdown', dismiss)
   }, [])
 
-  return <details ref={menu} className="workspace-account" onKeyDown={event => {
+  return <details ref={menu} className="workspace-account" onBlur={event => {
+    if (menu.current && event.relatedTarget instanceof Node && !menu.current.contains(event.relatedTarget)) {
+      menu.current.open = false
+    }
+  }} onKeyDown={event => {
     if (event.key !== 'Escape' || !menu.current?.open || event.defaultPrevented) return
     event.preventDefault()
     menu.current.open = false
     trigger.current?.focus()
   }}>
     <summary ref={trigger} className="workspace-icon workspace-avatar-trigger" aria-label="Account and appearance" title="Account and appearance">
-      <span className="workspace-avatar" aria-hidden="true">{initials || <UserRound />}</span>
+      <VisualAvatar name={profileName} className="workspace-avatar" />
+      <ChevronDown className="workspace-avatar-chevron" aria-hidden="true" />
     </summary>
     <div className="workspace-account-panel">
       {verifiedStudent && <div className="workspace-account-identity">
-        <strong>{profileName || 'Student account'}</strong>
-        <Link to="/profile" aria-current={pathname === '/profile' ? 'page' : undefined}><UserRound aria-hidden="true" />My Profile</Link>
+        <div className="workspace-account-profile">
+          <VisualAvatar name={profileName} />
+          <div>
+            <strong>{profileName?.trim() || 'Student account'}</strong>
+            <span><BadgeCheck size={13} aria-hidden="true" />Verified student</span>
+          </div>
+        </div>
+        <Link to="/profile" aria-current={pathname === '/profile' ? 'page' : undefined} onClick={() => {
+          if (pathname === '/profile' && menu.current) {
+            menu.current.open = false
+            trigger.current?.focus()
+          }
+        }}><UserRound aria-hidden="true" />My Profile<ArrowUpRight className="workspace-account-arrow" aria-hidden="true" /></Link>
       </div>}
-      <label className="workspace-appearance">Appearance
+      <label className="workspace-appearance"><span><Monitor size={16} aria-hidden="true" />Appearance</span>
         <select value={appearance} onChange={event => selectAppearance(parseAppearance(event.target.value))}>
           {appearances.map(value => <option key={value} value={value}>{value[0].toUpperCase() + value.slice(1)}</option>)}
         </select>

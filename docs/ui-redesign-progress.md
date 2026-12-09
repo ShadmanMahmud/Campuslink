@@ -1052,3 +1052,11 @@ Prepared private identity photo metadata, closed-by-default upload RPCs, bucket-
 The owner supplied the hosted profile policy predicates, direct API-role grants and Marketplace seller compatibility findings. Profile hardening now precedes the photo foundation and Storage migrations. The local seller fixture verifies listing-backed reads, current verified Auth eligibility and the existing three-field projection. The hosted RPC itself is preserved.
 
 Across-slot reservation abuse is bounded by an actor lock and rolling quotas. Completed cleanup paths have a bounded reconciliation sweep for late arrivals. The private rollout flag remains disabled and cross-student avatar reads remain closed. Dedicated SQL checks, both Club Home replay configurations, build, lint and all 43 frontend checks passed locally. The [Stage 2B review guide](identity-photo-stage-2b.md) includes the read-only preflight and post-installation checks and the manual SQL Editor sequence. Hosted execution, native concurrent sessions and real Storage requests remain pending.
+
+## Design System 2.0 — Student Profile and Account Menu
+
+The Student Profile now uses the editorial portrait masthead and adaptive Bento cards. The two editable profile fields retain their existing save contract. The verified university identity and personal activity destinations remain accessible in the redesigned layout. The account disclosure adds a verified identity block and shares the Profile initials fallback. Appearance persistence, authorized workspace switching, routes and sign-out continue through the existing shell.
+
+The local Profile preview includes a fictional portrait and loading and error fixtures. Production profile and account avatars use initials or the neutral icon. The project owner deferred backup and hosted photo deployment work. This stage is limited to the Profile and Account Menu UI.
+
+Production build, lint and all 43 frontend tests passed. Headless Edge rendered the isolated preview at 1440, 1280, 768, 390 and 360px in Light and Dark. Checks covered horizontal overflow, dropdown placement and Escape focus return, plus the illustrated portrait, edit focus, and narrow form controls. Screenshots use fictional data. Hosted sign-in, saves and photo behavior were outside the preview run.

@@ -1,9 +1,19 @@
+import { useState } from 'react'
 import { UserRound } from 'lucide-react'
 import './editorial.css'
 
-export function VisualAvatar({ name }: { name?: string | null }) {
+export function VisualAvatar({ name, className = '', photoSrc }: {
+  name?: string | null
+  className?: string
+  photoSrc?: string
+}) {
+  const [failedSrc, setFailedSrc] = useState<string>()
   const initials = name?.trim().split(/\s+/).slice(0, 2).map(word => Array.from(word)[0]).join('').toUpperCase()
-  return <span className="cl-visual-avatar" aria-hidden="true">{initials || <UserRound size={20} />}</span>
+  return <span className={`cl-visual-avatar ${className}`.trim()} aria-hidden="true">
+    {photoSrc && photoSrc !== failedSrc
+      ? <img src={photoSrc} alt="" onError={() => setFailedSrc(photoSrc)} />
+      : initials || <UserRound size={20} />}
+  </span>
 }
 
 export function CampusGraphic() {
