@@ -24,6 +24,10 @@
 .club-management-surface .clubs-form label { gap:4px; min-width:0; }
 .club-management-surface :is(input:not([type=checkbox]):not([type=file]), select) { box-sizing:border-box; min-height:34px; min-width:0; padding:6px 10px; border:1px solid var(--cl-border); border-radius:var(--cl-radius-control); font-size:14px; background:var(--cl-surface); color:var(--cl-text); }
 .club-management-surface textarea { padding:8px 10px; min-height:6rem; border:1px solid var(--cl-border); border-radius:var(--cl-radius-control); font-size:14px; }
+.management-workspace-content .clubs-management { padding-block: 8px; border-block-start: 0; }
+.management-workspace-content :is(.clubs-list,.clubs-history) { gap: 6px; }
+.management-workspace-content .clubs-card { box-shadow: none; padding: 10px 12px; border-radius: var(--cl-radius-card); }
+.management-workspace-content .club-management-surface :is(.clubs-form,.clubs-officer-editor) input:not([type=checkbox]):not([type=file]) { border-color: var(--cl-border-control); }
 .club-management-surface .clubs-form:has(input[type=search]) { display:grid; grid-template-columns:minmax(8rem,10rem) minmax(0,1fr); align-items:end; }
 .club-management-surface .clubs-form:has(input[type=search]) > button { justify-self:start; }
 .club-management-surface :is(.clubs-secondary,.auth-button) { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:34px; padding:6px 10px; border-radius:var(--cl-radius-control); font-size:14px; }

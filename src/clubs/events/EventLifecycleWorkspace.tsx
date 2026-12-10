@@ -175,6 +175,12 @@ export default function Lifecycle({ userId, event, club, administrator, plan, em
       {(overview || arrangements) && current.lifecycle.freeze_deadline && (!management || !current.lifecycle.reclamation) && <section className="clubs-card"><h3>Fixed freeze cancellation deadline</h3><p>{malaysiaDate(current.lifecycle.freeze_deadline)} (Asia/Kuala_Lumpur)</p><p>Effective cancellation occurs at this deadline using database time, even if maintenance has not recorded the cancellation yet. It cannot then be revived or unfrozen. The Leader cannot reset or postpone the deadline.</p>{current.lifecycle.status === 'frozen' && <p>A frozen schedule change needs separate, version-bound administrator authorization through the university revision review workflow.</p>}</section>}
       {current.lifecycle.inactive_club_deadline && <p>Inactive-club deadline: {malaysiaDate(current.lifecycle.inactive_club_deadline)}. Organizer actions remain blocked while the club is inactive.</p>}
       {current.lifecycle.effective_cancelled_at && <p>Effectively cancelled at {malaysiaDate(current.lifecycle.effective_cancelled_at)}.</p>}
+      {embedded && administrator && <nav className="admin-event-jumps" aria-label="Event record sections">
+        <a href="#effective-event-arrangements">Overview &amp; Venue</a>
+        <a href="#administrative-actions">Lifecycle &amp; Cancellation</a>
+        {revisionsPanel && <a href="#admin-event-revisions">Revisions</a>}
+        {auditPanel && <a href="#admin-event-audit">History</a>}
+      </nav>}
       {management && overview && current.lifecycle.arrangements && <p>Expected attendance: {current.lifecycle.arrangements.expected_attendance}</p>}
       {management && overview && current.lifecycle.venue_reclaimed && current.caps.can_edit_arrangements && <Link to={management.arrangementsPath}>Reschedule Event</Link>}
       {management && overview && current.lifecycle.reclamation_active_episode && <Link to={management.arrangementsPath}>View replacement approval status</Link>}

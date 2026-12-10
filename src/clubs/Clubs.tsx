@@ -122,7 +122,7 @@ function ClubsContent({ userId, managementPreviews }: { userId: string; manageme
   </ClubManagementWorkspace>
 
   if (adminWorkspace) return <main className="clubs admin-workspace-content">
-    {route !== '/clubs/admin/clubs' && <h1>{route === '/clubs/admin' ? 'University Administration' : route.startsWith('/clubs/admin/events') ? 'Events' : route.startsWith('/clubs/admin/event-venues') ? 'Venues' : route.startsWith('/clubs/admin/announcements') ? 'Moderation' : 'University Administration'}</h1>}
+    {route !== '/clubs/admin/clubs' && <h1 className={route === '/clubs/admin' ? undefined : 'activity-sr-only'}>{route === '/clubs/admin' ? 'University Administration' : route.startsWith('/clubs/admin/events') ? 'Events' : route.startsWith('/clubs/admin/event-venues') ? 'Venues' : route.startsWith('/clubs/admin/announcements') ? 'Moderation' : 'University Administration'}</h1>}
     {isAdmin && route.startsWith('/clubs/admin/events') && <TabNavigation className="admin-section-tabs" aria-label="Event administration sections">
       <Link to="/clubs/admin/events/reviews" aria-current={/\/events\/(reviews|requests)(\/|$)/.test(route) ? 'page' : undefined}>Event Review Queue</Link>
       <Link to="/clubs/admin/events" aria-current={!/\/events\/(reviews|requests)(\/|$)/.test(route) ? 'page' : undefined}>Event Inspection</Link>

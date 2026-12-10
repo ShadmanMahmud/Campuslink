@@ -1,5 +1,7 @@
 import {RefreshCw} from 'lucide-react'
-import {IconButton,CompactPages} from '../../ui/CompactControls'
+import {IconButton,CompactPages,CompactToolbar} from '../../ui/CompactControls'
+import { ManagementRecord } from '../../ui/ManagementRecord'
+import { StatusBadge } from '../../ui/InteractionControls'
 import './event-reviews.css'
 import {reviewApprovalError} from './reviewApprovalErrors'
 import { useOfficialAdministration } from './officialAdminApi'
@@ -41,13 +43,24 @@ function LegacyQueues({ userId }: { userId: string }) {
   const revisionLoad = useCallback((signal: AbortSignal) => getPendingRevisions(null, eventPage(revisionPage), signal), [revisionPage])
   const initial = useAdminEventRead(userId, initialLoad, focus.revision)
   const revisions = useAdminEventRead(userId, revisionLoad, focus.revision)
-  return <section className="event-student-page event-review-workspace"><h2>Event Approval Reviews</h2><IconButton label="Refresh Review Queues" onClick={focus.refresh}><RefreshCw size={18} aria-hidden="true" /></IconButton>
+  return <section className="event-student-page event-review-workspace"><CompactToolbar aria-label="Review queue controls"><h2>Event Approval Reviews</h2><IconButton label="Refresh Review Queues" onClick={focus.refresh}><RefreshCw size={18} aria-hidden="true" /></IconButton></CompactToolbar>
     <section><h3>Initial on-campus submissions</h3>{!initial && <p role="status">Loading initial submissions…</p>}{initial?.error && <p role="alert">{initial.error}</p>}{initial?.data?.length === 0 && <p>No initial submissions awaiting review.</p>}
-      {initial?.data?.slice(0, eventPageSize).map(row => <article className="clubs-card" key={row.revision_id}><h4>{row.title}</h4><p>{row.club_name} · Submitted {malaysiaDate(row.submitted_at)} · {row.can_review ? 'Pending review' : 'Not currently reviewable — stale endorsement or club state'}</p><p>{row.venue_name} · {malaysiaDate(row.starts_at)} – {malaysiaDate(row.ends_at)}</p><p>Expected attendance {row.expected_attendance} · Maximum participants {row.capacity} · Venue capacity {row.venue_capacity ?? 'Unknown'}</p><Link to={`/clubs/admin/events/reviews?revision=${row.revision_id}`}>Inspect Initial Submission</Link></article>)}
+      {initial?.data?.slice(0, eventPageSize).map(row => <ManagementRecord heading="h4" key={row.revision_id} title={row.title}
+        to={`/clubs/admin/events/reviews?revision=${row.revision_id}`} linkLabel={`Inspect Initial Submission: ${row.title}`}
+        meta={`${row.club_name} · Submitted ${malaysiaDate(row.submitted_at)} · ${row.venue_name} · ${malaysiaDate(row.starts_at)} – ${malaysiaDate(row.ends_at)}`}
+        status={<StatusBadge state={row.can_review?'pending':'not-reviewable'} tone={row.can_review?'warning':'neutral'}>{row.can_review?'Pending review':'Not reviewable'}</StatusBadge>}>
+        {!row.can_review && <p>Stale endorsement or club state.</p>}
+        <p className="event-inspection-scope">Expected attendance {row.expected_attendance} · Maximum {row.capacity} · Venue capacity {row.venue_capacity ?? 'Unknown'}</p>
+      </ManagementRecord>)}
       <CompactPages label="Event page navigation" page={initialPage} more={(initial?.data?.length ?? 0) > eventPageSize} busy={!initial} change={setInitialPage} />
     </section>
-    <section><h3>Published-Event revision requests</h3><p>This queue is filtered by Supabase for actionable requests before pagination.</p>{!revisions && <p role="status">Loading revision requests…</p>}{revisions?.error && <p role="alert">{revisions.error}</p>}{revisions?.data?.length === 0 && <p>No actionable published-Event revisions.</p>}
-      {revisions?.data?.slice(0, eventPageSize).map(row => <article className="clubs-card" key={row.request_id}><h4>{row.event_title}</h4><p>{row.club_name} · Requested {malaysiaDate(row.requested_at)} · {row.effective_status}</p><p>{row.venue_name ?? 'Off-campus'} · {malaysiaDate(row.revision.starts_at)} – {malaysiaDate(row.revision.ends_at)}</p><p>Expected attendance {row.revision.expected_attendance} · Maximum participants {row.revision.capacity}</p><Link to={`/clubs/admin/events/requests/${row.request_id}`}>Review Published-Event Revision</Link></article>)}
+    <section><h3>Published-Event revision requests</h3>{!revisions && <p role="status">Loading revision requests…</p>}{revisions?.error && <p role="alert">{revisions.error}</p>}{revisions?.data?.length === 0 && <p>No actionable published-Event revisions.</p>}
+      {revisions?.data?.slice(0, eventPageSize).map(row => <ManagementRecord heading="h4" key={row.request_id} title={row.event_title}
+        to={`/clubs/admin/events/requests/${row.request_id}`} linkLabel={`Review Published-Event Revision: ${row.event_title}`}
+        meta={`${row.club_name} · Revision ${row.revision.revision_number} · Requested ${malaysiaDate(row.requested_at)} · ${row.venue_name ?? 'Off-campus'} · ${malaysiaDate(row.revision.starts_at)} – ${malaysiaDate(row.revision.ends_at)}`}
+        status={<StatusBadge state={row.effective_status}>Event · {row.effective_status}</StatusBadge>}>
+        <p className="event-inspection-scope">Expected attendance {row.revision.expected_attendance} · Maximum {row.revision.capacity}</p>
+      </ManagementRecord>)}
       <CompactPages label="Event page navigation" page={revisionPage} more={(revisions?.data?.length ?? 0) > eventPageSize} busy={!revisions} change={setRevisionPage} />
     </section>
   </section>

@@ -1,4 +1,4 @@
-import { CalendarDays, ClipboardList, Users, UserCog, Mail, Settings as SettingsIcon } from 'lucide-react'
+import { Users } from 'lucide-react'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import useAsyncLoad from '../lib/useAsyncLoad'
@@ -87,22 +87,7 @@ export function ClubMembership({ club, userId, isLeader }: {
         status={restricted ? 'restricted' : term && club.status !== 'active' ? 'hold' : isLeader || permissions?.can_post || term ? 'current' : 'none'}
         label={restricted ? 'Rejoin restricted' : isLeader ? 'Club Leader' : permissions?.can_post ? 'Club Officer' : term ? 'Member' : 'Not a member'} />}</div>
       {(isLeader || term) && !restricted && club.status === 'active' && (
-        <nav className="clubs-management-nav" aria-label="Club management">
-          {(isLeader || permissions?.can_post || permissions?.manage_members || permissions?.manage_invitations) && <Link className="clubs-management-link" to={'/clubs/' + club.id + '/manage'}><SettingsIcon size={18} aria-hidden="true" /><span>Open Club Management</span></Link>}
-          {(isLeader || permissions?.can_post) && <div className="club-management-link-group"><h4>Event tools</h4>
-          {isLeader && <Link className="clubs-management-link" to={`/clubs/${club.id}/my-events`}><CalendarDays size={18} aria-hidden="true" /><span>My Club Events</span></Link>}
-          {isLeader ? <Link className="clubs-management-link" to={`/clubs/${club.id}/event-proposals`}><ClipboardList size={18} aria-hidden="true" /><span>Event Proposals</span></Link> :
-            <Link className="clubs-management-link" to={`/clubs/${club.id}/manage/events`}><CalendarDays size={18} aria-hidden="true" /><span>Club Event tools</span></Link>}
-          </div>}
-          <div className="club-management-link-group"><h4>Membership &amp; people</h4>
-          {isLeader && <Link className="clubs-management-link" to={`/clubs/${club.id}/settings`}><SettingsIcon size={18} aria-hidden="true" /><span>Membership Settings</span></Link>}
-          {permissions?.manage_invitations && settings?.mode === 'restricted' && (
-            <Link className="clubs-management-link" to={`/clubs/${club.id}/invitations`}><Mail size={18} aria-hidden="true" /><span>Manage Invitations</span></Link>
-          )}
-          {isLeader && <Link className="clubs-management-link" to={`/clubs/${club.id}/officers`}><UserCog size={18} aria-hidden="true" /><span>Manage Officers</span></Link>}
-          <Link className="clubs-management-link" to={`/clubs/${club.id}/members`}><Users size={18} aria-hidden="true" /><span>View Members</span></Link>
-          </div>
-        </nav>
+        <Link className="cl-button" to={`/clubs/${club.id}/members`}><Users size={16} aria-hidden="true" />View Members</Link>
       )}
       <Feedback {...action.feedback} />
       {!result && <ResultState kind="loading">Loading membership…</ResultState>}

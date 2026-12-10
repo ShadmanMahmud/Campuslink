@@ -1,10 +1,12 @@
 import { TabNavigation } from '../ui/InteractionControls'
-import { CompactSearch, CompactToolbar } from '../ui/CompactControls'
+import { CompactSearch, CompactToolbar, IconButton } from '../ui/CompactControls'
+import { RefreshCw } from 'lucide-react'
+import { ManagementRecord } from '../ui/ManagementRecord'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import useAsyncLoad from '../lib/useAsyncLoad'
-import { ApplicationCard, ClubLoadError, ClubPageControls } from './ClubComponents'
+import { ApplicationCard, ClubDateTime, ClubLoadError, ClubPageControls } from './ClubComponents'
 import { clubsPageSize, getPendingApplications, reviewClubApplication, type ClubApplication } from './clubsApi'
 import ManageClubs from './ManageClubs'
 import ClubApplicationHistory from './ClubApplicationHistory'
@@ -18,7 +20,7 @@ export default function ClubsAdmin({ recheckAccess }: { recheckAccess: () => voi
   const requested = params.get('tab')
   const tab = tabs.find(([value]) => value === requested)?.[0] ?? (location.hash === '#manage-clubs' ? 'manage-clubs' : 'pending-applications')
   function destination(value: string) {
-    const next = new URLSearchParams(location.search); next.set('tab', value); next.delete('application'); next.delete('club')
+    const next = new URLSearchParams(); next.set('tab', value)
     return { pathname: location.pathname, search: `?${next}`, hash: '' }
   }
   return <section aria-label="Club Administration">
@@ -114,10 +116,10 @@ function PendingApplications({ applicationId, recheckAccess }: { applicationId: 
   return (
     <>
       <section aria-label="Pending Applications">
-        <CompactToolbar aria-label="Pending applications controls">
+        <CompactToolbar className="management-toolbar" aria-label="Pending applications controls">
           {applicationId && <Link className="clubs-secondary" to="?tab=pending-applications">Back to Pending Applications</Link>}
-          <button className="clubs-secondary" type="button" onClick={refresh} disabled={!result || Boolean(busyId)}>Refresh Queue</button>
           {!applicationId && <CompactSearch label="Search pending applications" value={search} change={value => { setSearch(value); setPage(0); setRejectingId('') }} />}
+          <IconButton label="Refresh Queue" onClick={refresh} disabled={!result || Boolean(busyId)}><RefreshCw size={17} aria-hidden="true" /></IconButton>
         </CompactToolbar>
         {!result && <p role="status">Loading the review queue…</p>}
         {result?.error && <ClubLoadError message={result.error} retry={refresh} />}
@@ -126,10 +128,13 @@ function PendingApplications({ applicationId, recheckAccess }: { applicationId: 
         {result?.data && (
           <>
             {result.data.length === 0 ? <p>{applicationId ? 'This application is no longer pending.' : search ? 'No pending applications match this search.' : page === 0 ? 'There are no pending applications.' : 'There are no pending applications on this page.'}</p> : (
-              <div className="clubs-list">
+              <div className={applicationId ? 'clubs-list' : 'management-record-list'}>
                 {result.data.slice(0, clubsPageSize).map((application) => (
+                  !applicationId ? <ManagementRecord key={application.id} title={application.name}
+                    to={`?tab=pending-applications&application=${application.id}`}
+                    meta={<>Submitted <ClubDateTime value={application.submitted_at} /></>}
+                    status={<span className="clubs-status" data-status="pending">Pending</span>} /> :
                   <ApplicationCard key={application.id} application={application}>
-                    {!applicationId && <Link to={`?tab=pending-applications&application=${application.id}`}>Review application</Link>}
                     {rejectingId === application.id ? (
                       <form className="auth-form clubs-form" onSubmit={(event) => submitRejection(event, application)}>
                         <label>Rejection reason

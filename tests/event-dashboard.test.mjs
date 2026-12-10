@@ -76,6 +76,6 @@ customResponse=[];await category('Needs Attention');assert.ok(host.textContent.i
 hold=true;await category('Drafts');assert.ok(host.textContent.includes('Loading drafts'));assert.equal(host.querySelectorAll('article').length,0);account='other';await act(async()=>root.render(tree()));await settle();assert.equal(host.querySelectorAll('article').length,0);hold=false;release?.();await settle();assert.equal(host.querySelectorAll('article').length,0);assert.ok(!host.textContent.includes('PRIVATE SQL'))
 account='leader';denied=true;await mount();assert.equal(host.querySelectorAll('article').length,0);assert.ok(host.querySelector('[role="alert"]'));denied=false
 const routes=await readFile('src/clubs/Clubs.tsx','utf8');assert.ok(routes.includes("path: ':clubId/my-events'"));assert.ok(routes.includes('LeaderEventDashboard userId={userId}'))
-const management=await readFile('src/clubs/ClubMembership.tsx','utf8');assert.ok(management.includes('<span>My Club Events</span>'));assert.ok(management.includes('{isLeader && <Link className="clubs-management-link" to={`/clubs/${club.id}/my-events`}>'))
+const management=await readFile('src/clubs/ClubManagementWorkspace.tsx','utf8');assert.ok(management.includes("leader ? dashboardPath(access.club.id, 'published')"));assert.ok(management.includes("base + '/event-proposals'"))
 await act(async()=>root.unmount());window.happyDOM.abort()
 console.log('PASS Leader dashboard exact RPC/pagination, server categories, direct draft links, effective/pending separation, action flags, privacy and navigation (mocked APIs)')

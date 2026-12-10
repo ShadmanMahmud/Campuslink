@@ -1,5 +1,9 @@
 import { useCallback, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { RefreshCw } from 'lucide-react'
+import { CompactToolbar, IconButton } from '../../ui/CompactControls'
+import { StatusBadge } from '../../ui/InteractionControls'
+import { ManagementRecord } from '../../ui/ManagementRecord'
 import useClubRefresh from '../useClubRefresh'
 import { saveVenue } from './eventArrangementsApi'
 import { useAdminEventRead, useAdminEventWrite } from './useAdminEvent'
@@ -29,11 +33,13 @@ function VenuePage({userId,view,venue,booking}:{userId:string;view:string;venue?
  const feedback=location.state?.venueSaved===userId
  if(!detail)return <p role="status">Checking administrator venue access…</p>
  if(detail.error||write.revoked)return <section><p role="alert">{detail.error||write.error||'Administrator access is unavailable.'}</p><button onClick={refresh}>Retry venue access</button></section>
- if(view==='home')return <section className="event-student-page"><header className="admin-page-heading"><h2>University Venues</h2><p>Manage university spaces and inspect CampusLink schedules.</p></header><div className="venue-landing-actions"><Link aria-label="Create Venue" to={`${base}/new`}><span aria-hidden="true">＋</span><h3>Create Venue</h3><p>Add an approved university space to the directory.</p></Link><Link aria-label="View All Venues" to={`${base}/all`}><span aria-hidden="true">▦</span><h3>View All Venues</h3><p>Find a venue, manage its settings or open its calendar.</p></Link></div></section>
- return <section className="event-student-page"><nav className="club-breadcrumb" aria-label="Venue breadcrumbs"><Link to={base}>University Venues</Link> / <Link to={`${base}/all`}>All Venues</Link>{data&&<> / <Link to={`${base}/${data.venue.venue_id}`}>{data.venue.name}</Link></>}</nav>
- <header className="admin-page-heading"><h2>{view==='new'?'Create Venue':view==='all'?'All University Venues':view==='unassigned'?'Unassigned Venue Requests':data?`${data.venue.name}${view==='overview'?'':view==='edit'?' · Edit':view==='scheduling'?' · Scheduling & Turnaround':view==='history'?' · Booking History':view==='booking'?' · Booking Details':' · Bookings'}`:'University Venue'}</h2></header>
+ if(view==='home'||view==='all')return <section className="event-student-page admin-venue-directory">
+   <header className="admin-page-heading"><h2>{view==='all'?'All University Venues':'University Venues'}</h2></header><Directory userId={userId}/>
+ </section>
+ return <section className="event-student-page"><nav className="club-breadcrumb" aria-label="Venue breadcrumbs"><Link to={base}>University Venues</Link>{data&&<> / <Link to={`${base}/${data.venue.venue_id}`}>{data.venue.name}</Link></>}</nav>
+ <header className="admin-page-heading"><h2>{view==='new'?'Create Venue':view==='unassigned'?'Unassigned Venue Requests':data?`${data.venue.name}${view==='overview'?'':view==='edit'?' · Edit':view==='scheduling'?' · Scheduling & Turnaround':view==='history'?' · Booking History':view==='booking'?' · Booking Details':' · Bookings'}`:'University Venue'}</h2></header>
  {feedback&&data&&<p role="status">Venue saved.</p>}{write.notice&&<p role="status">{write.notice}</p>}{write.error&&<p role="alert">{write.error} No automatic retry was made.</p>}
- {view==='unassigned'?<UnassignedVenueRequests userId={userId}/>:view==='all'?<Directory userId={userId}/>:view==='new'?<VenueEditor venue={null} busy={write.busy||write.blocked} cancel={()=>navigate(base)} save={input=>void write.run(()=>saveVenue(null,null,input),id=>navigate(`${base}/${id}`,{state:{venueSaved:userId}}))}/>:<>
+ {view==='unassigned'?<UnassignedVenueRequests userId={userId}/>:view==='new'?<VenueEditor venue={null} busy={write.busy||write.blocked} cancel={()=>navigate(base)} save={input=>void write.run(()=>saveVenue(null,null,input),id=>navigate(`${base}/${id}`,{state:{venueSaved:userId}}))}/>:<>
  {!detail&&<p role="status">Loading venue…</p>}{detail?.error&&<p role="alert">{detail.error}</p>}
  {data&&<>
  {view==='overview'?<><dl className="admin-review-detail-grid venue-overview"><div><dt>Maximum capacity</dt><dd>{data.venue.capacity??'Not specified'}</dd></div><div><dt>Booking requests</dt><dd>{data.venue.enabled?'Enabled':'Disabled'}</dd></div><div><dt>Operating hours · Malaysia</dt><dd>08:00–midnight</dd><small>{data.policy?.enforced?'Enforced for new occupancy windows':'Backend policy update required; existing approvals are not changed'}</small></div></dl><BufferSummary userId={userId} venue={data.venue.venue_id} revision={revision+focus.revision}/><div className="venue-landing-actions"><Link to={`${base}/${venue}/edit`}>Edit Venue</Link><Link to={`${base}/${venue}/scheduling`}>Scheduling &amp; Turnaround</Link><Link to={`${base}/${venue}/bookings`}>View Bookings</Link></div><LegacyConflicts userId={userId} venue={data.venue.venue_id}/></>:view==='edit'?<VenueEditor key={data.venue.version} venue={data.venue} busy={write.busy||write.blocked} cancel={()=>navigate(`${base}/${venue}`)} save={input=>void write.run(()=>saveVenue(data.venue.venue_id,data.venue.version,input),()=>navigate(`${base}/${venue}`,{state:{venueSaved:userId}}))}/>:view==='scheduling'?<VenueBufferSettings userId={userId} venue={data.venue} revision={focus.revision+revision} starting={()=>write.setNotice('')} saved={()=>{write.setNotice('Scheduling & turnaround settings saved.');refresh()}} close={()=>navigate(`${base}/${venue}`)}/>:view==='booking'&&booking?<Booking userId={userId} booking={booking} venue={data.venue.venue_id}/>:<><div className="clubs-actions"><Link to={`${base}/${venue}/bookings`}>Current Calendar</Link><Link to={`${base}/${venue}/bookings/history`}>Booking History</Link></div><VenueCalendar userId={userId} venue={data.venue.venue_id} history={view==='history'}/></>}
@@ -46,10 +52,16 @@ function Directory({userId}:{userId:string}) {
  const [search,setSearch]=useState(''),[page,setPage]=useState(0),focus=useClubRefresh()
  const load=useCallback((signal:AbortSignal)=>getVenueDirectory(search,eventPage(page),signal),[search,page])
  const read=useAdminEventRead(userId,load,focus.revision,275)
- return <><div className="event-filters"><label>Search venue names<input type="search" maxLength={160} value={search} onChange={e=>{setSearch(e.target.value);setPage(0)}}/></label><button onClick={focus.refresh}>Refresh Venues</button><Link className="clubs-secondary" to={`${base}/unassigned`}>Unassigned Venue Requests</Link><Link className="auth-button" to={`${base}/new`}>Create Venue</Link></div>
+ return <><CompactToolbar className="management-toolbar" aria-label="Venue directory controls">
+ <input aria-label="Search venue names" placeholder="Search venues" type="search" maxLength={160} value={search} onChange={event=>{setSearch(event.target.value);setPage(0)}}/>
+ <IconButton label="Refresh Venues" onClick={focus.refresh}><RefreshCw size={17} aria-hidden="true" /></IconButton>
+ <Link className="cl-button" data-variant="ghost" to={`${base}/unassigned`}>Unassigned Venue Requests</Link>
+ <Link className="cl-button" data-variant="primary" to={`${base}/new`}>Create Venue</Link></CompactToolbar>
  {!read&&<p role="status">Loading venues…</p>}{read?.error&&<p role="alert">{read.error}</p>}{read?.data&&!read.data.searchSupported&&<p>Server-side search requires the new venue read update. The existing directory remains available without search.</p>}
  {read?.data?.rows.length===0&&<p>{search?'No results available for this search.':'No university venues yet. Create a venue to get started.'}</p>}
- <div className="venue-directory">{read?.data?.rows.slice(0,eventPageSize).map(v=><Link key={v.venue_id} to={`${base}/${v.venue_id}`}><h3>{v.name}</h3><p>Capacity {v.capacity??'not specified'}</p><span>{v.enabled?'Requests enabled':'Requests disabled'}</span></Link>)}</div>
+ <div className="management-record-list">{read?.data?.rows.slice(0,eventPageSize).map(v=><ManagementRecord key={v.venue_id} title={v.name} to={`${base}/${v.venue_id}`}
+   meta={`Capacity ${v.capacity??'not specified'}`}
+   status={<StatusBadge state={v.enabled?'enabled':'disabled'} tone={v.enabled?'success':'neutral'}>{v.enabled?'Requests enabled':'Requests disabled'}</StatusBadge>} />)}</div>
  {read?.data&&(read.data.rows.length>0||page>0)&&<EventPages page={page} more={read.data.rows.length>eventPageSize} busy={!read} change={setPage}/>}</>
 }
 function BufferSummary({userId,venue,revision}:{userId:string;venue:string;revision:number}){const load=useCallback((s:AbortSignal)=>getVenueBuffers(venue,s),[venue]);const read=useAdminEventRead(userId,load,revision);return <section><h3>Scheduling buffers</h3>{!read?<p>Loading settings…</p>:read.error?<p role="alert">{read.error}</p>:read.data?<p>Preparation {read.data.preparation_minutes} minutes · Cleanup {read.data.cleanup_minutes} minutes</p>:<p>Scheduling settings are unavailable.</p>}</section>}

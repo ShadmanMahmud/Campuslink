@@ -1,11 +1,12 @@
 import { CompactSearch, CompactToolbar } from '../ui/CompactControls'
 import { ResultState } from '../ui/InteractionControls'
-import { BentoGrid, VisualCard } from '../ui/EditorialLayout'
-import { Landmark } from 'lucide-react'
+import { BentoGrid } from '../ui/EditorialLayout'
+import { Settings } from 'lucide-react'
+import { VisualAvatar } from '../ui/VisualMedia'
+import { readManagementAccess } from './clubManagementAccess'
 import { ManagementPages } from './ClubManagementControls'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import ClubHomeEventActions from './ClubHomeEventActions'
 import EventDiscoveryPage from './events/EventDiscoveryPage'
 import { PostsFeed } from './ClubPosts'
 import useAsyncLoad from '../lib/useAsyncLoad'
@@ -120,6 +121,9 @@ function ClubDetailsContent({ userId, about }: { userId: string; about: boolean 
   const [revision, setRevision] = useState(0)
   const load = useCallback((signal: AbortSignal) => getClub(clubId, signal), [clubId])
   const result = useAsyncLoad(load, 'Could not load this club.', revision)
+  const active = result?.data?.status === 'active'
+  const loadManagement = useCallback((signal: AbortSignal) => active ? readManagementAccess(clubId, userId, signal) : Promise.resolve(null), [active, clubId, userId])
+  const management = useAsyncLoad(loadManagement, 'Management access unavailable.', revision)
   useEffect(() => {
     const refresh = () => setRevision((value) => value + 1)
     window.addEventListener('focus', refresh)
@@ -146,15 +150,18 @@ function ClubDetailsContent({ userId, about }: { userId: string; about: boolean 
           refreshClub={() => setRevision((value) => value + 1)}
         />
       )}
-      <BentoGrid>
-        <VisualCard title="Club leadership" wide={!about} icon={<Landmark size={18} aria-hidden="true" />}>
-          <p className="student-club-leader">{club.leader_id ? club.leaderName ?? 'Name unavailable' : 'Leadership vacant'}</p>
-          <p className="student-club-meta">Club founded <time dateTime={club.created_at}>{clubDate.format(new Date(club.created_at))}</time></p>
+      <section className="student-club-leadership" aria-label="Club leadership">
+        <div className="student-club-identity-row">
+          <VisualAvatar name={club.leaderName} />
+          <div><strong>{club.leader_id ? club.leaderName ?? 'Name unavailable' : 'Leadership vacant'}</strong>
+            <div className="student-club-meta">Club Leader · Founded <time dateTime={club.created_at}>{clubDate.format(new Date(club.created_at))}</time></div></div>
+        </div>
+        {management?.data && <Link className="cl-button" data-variant="primary" to={`/clubs/${club.id}/manage`}><Settings size={16} aria-hidden="true" />Open Club Management</Link>}
           {about && !club.leader_id && <p>A pending nomination grants leadership only after acceptance. Existing memberships keep their terms.</p>}
-        </VisualCard>
+      </section>
+      <BentoGrid>
         {about && <ClubMembership club={club} userId={userId} isLeader={isLeader} />}
         {!about && <div data-wide className="student-club-activity">
-          <ClubHomeEventActions clubId={club.id} leaderId={club.leader_id} active={club.status === 'active'} userId={userId} />
           <EventDiscoveryPage userId={userId} />
           <section aria-label="Recent Club Announcements"><PostsFeed embedded /></section>
         </div>}

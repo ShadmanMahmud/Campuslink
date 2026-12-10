@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
+import { ManagementRecord } from '../../ui/ManagementRecord'
+import { StatusBadge } from '../../ui/InteractionControls'
 import { Link, useParams } from 'react-router-dom'
+import { RefreshCw } from 'lucide-react'
+import { CompactToolbar, IconButton } from '../../ui/CompactControls'
 import usePostRefresh, { notifyAnnouncementModeration } from '../usePostRefresh'
 import { PrivatePostImage } from '../PostImages'
 import RichPostText from '../RichPostText'
@@ -20,9 +24,14 @@ function Queue({ userId }: { userId: string }) {
   const [search, setSearch] = useState(''), [club, setClub] = useState('')
   const load = useCallback((signal: AbortSignal) => getModerationPosts({ state, search, clubId: club || null }, eventPage(page), signal), [state, search, club, page])
   const read = useAdminEventRead(userId, load, focus.revision, 275)
-  return <section className="event-student-page"><h2>Announcement Moderation</h2><p>Administrator inspection is separate from ordinary announcement visibility and does not grant Club membership or publishing rights.</p><div className="event-filters"><label>Search announcement titles<input type="search" maxLength={160} value={search} onChange={e => { setSearch(e.target.value); setPage(0) }} /></label><label>Post state<select value={state} onChange={e => { setState(e.target.value as typeof state); setPage(0) }}><option value="all">All posts</option><option value="unarchived">Unarchived</option><option value="archived">Archived</option><option value="deleted">Deleted</option></select></label></div><AdminClubFilter userId={userId} value={club} change={value => { setClub(value); setPage(0) }} revision={focus.revision} /><button className="clubs-secondary" onClick={focus.refresh}>Refresh Announcement Queue</button>
+  return <section className="event-student-page"><h2>Announcement Moderation</h2><p>Administrator inspection is separate from ordinary announcement visibility and does not grant Club membership or publishing rights.</p><CompactToolbar className="event-filters management-toolbar" aria-label="Moderation filters"><label>Search announcement titles<input type="search" maxLength={160} value={search} onChange={e => { setSearch(e.target.value); setPage(0) }} /></label><label>Post state<select value={state} onChange={e => { setState(e.target.value as typeof state); setPage(0) }}><option value="all">All posts</option><option value="unarchived">Unarchived</option><option value="archived">Archived</option><option value="deleted">Deleted</option></select></label><AdminClubFilter userId={userId} value={club} change={value => { setClub(value); setPage(0) }} revision={focus.revision} /><IconButton label="Refresh Announcement Queue" onClick={focus.refresh}><RefreshCw size={17} aria-hidden="true" /></IconButton></CompactToolbar>
     {!read && <p role="status">Loading administrator announcements…</p>}{read?.error && <p role="alert">{read.error}</p>}{read?.data?.length === 0 && <p>No announcements match these filters.</p>}
-    {read?.data?.slice(0, eventPageSize).map(post => <article className="clubs-card" key={post.post_id}><h3><Link to={`/clubs/admin/announcements/${post.post_id}`}>{post.title}</Link></h3><p>{post.club_name} · Club {post.club_status} · {post.author_name || 'Name unavailable'}</p><p>Original audience: {post.visibility} · {post.is_deleted ? 'Deleted' : post.is_archived ? 'Archived' : 'Unarchived'}</p><p>Created {malaysiaDate(post.created_at)} · Updated {malaysiaDate(post.updated_at)}</p></article>)}<EventPages page={page} more={(read?.data?.length ?? 0) > eventPageSize} busy={!read} change={setPage} />
+    <div className="management-record-list">{read?.data?.slice(0, eventPageSize).map(post => <ManagementRecord
+      key={post.post_id} title={post.title} to={`/clubs/admin/announcements/${post.post_id}`}
+      meta={`${post.club_name} · ${post.author_name || 'Name unavailable'} · ${post.visibility} · Updated ${malaysiaDate(post.updated_at)}`}
+      status={<StatusBadge state={post.is_deleted ? 'deleted' : post.is_archived ? 'archived' : 'active'}>{post.is_deleted ? 'Deleted' : post.is_archived ? 'Archived' : 'Unarchived'}</StatusBadge>} />)}
+    </div>
+<EventPages page={page} more={(read?.data?.length ?? 0) > eventPageSize} busy={!read} change={setPage} />
   </section>
 }
 function Announcement({ userId, postId }: { userId: string; postId: string }) {

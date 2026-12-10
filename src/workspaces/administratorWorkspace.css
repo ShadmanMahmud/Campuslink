@@ -23,8 +23,30 @@
 .admin-drawer .admin-nav > :is(a,.admin-nav-disabled) { min-height: 44px; }
 .admin-workspace-content { width: min(100%, 74rem); margin-inline: auto; min-width: 0; grid-template-columns: minmax(0, 1fr); padding: clamp(14px,2.4vw,28px); box-sizing: border-box; }
 .admin-workspace-content > section { min-width: 0; }
+.admin-workspace-content.clubs { gap: 12px; }
+.admin-workspace-content .management-toolbar { margin-block: 0 12px; }
+.admin-workspace-content .management-toolbar > :is(.cl-button,.cl-icon-button) { flex-shrink: 0; }
+.admin-workspace-content .admin-page-heading { margin: 0 0 8px; }
+.admin-workspace-content .admin-page-heading h2 { font-size: 22px; letter-spacing: -.025em; }
+.admin-workspace-content .venue-landing-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.admin-workspace-content .venue-landing-actions > a { padding: 7px 10px; border-radius: var(--cl-radius-control); }
+.admin-workspace-content :is(.admin-venue-form, .venue-overview) { padding: clamp(12px, 2vw, 18px); border: 0; border-radius: var(--cl-radius-card); }
+.admin-workspace-content .admin-venue-form :is(input:not([type=checkbox]),textarea,button) { min-height: var(--cl-control-height); }
+.admin-workspace-content .venue-calendar-toolbar :is(input,select) { min-height: 36px; padding: 5px 8px; background: var(--cl-surface); color: var(--cl-text); }
+.admin-workspace-content :is(.management-toolbar, .admin-announcement-toolbar) input[type=search] { padding: 5px 9px; min-height: 34px; min-width: 0; max-width: 100%; border: 1px solid var(--cl-border-control); border-radius: var(--cl-radius-control); color: var(--cl-text); background: var(--cl-surface); font: inherit; }
+.admin-workspace-content .management-toolbar [aria-label="Club filter"] { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.admin-workspace-content .management-toolbar [aria-label="Club filter"] > label { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.admin-workspace-content .review-case-history { padding-block: 2px; }
+.admin-workspace-content .review-case-history > summary { color: var(--cl-link); cursor: pointer; font-size: var(--cl-type-meta); }
+.admin-event-jumps { display: flex; flex-wrap: wrap; gap: 4px 8px; }
+.admin-event-jumps a { display: inline-flex; align-items: center; min-height: 34px; padding: 4px 8px; border-radius: var(--cl-radius-control); background: var(--cl-surface); color: var(--cl-link); font-size: var(--cl-type-meta); }
+.admin-event-detail :is(#effective-event-arrangements,#administrative-actions,#admin-event-revisions,#admin-event-audit) { scroll-margin-block-start: calc(var(--cl-header-height) + 10px); }
+.admin-event-detail > .clubs-secondary { justify-self: start; }
+.admin-event-detail .admin-event-summary p { margin: 0; color: var(--cl-text-secondary); }
+.admin-event-detail :is(.admin-event-lifecycle, .admin-event-lifecycle .clubs-card) > p { margin-block: 2px; }
 .admin-workspace-content h1 { font-size: clamp(23px,3vw,29px); line-height: 1.15; letter-spacing: -.02em; margin-block: 0 13px; }
-.admin-workspace-content :is(.event-student-page,.event-management-workspace) { margin-inline: 0; }
+.admin-workspace-content :is(.event-student-page,.event-management-workspace) { margin-inline: 0; gap: 10px; }
+.admin-workspace-content :is(.event-student-page,.event-management-workspace) > :is(p,h2,h3) { margin-block: 0; }
 .admin-workspace-content .clubs-card { box-shadow: none; border-color: transparent; background: var(--cl-surface); padding: 12px; border-radius: 9px; }
 .admin-workspace-content :is(.review-case-status,.clubs-status) { display: inline-flex; width: fit-content; max-width: 100%; }
 .admin-workspace-content .admin-section-tabs { margin-block: 0 16px; }
@@ -50,4 +72,5 @@
   .admin-mobile-bar { display: flex; align-items: center; gap: 7px; padding-inline: 10px; background: var(--cl-surface-secondary); font-size: 13px; font-weight: 650; }
   .admin-mobile-bar > button { min-width: 44px; min-height: 44px; }
   .admin-workspace-content :is(.auth-form .admin-check,.auth-form .clubs-checkbox,.event-filters input,.event-filters select) { min-height: 44px; }
+  .admin-event-jumps a, .admin-workspace-content .management-toolbar input[type=search], .admin-workspace-content .admin-venue-form :is(input:not([type=checkbox]),textarea,button) { min-height: 44px; }
 }

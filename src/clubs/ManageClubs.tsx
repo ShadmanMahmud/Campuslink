@@ -1,8 +1,11 @@
 import { useCallback, useState, type FormEvent } from 'react'
 import useAsyncLoad from '../lib/useAsyncLoad'
 import { Link } from 'react-router-dom'
-import { CompactSearch, CompactToolbar } from '../ui/CompactControls'
+import { CompactSearch, CompactToolbar, IconButton } from '../ui/CompactControls'
 import { ContextMenu, type ContextAction } from '../ui/ContextMenu'
+import { ManagementRecord } from '../ui/ManagementRecord'
+import { VisualAvatar } from '../ui/VisualMedia'
+import { RefreshCw } from 'lucide-react'
 import { ClubDateTime, ClubLoadError, ClubPageControls } from './ClubComponents'
 import { LeadershipNominations, LeadershipHistory } from './ClubLeadership'
 import { changeClubStatus, clubsPageSize, getClubStatusHistory, getManagedClubs, isMissingClubRpc, type Club, type ManagedClub } from './clubsApi'
@@ -123,8 +126,8 @@ export default function ManageClubs({ clubId, recheckAccess }: { clubId?: string
     }
   }
 
-  function clubActions(club: ManagedClub): Array<ContextAction & { expanded?: boolean; controls?: string }> {
-    const menu: Array<ContextAction & { expanded?: boolean; controls?: string }> = actions[club.status].map(status => ({
+  function clubActions(club: ManagedClub): ContextAction[] {
+    const menu: ContextAction[] = actions[club.status].map(status => ({
       label: actionLabels[status], disabled: saving, destructive: status !== 'active',
       run: () => {
         setError('')
@@ -135,12 +138,11 @@ export default function ManageClubs({ clubId, recheckAccess }: { clubId?: string
     }))
     menu.push({
       label: historyId === club.id ? 'Hide status history' : 'View status history',
-      expanded: historyId === club.id, controls: 'club-history-' + club.id,
       run: () => setHistoryId(historyId === club.id ? '' : club.id),
     })
     if (club.leadership_revision) menu.push({
       label: leaderClubId === club.id ? 'Hide nominations' : club.status === 'active' ? 'Nominate Leader' : 'Leadership nominations',
-      disabled: saving, expanded: leaderClubId === club.id, controls: 'nominate-leader-' + club.id,
+      disabled: saving,
       run: () => {
         setError('')
         setNotice('')
@@ -150,7 +152,6 @@ export default function ManageClubs({ clubId, recheckAccess }: { clubId?: string
     })
     menu.push({
       label: leadershipHistoryId === club.id ? 'Hide Leadership History' : 'Leadership History',
-      expanded: leadershipHistoryId === club.id, controls: 'leadership-history-' + club.id,
       run: () => setLeadershipHistoryId(leadershipHistoryId === club.id ? '' : club.id),
     })
     return menu
@@ -158,16 +159,16 @@ export default function ManageClubs({ clubId, recheckAccess }: { clubId?: string
 
   return (
     <section id="manage-clubs" aria-label="Existing clubs">
-      <div className="clubs-card-heading">
+      <CompactToolbar className="management-toolbar" aria-label="Club directory controls">
         {clubId && <Link className="clubs-secondary" to="?tab=manage-clubs">Back to Club Directory</Link>}
-        {!clubId && <CompactToolbar aria-label="Club directory filters">
+        {!clubId && <>
           <CompactSearch label="Search clubs" value={search} change={value => { setSearch(value); setPage(0); setPending(undefined) }} />
           <select aria-label="Filter club status" value={statusFilter} onChange={event => { setStatusFilter(event.target.value); setPage(0); setPending(undefined) }}>
             <option value="">All statuses</option><option value="active">Active</option><option value="suspended">Suspended</option><option value="archived">Archived</option>
           </select>
-        </CompactToolbar>}
-        <button className="clubs-secondary" type="button" onClick={() => refresh({ keepLeaderOpen: true })} disabled={!result || saving}>Refresh Clubs</button>
-      </div>
+        </>}
+        <IconButton label="Refresh Clubs" onClick={() => refresh({ keepLeaderOpen: true })} disabled={!result || saving}><RefreshCw size={17} aria-hidden="true" /></IconButton>
+      </CompactToolbar>
       {error && <p className="auth-error" role="alert">{error}</p>}
       {notice && <p className="profile-success" role="status">{notice}</p>}
       {!result && <p role="status">Loading clubs…</p>}
@@ -175,22 +176,14 @@ export default function ManageClubs({ clubId, recheckAccess }: { clubId?: string
       {result?.data && (
         <>
           {result.data.length === 0 ? <p>{clubId || search || statusFilter ? 'No clubs match this selection.' : page === 0 ? 'There are no clubs to manage yet.' : 'There are no clubs on this page.'}</p> : (
-            <div className="clubs-list">
+            <div className="management-record-list">
               {result.data.slice(0, clubsPageSize).map((club) => (
-                <article className="section-card clubs-card" key={club.id}>
-                  <div className="clubs-card-heading">
-                    <h4>{club.name}</h4>
-                    <span className="clubs-status" data-status={club.status}>{club.status}</span>
-                  </div>
-                  <p>{club.leader_id ? <>Club leader <strong>{club.leaderName ?? 'Name unavailable'}</strong></> : <strong>Leadership Vacant</strong>}</p>
-                  {!clubId && <Link to={`?tab=manage-clubs&club=${club.id}`}>Inspect club</Link>}
-                  {!club.leadership_revision && <p>Leadership nominations will be available after the database update.</p>}
-                  {clubId ? <ContextMenu label={`Actions for ${club.name}`} actions={clubActions(club)} /> :
-                    <div className="clubs-actions">{clubActions(club).map(action =>
-                      <button key={action.label} className="clubs-secondary" type="button" disabled={action.disabled}
-                        aria-expanded={action.expanded} aria-controls={action.expanded ? action.controls : undefined}
-                        onClick={action.run}>{action.label}</button>
-                    )}</div>}
+                <ManagementRecord key={club.id} heading="h4" title={club.name} to={clubId ? undefined : `?tab=manage-clubs&club=${club.id}`}
+                  identity={<VisualAvatar name={club.name} />}
+                  meta={club.leader_id ? <>Leader · {club.leaderName ?? 'Name unavailable'}</> : 'Leadership vacant'}
+                  status={<span className="clubs-status" data-status={club.status}>{club.status}</span>}
+                  actions={<ContextMenu label={`Actions for ${club.name}`} actions={clubActions(club)} />}>
+                  {clubId && !club.leadership_revision && <p>Leadership nominations will be available after the database update.</p>}
                   {leaderClubId === club.id && club.leadership_revision && (
                     <LeadershipNominations
                       club={club}
@@ -234,7 +227,7 @@ export default function ManageClubs({ clubId, recheckAccess }: { clubId?: string
                   )}
                   {historyId === club.id && <StatusHistory club={club} />}
                   {leadershipHistoryId === club.id && <LeadershipHistory club={club} />}
-                </article>
+                </ManagementRecord>
               ))}
             </div>
           )}

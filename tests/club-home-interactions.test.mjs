@@ -45,7 +45,6 @@ function payload(name,args){
 globalThis.__homeClient={rpc(name,args){calls.push({name,args});const run=async()=>{try{return{data:payload(name,args),error:null}}catch(error){return{data:null,error}}};return{abortSignal(){return this},then(a,b){return run().then(a,b)}}},storage:{from(bucket){assert.equal(bucket,'club-event-images');return{async upload(path,file,options){uploads.push({path,file,options});return{data:uploadError?null:{path},error:uploadError?{code:'UPLOAD_FAILED',status:403,message:'private server detail'}:null}},async download(){return{data:new Blob([new Uint8Array([255,216,255])],{type:'image/jpeg'}),error:null}},async remove(paths){deleted.push(...paths);return{error:null}}}}}}
 const compile=frontendLoader({'/lib/supabase.ts':'export const supabase=globalThis.__homeClient'})
 const {default:Interactions}=await import(await compile('src/clubs/AnnouncementInteractions.tsx'))
-const {default:Actions}=await import(await compile('src/clubs/ClubHomeEventActions.tsx'))
 const {default:PhotoEditor,EventPhotos,AdminRevisionPhotos}=await import(await compile('src/clubs/events/EventPhotos.tsx'))
 const {default:VenueForm}=await import(await compile('src/clubs/events/ArrangementForm.tsx'))
 const {arrangementInput}=await import(await compile('src/clubs/events/arrangementPresentation.ts'))
@@ -61,10 +60,6 @@ async function settle(){for(let i=0;i<5;i++)await act(async()=>{await new Promis
 async function mount(Component,props){if(root)await act(async()=>root.unmount());root=createRoot(host);await act(async()=>root.render(React.createElement(MemoryRouter,null,React.createElement(Component,props))));await settle()}
 async function click(label){const button=[...host.querySelectorAll('button')].find(b=>(b.getAttribute('aria-label')??b.textContent)===label);assert.ok(button,label);assert.ok(!button.disabled,label+' enabled');await act(async()=>button.click());await settle()}
 async function input(label,value){const el=[...host.querySelectorAll('label')].find(x=>x.textContent.startsWith(label))?.querySelector('input,textarea');assert.ok(el,label);await act(async()=>{Object.getOwnPropertyDescriptor(el.tagName==='TEXTAREA'?window.HTMLTextAreaElement.prototype:window.HTMLInputElement.prototype,'value').set.call(el,value);el.dispatchEvent(new Event('input',{bubbles:true}))});await settle()}
-await mount(Actions,{clubId:club,leaderId:student,active:true,userId:student});assert.equal(host.querySelector('a')?.getAttribute('aria-label'),'Create Event');assert.equal(host.querySelector('a').getAttribute('href'),`/clubs/${club}/event-plans/new`)
-role='officer';await mount(Actions,{clubId:club,leaderId:'other',active:true,userId:student});assert.equal(host.querySelector('a')?.getAttribute('aria-label'),'Propose Event')
-role='member';await mount(Actions,{clubId:club,leaderId:'other',active:true,userId:student});assert.ok(!host.querySelector('a'))
-role='officer';await mount(Actions,{clubId:club,leaderId:null,active:true,userId:student});assert.ok(!host.querySelector('a'))
 await mount(Interactions,{postId:post});await click('Like');assert.equal(reaction,'like');await click('Dislike');assert.equal(reaction,'dislike');await click('Dislike');assert.equal(reaction,null)
 await click('Comment');await input('Write a comment','When does it start?');await click('Post Comment');assert.ok(host.textContent.includes('When does it start?'))
 await click('Replies');await input('Write a reply','Monday');await click('Send Reply');assert.ok(host.textContent.includes('Monday'));await click('Replies');await click('Replies');assert.ok(host.textContent.includes('Monday'))
