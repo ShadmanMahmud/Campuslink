@@ -20,7 +20,7 @@ function Discovery({ userId, clubId, embedded = false, hideHeading = false }: { 
   const load = useCallback((signal: AbortSignal) => discoverEvents({ clubId, search, period, sort }, eventPage(page), signal), [clubId, search, period, sort, page])
   const result = useEventRead(userId, load, refresh.revision, 275)
   const data = result?.data ? splitPage(result.data, eventPageSize) : null
-  return <section className="event-student-page activity-browse" aria-labelledby="club-events-title">
+  return <section className={`event-student-page activity-browse${clubId ? ' student-club-events' : ''}`} aria-labelledby="club-events-title">
     {clubId && !embedded && <Link to={`/clubs/${encodeURIComponent(clubId)}`}>Back to club</Link>}
     <h2 id="club-events-title" className={hideHeading ? 'activity-sr-only' : undefined}>Club Events</h2>
     <CompactToolbar className="activity-toolbar" aria-label="Event filters">

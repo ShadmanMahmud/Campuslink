@@ -13,6 +13,8 @@ import { VisualAvatar } from '../../src/ui/VisualMedia'
 import { ProfilePreview } from './ProfilePreview'
 import { AuthPreview } from './AuthPreview'
 import { MarketplacePreview } from './MarketplacePreview'
+import { ClubsPreview } from './ClubsPreview'
+import { clubPreviewPath } from './clubFixture'
 import { previewListing } from './marketplaceFixture'
 import '../../src/ui/tokens.css'
 import '../../src/index.css'
@@ -115,12 +117,13 @@ if (import.meta.env.DEV && import.meta.env.MODE === 'component-preview' && locat
   const initialEntry = view === 'auth'
     ? authEntry + (fixture === 'expired' ? '#error=access_denied' : '')
     : view === 'marketplace' ? '/marketplace' + (marketplacePaths[params.get('surface') ?? ''] ?? '')
-      : view === 'profile' ? '/profile' : '/'
+      : view === 'clubs' ? clubPreviewPath(params.get('surface'))
+        : view === 'profile' ? '/profile' : '/'
   createRoot(document.getElementById('root')!).render(
     <MemoryRouter initialEntries={[initialEntry]}>
       {view === 'home' ? <HomePreview /> : view === 'profile' ? <ProfilePreview /> :
         view === 'auth' ? <AuthPreview fixture={fixture} /> :
-        view === 'marketplace' ? <MarketplacePreview /> : <Preview />}
+        view === 'marketplace' ? <MarketplacePreview /> : view === 'clubs' ? <ClubsPreview /> : <Preview />}
     </MemoryRouter>,
   )
 }

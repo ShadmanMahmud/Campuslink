@@ -14,5 +14,5 @@ function ClubNavigation({ clubId, management, home }: { clubId: string; manageme
   const focus = useClubRefresh()
   const read = useAsyncLoad(load, 'Club unavailable.', focus.revision)
   return <><nav className="club-breadcrumb" aria-label="Breadcrumb"><Link to="/clubs">Clubs &amp; Societies</Link>{!home && <><span aria-hidden="true"> / </span><Link to={`/clubs/${clubId}`}>{read?.data?.name ?? 'Club'}</Link></>}</nav>
-    <nav className="clubs-nav club-home-tabs" aria-label="Club sections"><Link aria-current={!management ? 'page' : undefined} to={`/clubs/${clubId}`}>Club Home</Link><Link aria-current={management ? 'page' : undefined} to={`/clubs/${clubId}/about`}>About &amp; Management</Link></nav></>
+    <nav className={`clubs-nav club-home-tabs${!management || home ? ' student-club-nav' : ''}`} aria-label="Club sections"><Link aria-current={!management ? 'page' : undefined} to={`/clubs/${clubId}`}>Club Home</Link><Link aria-current={management ? 'page' : undefined} to={`/clubs/${clubId}/about`}>About &amp; Management</Link></nav></>
 }

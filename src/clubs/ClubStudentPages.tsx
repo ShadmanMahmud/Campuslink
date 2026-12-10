@@ -1,4 +1,7 @@
 import { CompactSearch, CompactToolbar } from '../ui/CompactControls'
+import { ResultState } from '../ui/InteractionControls'
+import { BentoGrid, VisualCard } from '../ui/EditorialLayout'
+import { Landmark, UsersRound } from 'lucide-react'
 import { ManagementPages } from './ClubManagementControls'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
@@ -8,6 +11,7 @@ import { PostsFeed } from './ClubPosts'
 import useAsyncLoad from '../lib/useAsyncLoad'
 import { ApplicationCard, ClubDateTime, ClubLoadError, ClubPageControls } from './ClubComponents'
 import { ClubMembership, JoinedClubs } from './ClubMembership'
+import { ClubDiscoveryBanner, StudentClubCard, StudentClubHero } from './StudentClubVisuals'
 import {
   clubsPageSize, dismissClubApplication, getActiveClubs, getClub, getClubInactiveNotice, getLedClubs,
   getMyApplications, submitClubApplication, withdrawClubApplication, type Club, type ClubApplication,
@@ -26,20 +30,14 @@ function ClubGrid({ loadPage, emptyMessage, showStatus = false }: {
   const result = useAsyncLoad(load, 'Could not load clubs.', revision, 275)
   return (
     <>
-      {!result && <p role="status">Loading clubs…</p>}
-      {result?.error && <ClubLoadError message={result.error} retry={() => setRevision((value) => value + 1)} />}
+      {!result && <ResultState kind="loading">Loading clubs…</ResultState>}
+      {result?.error && <ResultState kind="error" retry={() => setRevision((value) => value + 1)}>{result.error}</ResultState>}
       {result?.data && (
         <>
-          {result.data.length === 0 ? <p>{page === 0 ? emptyMessage : 'There are no clubs on this page.'}</p> : (
-            <div className="section-grid clubs-grid">
+          {result.data.length === 0 ? <ResultState kind="empty">{page === 0 ? emptyMessage : 'There are no clubs on this page.'}</ResultState> : (
+            <div className="student-club-grid">
               {result.data.slice(0, clubsPageSize).map((club) => (
-                <article className="section-card clubs-card" key={club.id}>
-                  <div className="clubs-card-heading">
-                    <h3><Link to={`/clubs/${club.id}`}>{club.name}</Link></h3>
-                    {showStatus && <><span className="clubs-status">Club Leader</span><span className="clubs-status" data-status={club.status}>{club.status}</span></>}
-                  </div>
-                  <p className="clubs-description club-directory-preview">{club.description}</p>
-                </article>
+                <StudentClubCard key={club.id} club={club} led={showStatus} />
               ))}
             </div>
           )}
@@ -55,8 +53,8 @@ export function ExploreClubs() {
   const loadPage = useCallback((page: number, signal: AbortSignal) => getActiveClubs(page, signal, search), [search])
   return (
     <section className="club-student-list" aria-labelledby="clubs-explore-title">
-      <h2 id="clubs-explore-title">Explore Clubs</h2>
-      <CompactToolbar aria-label="Club search"><CompactSearch label="Search clubs by name" value={search} change={value => setSearch(value.slice(0,120))} /></CompactToolbar>
+      <ClubDiscoveryBanner />
+      <CompactToolbar className="student-club-search" aria-label="Club search"><CompactSearch label="Search clubs by name" value={search} change={value => setSearch(value.slice(0,120))} /></CompactToolbar>
       <ClubGrid key={search} loadPage={loadPage} emptyMessage={search.trim() ? 'No clubs match your search. Try another name.' : 'There are no active clubs yet.'} />
     </section>
   )
@@ -73,7 +71,7 @@ export function MyClubs({ userId }: { userId: string }) {
   const loadPage = useCallback((page: number, signal: AbortSignal) => getLedClubs(userId, page, signal), [userId])
   return (
     <section className="club-student-list" aria-labelledby="my-clubs-title">
-      <h2 id="my-clubs-title">My Clubs</h2>
+      <header className="student-club-section-heading"><h2 id="my-clubs-title">My Clubs</h2><Link to="/clubs" className="student-club-text-link">Explore Clubs</Link></header>
       <section aria-labelledby="led-clubs-title">
         <h3 id="led-clubs-title">Clubs you lead</h3>
         <ClubGrid key={revision} loadPage={loadPage} emptyMessage="You don’t lead any clubs yet." showStatus />
@@ -128,22 +126,16 @@ function ClubDetailsContent({ userId, about }: { userId: string; about: boolean 
     return () => window.removeEventListener('focus', refresh)
   }, [])
 
-  if (!result) return <p role="status">Loading club…</p>
-  if (result.error) return <ClubLoadError message={result.error} retry={() => setRevision((value) => value + 1)} />
+  if (!result) return <ResultState kind="loading">Loading club…</ResultState>
+  if (result.error) return <ResultState kind="error" retry={() => setRevision((value) => value + 1)}>{result.error}</ResultState>
   if (!result.data) return <p>This club is unavailable or you don’t have access to it. <Link to="/clubs/mine">My Clubs</Link> · <Link to="/clubs">Explore Clubs</Link></p>
 
   const club = result.data
   const isLeader = club.leader_id === userId
   return (
-    <article className={about ? 'section-card clubs-card club-management-surface club-about' : 'section-card clubs-card club-home'}>
-      <div className="clubs-card-heading">
-        <h2>{club.name}</h2>
-        <span className="clubs-status" data-status={club.status}>{club.status}</span>
-      </div>
-      {about && <>
-      <p className="club-about-summary">{club.description.length > 240 ? club.description.slice(0,240) + '…' : club.description}</p>
-      {!club.leader_id && <div className="club-active-warning"><strong>Leadership Vacant</strong><p>A pending nomination grants leadership only after acceptance. Existing memberships keep their terms.</p></div>}
- {club.status !== 'active' && (
+    <article className={`student-club-page ${about ? 'club-management-surface club-about' : 'club-home'}`}>
+      <StudentClubHero club={club} membershipLink={!about} />
+      {about && club.status !== 'active' && (
         <InactiveClubNotice
           key={`${club.id}:${club.status}`}
           clubId={club.id}
@@ -151,15 +143,25 @@ function ClubDetailsContent({ userId, about }: { userId: string; about: boolean 
           refreshClub={() => setRevision((value) => value + 1)}
         />
       )}
-      <ClubMembership club={club} userId={userId} isLeader={isLeader} />
-      <details className="club-details"><summary>Club Details</summary>
-        {club.leader_id && <p>Club leader <strong>{club.leaderName ?? 'Name unavailable'}</strong></p>}
-        {club.description.length > 240 && <p className="clubs-description">{club.description}</p>}
-        <p>Created <time dateTime={club.created_at}>{clubDate.format(new Date(club.created_at))}</time></p>
-      </details>
-
-      </>}
-      {!about && <><p className="club-home-description">{club.description}</p><ClubHomeEventActions clubId={club.id} leaderId={club.leader_id} active={club.status === 'active'} userId={userId} /><EventDiscoveryPage userId={userId} embedded /><section aria-label="Recent Club Announcements"><PostsFeed embedded /></section></>}
+      <BentoGrid>
+        <VisualCard title="Club leadership" icon={<Landmark size={18} aria-hidden="true" />}>
+          <p className="student-club-leader">{club.leader_id ? club.leaderName ?? 'Name unavailable' : 'Leadership vacant'}</p>
+          <p className="student-club-meta">Club founded <time dateTime={club.created_at}>{clubDate.format(new Date(club.created_at))}</time></p>
+          {about && !club.leader_id && <p>A pending nomination grants leadership only after acceptance. Existing memberships keep their terms.</p>}
+        </VisualCard>
+        {about ? <ClubMembership club={club} userId={userId} isLeader={isLeader} /> :
+          <VisualCard title="Membership" icon={<UsersRound size={18} aria-hidden="true" />}>
+            <div className="student-club-shortcuts">
+              <Link to="/clubs/mine">My Clubs</Link>
+              <Link to="/clubs/invitations">Club Invitations</Link>
+            </div>
+          </VisualCard>}
+        {!about && <div data-wide className="student-club-activity">
+          <ClubHomeEventActions clubId={club.id} leaderId={club.leader_id} active={club.status === 'active'} userId={userId} />
+          <EventDiscoveryPage userId={userId} embedded />
+          <section aria-label="Recent Club Announcements"><PostsFeed embedded /></section>
+        </div>}
+      </BentoGrid>
     </article>
   )
 }
@@ -245,9 +247,10 @@ export function ClubApplications({ userId }: { userId: string }) {
   }
 
   return (
-    <div className="clubs-columns club-management-surface club-applications">
+    <div className="clubs-columns club-management-surface club-applications student-club-applications">
       <section className="section-card clubs-form-card" aria-labelledby="clubs-submit-title">
         <h2 id="clubs-submit-title">Apply to create a club</h2>
+        <p className="student-club-meta">The university reviews new club applications before a club appears in the directory.</p>
         <form className="auth-form clubs-form" onSubmit={submit} onInvalidCapture={event => { const field=event.target as HTMLInputElement;setFieldErrors(current=>({...current,[field.name]:field.validationMessage})) }} onInput={event => { setApplicationDirty(true); const field=event.target as HTMLInputElement;setFieldErrors(current=>({...current,[field.name]:''})) }}>
           <label>Club name
             <input name="name" required minLength={3} maxLength={120} disabled={saving} aria-invalid={!!fieldErrors.name} aria-describedby={fieldErrors.name ? 'club-application-name-error' : undefined} />{fieldErrors.name && <small className="auth-error" id="club-application-name-error">{fieldErrors.name}</small>}
@@ -265,14 +268,14 @@ export function ClubApplications({ userId }: { userId: string }) {
         <h2 id="clubs-applications-title">My Applications</h2>
         {actionError && <p className="auth-error" role="alert">{actionError}</p>}
         {actionNotice && <p className="profile-success" role="status">{actionNotice}</p>}
-        {!result && <p role="status">Loading your applications…</p>}
+        {!result && <ResultState kind="loading">Loading your applications…</ResultState>}
         {result?.error && <ClubLoadError message={result.error} retry={() => setRevision((value) => value + 1)} />}
         {result?.data && (
           <>
-            {result.data.length === 0 ? <p>{page === 0 ? 'You have no visible club applications.' : 'There are no applications on this page.'}</p> : (
+            {result.data.length === 0 ? <ResultState kind="empty">{page === 0 ? 'You have no visible club applications.' : 'There are no applications on this page.'}</ResultState> : (
               <div className="clubs-list">
                 {result.data.slice(0, clubsPageSize).map((application) => (
-                  <ApplicationCard key={application.id} application={application}>
+                  <ApplicationCard key={application.id} application={application} student>
                     <div className="clubs-actions">
                       <button
                         className="clubs-secondary"

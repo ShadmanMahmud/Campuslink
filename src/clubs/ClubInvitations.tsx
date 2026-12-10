@@ -8,6 +8,9 @@ import { cancelInvitation, getInvitations, getPendingInvitations, issueInvitatio
 import { getLeadershipInvitations, leadershipStatusLabels, respondToLeadershipInvitation } from './leadershipInvitationsApi'
 import { getOfficerPermissions, requireOfficerPermission } from './officersApi'
 import { OfficerInbox } from './ClubOfficers'
+import { ResultState } from '../ui/InteractionControls'
+import { VisualAvatar } from '../ui/VisualMedia'
+import { StudentClubStatus } from './StudentClubVisuals'
 const EventInvitations = lazy(() => import('./events/StudentEventLists'))
 
 function invitationError(error: unknown, fallback: string) {
@@ -207,7 +210,7 @@ function MyLeadershipInvitations() {
             <article className="section-card clubs-card" key={invitation.invitation_id}>
               <div className="clubs-card-heading">
                 <h4>{invitation.club_name}</h4>
-                <span className="clubs-status" data-status={invitation.status}>{leadershipStatusLabels[invitation.status]}</span>
+                <StudentClubStatus status={invitation.status} label={leadershipStatusLabels[invitation.status]} />
               </div>
               <p>Expires <ClubDateTime value={invitation.expires_at} /></p>
               {invitation.status === 'pending' && <>
@@ -258,29 +261,29 @@ function ClubMembershipInbox({ userId }: { userId: string }) {
   }
 
   return (
-    <section className="section-card clubs-card" aria-label="Club Membership Invitations">
+    <section className="section-card clubs-card student-club-inbox" aria-label="Club Membership Invitations">
       <div className="clubs-card-heading">
         <h3>Club Invitations</h3>
         <button type="button" className="clubs-secondary" disabled={action.busy || !result} onClick={refresh}>Refresh</button>
       </div>
       <InvitationFeedback feedback={action.feedback} />
-      {!result && <p role="status">Loading invitations…</p>}
+      {!result && <ResultState kind="loading">Loading invitations…</ResultState>}
       {result?.error && <ClubLoadError message={result.error} retry={refresh} />}
       {data && <>
-        {!data.invitations.length && <p>{page === 0 ? 'No Club invitations yet.' : 'No Club invitations on this page.'}</p>}
-        <div className="clubs-list">
+        {!data.invitations.length && <ResultState kind="empty">{page === 0 ? 'No Club invitations yet.' : 'No Club invitations on this page.'}</ResultState>}
+        {data.invitations.length > 0 && <div className="clubs-list student-membership-list">
           {data.invitations.slice(0, clubsPageSize).map((invitation) => {
             const expired = invitation.status === 'pending' && Date.parse(invitation.expires_at) <= data.asOf
             const status = expired ? 'expired' : invitation.status
             const term = data.terms.get(invitation.id)
             return (
               <article className="section-card clubs-card" key={invitation.id}>
-                <div className="clubs-card-heading">
-                  <h4>{invitation.clubs?.name ?? 'Club unavailable'}</h4>
-                  <span className="clubs-status" data-status={status}>{status[0].toUpperCase() + status.slice(1)}</span>
+                <div className="student-club-identity-row">
+                  <VisualAvatar name={invitation.clubs?.name} />
+                  <div><h4>{invitation.clubs?.name ?? 'Club unavailable'}</h4><StudentClubStatus status={status} /></div>
                 </div>
-                <p>{invitation.purpose === 'renew' ? 'Renew Membership' : 'New Membership'} · {offeredTerms(invitation.duration_months, invitation.fee_myr)}</p>
-                <p>Issued <ClubDateTime value={invitation.issued_at} /> · Expires <ClubDateTime value={invitation.expires_at} /></p>
+                <p className="student-membership-terms">{invitation.purpose === 'renew' ? 'Renew Membership' : 'New Membership'} · {offeredTerms(invitation.duration_months, invitation.fee_myr)}</p>
+                <p className="student-club-meta">Issued <ClubDateTime value={invitation.issued_at} /> · Expires <ClubDateTime value={invitation.expires_at} /></p>
                 {term && <p>{Date.parse(term.started_at) > data.asOf ? 'Scheduled start' : 'Term started'} <ClubDateTime value={term.started_at} />{term.expires_at && <> · Term expires <ClubDateTime value={term.expires_at} /></>}</p>}
                 {status === 'pending' && <>
                   <p>Any payment arrangements take place outside CampusLink.</p>
@@ -293,7 +296,7 @@ function ClubMembershipInbox({ userId }: { userId: string }) {
               </article>
             )
           })}
-        </div>
+        </div>}
         <ClubPageControls page={page} count={data.invitations.length} disabled={action.busy} onPage={setPage} />
       </>}
     </section>
@@ -325,7 +328,7 @@ function InvitationCategories({ userId }: { userId: string }) {
   }
   return <section className="event-student-page club-invitation-page" aria-label="My Invitations">
     <h2>My Invitations</h2>
-    <nav className="clubs-nav invitation-tabs" role="tablist" aria-label="Invitation categories">
+    <nav className="clubs-nav invitation-tabs student-invitation-tabs" role="tablist" aria-label="Invitation categories">
       {categories.map((category, index) => <button key={category.hash} ref={element => { buttons.current[index] = element }}
         type="button" role="tab" id={prefix + '-tab-' + index} aria-controls={prefix + '-panel-' + index}
         aria-selected={selected === index} tabIndex={selected === index ? 0 : -1} className="clubs-secondary"

@@ -1084,3 +1084,13 @@ The Marketplace filter toolbar now uses an icon-only collapsed search, compact n
 A follow-up replaced the outlined toolbar controls with 29px neutral surfaces and reduced the gaps above and below the row from 16px to 8px. Edge confirmed 13px labels and 44px mobile targets in both themes. The measurements and screenshots use isolated Marketplace fixtures.
 
 Expanded search now replaces the compact row on mobile and sits beside the filters on desktop. Edge verified the 38px field, 1px focus outline, 14px mobile and 16px desktop grid clearance, autocomplete layering, reduced motion, and filter restoration at 360, 390 and 1440px in both themes. Production build, lint and all 44 frontend tests passed.
+
+## Design System 2.0 — Stage 6 Clubs & Societies
+
+The student directory now uses an editorial banner, illustrated cover cards and an icon-only collapsed search. Club Home and About share a cover and club identity, with leadership, membership, Events and posts arranged in responsive cards. My Clubs, membership invitations and renewals, and club creation applications use clearer state and history presentation. Club post cards pair author identity and timestamps with audience labels and the existing image lightbox.
+
+The current implementation exposes Open and Restricted membership. Restricted membership and renewals use invitations, with payment arrangements handled externally. The repository has no student join-request or membership payment-proof submission screen to restyle. The redesign preserves existing membership and authorization contracts and the management routes. Club photo uploads remain deferred.
+
+Production build, lint and all 44 frontend tests passed. Headless Edge captured nine club views at 1440, 1280, 768, 390 and 360px in Light and Dark. It checked document overflow and the directory's 30px desktop search control, 44px tablet and phone target, and 16px icon. The preview uses isolated fixtures, and production bundle inspection confirmed they are excluded. Hosted Supabase writes and authenticated Storage requests were outside this validation.
+
+Fixture interaction checks passed for name search and Escape focus recovery, Club Home and About navigation, free joining, restricted payment disclosure, renewal confirmation, application submission and decisions, the image lightbox, post reactions, and the visibility of student-only actions.

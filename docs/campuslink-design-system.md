@@ -109,3 +109,11 @@ Cards show the listing photo, category, condition, RM price, seller initials and
 Group the editor into photo, product information, and pricing fieldsets. The native photo picker accepts batches and appends unique files in order. Keep individual remove controls and the selected count beside the picker. The first remaining photo is the cover. Report upload progress as files complete, preserve the five-photo limit, and show published photos as read-only when editing. Use inline validation messages for inputs and the shared result state for loading, empty results, or a failed read.
 
 Run `npm run dev:components` and open the [Marketplace preview](http://localhost:5188/?view=marketplace). Use `surface=details`, `surface=new`, `surface=edit`, or `surface=mine` to open the other routes. The `empty`, `loading`, and `error` surfaces exercise the result states. Listings and product illustrations are fictional, and the preview uses an isolated adapter with no hosted calls.
+
+### Clubs & Societies
+
+The directory pairs a compact Midnight Blue banner with a cover-first grid. Club card widths drive a two-, three-, or four-column layout. Blue, sage and amber illustrations provide decorative cover fallbacks, and initials identify each club. Directory search follows the compact icon pattern with a 16px glyph, a 30px desktop button and a 44px tablet and phone target. Search retains the existing server-side name match over active clubs.
+
+Club Home and About share a cover and identity header. Leadership, membership and existing activity fall into Bento sections. Keep status badges readable as text in both themes. Membership terms display the current joining mode, dates and external fee arrangements where relevant. Application decisions retain their reasons and history. Club posts display author initials, a Malaysia-local timestamp and an audience label. Image previews use the existing authenticated gallery and retain its enlargement controls.
+
+Run `npm run dev:components` and open the [Clubs preview](http://localhost:5188/?view=clubs). The `home`, `about`, `restricted`, `mine`, `invitations`, `applications`, `members` and `post` surfaces use isolated fixtures. Club logo and cover fallbacks use local vector artwork.

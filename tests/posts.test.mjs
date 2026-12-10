@@ -57,6 +57,12 @@ card = card.replaceAll('"./PostOptions"',JSON.stringify(url('export default func
 card = card.replaceAll('"./AnnouncementInteractions"',JSON.stringify(url('export default function Interactions(){return null}')))
 card = card.replaceAll('"./RichPostText"', JSON.stringify(richUrl)).replaceAll('"./PostImages"', JSON.stringify(url('export default function PostImages(){ return null }')))
 card = card.replaceAll('"./postsApi"', JSON.stringify(apiUrl)).replaceAll("'./postsApi'", JSON.stringify(apiUrl))
+const visuals = await transformWithOxc(await readFile('src/ui/VisualMedia.tsx', 'utf8'), 'VisualMedia.tsx', { jsx: { runtime: 'automatic' } })
+let visualCode = visuals.code.replace(/^import ["']\.\/editorial\.css["'];?$/m, '')
+for (const dependency of ['react/jsx-runtime', 'lucide-react', 'react']) {
+  visualCode = visualCode.replaceAll(JSON.stringify(dependency), JSON.stringify(pathToFileURL(require.resolve(dependency)).href))
+}
+card = card.replaceAll('"../ui/VisualMedia"', JSON.stringify(url(visualCode)))
 for (const dependency of ['react/jsx-runtime', 'react-router-dom', 'lucide-react', 'react']) {
   card = card.replaceAll(JSON.stringify(dependency), JSON.stringify(pathToFileURL(require.resolve(dependency)).href))
 }
@@ -72,6 +78,10 @@ assert.match(html, /3 comments/)
 assert.ok(!html.includes('<script>'))
 assert.match(html, /&lt;script&gt;/)
 assert.match(html, /clubs\/club-internal\/posts\/post-internal/)
+const studentHtml = renderToStaticMarkup(React.createElement(MemoryRouter, null, React.createElement(PostCard, { post, student: true })))
+assert.match(studentHtml, /student-club-post/)
+assert.match(studentHtml, /<time datetime="2026-11-20T00:00:00Z"/i)
+assert.match(studentHtml, /data-audience="club">Club-only/)
 console.log('PASS posts API routing, pagination, error privacy, conflict messages and post-card rendering')
 // Authored-post buttons use explicit server permissions; deletion stays available.
 const {frontendLoader}=await import('./helpers/frontendLoader.mjs')

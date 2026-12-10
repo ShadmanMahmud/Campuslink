@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { clubsPageSize, type ClubApplication } from './clubsApi'
+import { StudentClubStatus } from './StudentClubVisuals'
 
 const dateFormat = new Intl.DateTimeFormat('en-MY', {
   dateStyle: 'medium',
@@ -11,15 +12,17 @@ export function ClubDateTime({ value }: { value: string }) {
   return <time dateTime={value}>{dateFormat.format(new Date(value))}</time>
 }
 
-export function ApplicationCard({ application, children }: {
+export function ApplicationCard({ application, children, student = false }: {
   application: ClubApplication
   children?: ReactNode
+  student?: boolean
 }) {
   return (
-    <article className="section-card clubs-card">
+    <article className={`section-card clubs-card${student ? ' student-club-application-card' : ''}`}>
       <div className="clubs-card-heading">
         <h3>{application.name}</h3>
-        <span className="clubs-status" data-status={application.status}>{application.status}</span>
+        {student ? <StudentClubStatus status={application.status} /> :
+          <span className="clubs-status" data-status={application.status}>{application.status}</span>}
       </div>
       <p className="clubs-description">{application.description}</p>
       <p>Submitted <ClubDateTime value={application.submitted_at} /></p>

@@ -43,6 +43,8 @@ function ClubsContent({ userId }: { userId: string }) {
   const studentNavigation = useRef<HTMLElement>(null)
   useEffect(() => { studentNavigation.current?.querySelector<HTMLElement>('[aria-current=page]')?.scrollIntoView?.({ block:'nearest', inline:'nearest' }) }, [pathname])
   const individual = individualClubId(pathname)
+  const route = workspacePathname(pathname)
+  const coverPage = route === '/clubs' || (individual && [`/clubs/${individual}`, `/clubs/${individual}/about`].includes(route))
   const adminWorkspace = isAdministratorPath(pathname)
   const workspaceAccess = useWorkspaceAccess()
   const [revision, setRevision] = useState(0)
@@ -66,8 +68,8 @@ function ClubsContent({ userId }: { userId: string }) {
 
   return (
     <main className={adminWorkspace ? 'container clubs' : 'container clubs clubs-student-shell'}>
-      {workspacePathname(pathname) !== '/clubs/admin/clubs' && <h1>{adminWorkspace ? 'University Administration' : 'Clubs & Societies'}</h1>}
-      {!individual && !adminWorkspace && <nav ref={studentNavigation} className="clubs-nav clubs-primary-nav" aria-label="Clubs and Societies">
+      {route !== '/clubs/admin/clubs' && <h1 className={coverPage ? 'activity-sr-only' : undefined}>{adminWorkspace ? 'University Administration' : 'Clubs & Societies'}</h1>}
+      {!individual && !adminWorkspace && <nav ref={studentNavigation} className="clubs-nav clubs-primary-nav student-club-nav" aria-label="Clubs and Societies">
         <NavLink end to="/clubs">Explore Clubs</NavLink>
         <NavLink to="/clubs/mine">My Clubs</NavLink>
         <NavLink to="/clubs/events">Club Events</NavLink>

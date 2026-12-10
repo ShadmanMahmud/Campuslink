@@ -8,6 +8,9 @@ import { clubsPageSize, type Club } from './clubsApi'
 import { getMembership, getMyTerms, membershipAction, type Settings } from './membershipApi'
 import { getOfficerPermissions, permissionDescription } from './officersApi'
 import useClubRefresh from './useClubRefresh'
+import { ResultState } from '../ui/InteractionControls'
+import { VisualAvatar } from '../ui/VisualMedia'
+import { StudentClubStatus } from './StudentClubVisuals'
 
 export function Feedback({ error, notice }: { error: string; notice: string }) {
   return <>
@@ -79,8 +82,10 @@ export function ClubMembership({ club, userId, isLeader }: {
   const result = useAsyncLoad(load, 'Could not load membership information.', action.revision + focus.revision)
   const { settings, term, restricted, permissions } = result?.data ?? {}
   return (
-    <section className="clubs-management" aria-label="Club membership">
-      <div className="clubs-card-heading"><h3>Membership</h3>{result?.data && <span className="clubs-status">{isLeader ? 'Club Leader' : permissions?.can_post ? 'Club Officer' : term ? 'Member' : 'Not a member'}</span>}</div>
+    <section className="clubs-management student-membership-card" aria-label="Club membership">
+      <div className="clubs-card-heading"><h3>Membership</h3>{result?.data && <StudentClubStatus
+        status={restricted ? 'restricted' : term && club.status !== 'active' ? 'hold' : isLeader || permissions?.can_post || term ? 'current' : 'none'}
+        label={restricted ? 'Rejoin restricted' : isLeader ? 'Club Leader' : permissions?.can_post ? 'Club Officer' : term ? 'Member' : 'Not a member'} />}</div>
       {(isLeader || term) && !restricted && club.status === 'active' && (
         <nav className="clubs-management-nav" aria-label="Club management">
           {(isLeader || permissions?.can_post) && <div className="club-management-link-group"><h4>Event planning</h4>
@@ -98,14 +103,14 @@ export function ClubMembership({ club, userId, isLeader }: {
         </nav>
       )}
       <Feedback {...action.feedback} />
-      {!result && <p role="status">Loading membership…</p>}
+      {!result && <ResultState kind="loading">Loading membership…</ResultState>}
       {result?.error && <ClubLoadError message={result.error} retry={action.refresh} />}
       {result?.data && <>
         {club.status !== 'active' ? <p>Joining and membership management are unavailable while this club is inactive.</p> :
           !settings ? <p>Joining is not configured yet.</p> :
-            settings.mode === 'open' ? <p>Open · Free to join</p> :
+            settings.mode === 'open' ? <p className="student-membership-terms">Open · Free to join</p> :
               <>
-                <p>Restricted · {settings.duration_months} months · {settings.fee_myr > 0 ? `RM ${Number(settings.fee_myr).toFixed(2)}` : 'Free'}</p>
+                <p className="student-membership-terms">Restricted · {settings.duration_months} months · {settings.fee_myr > 0 ? `RM ${Number(settings.fee_myr).toFixed(2)}` : 'Free'}</p>
                 {!isLeader && (club.leader_id ? <details className="club-details"><summary>Membership policy</summary><p>Membership is by invitation. Contact the Club Leader{club.leaderName ? ` (${club.leaderName})` : ''} to arrange membership. Any payment arrangements take place outside CampusLink.</p></details> : <p>Restricted membership invitations are paused until a club leader is in place.</p>)}
               </>}
         {!isLeader && term && <p>{club.status === 'active' ? 'Current member' : 'Membership on hold'}{term.expires_at && <> · Expires <ClubDateTime value={term.expires_at} /></>}</p>}
@@ -143,18 +148,18 @@ export function JoinedClubs({ userId }: { userId: string }) {
   const result = useAsyncLoad(load, 'Could not load your memberships.', action.revision)
   const membershipPage = result?.data
   return (
-    <section className="clubs-management" aria-label="Joined clubs">
+    <section className="clubs-management student-joined-clubs" aria-label="Joined clubs">
       <h3>Clubs you’ve joined</h3>
       <div className="clubs-actions">
         <button type="button" className="clubs-secondary" disabled={action.busy} aria-pressed={!history} onClick={() => { setPage(0); setHistory(false) }}>Current memberships</button>
         <button type="button" className="clubs-secondary" disabled={action.busy} aria-pressed={history} onClick={() => { setPage(0); setHistory(true) }}>Membership history</button>
       </div>
       <Feedback {...action.feedback} />
-      {!result && <p role="status">Loading memberships…</p>}
+      {!result && <ResultState kind="loading">Loading memberships…</ResultState>}
       {result?.error && <ClubLoadError message={result.error} retry={action.refresh} />}
       {membershipPage && <>
-        {!membershipPage.terms.length && <p>{history ? 'No membership history on this page.' : 'No current memberships on this page.'}</p>}
-        <div className="clubs-list">
+        {!membershipPage.terms.length && <ResultState kind="empty">{history ? 'No membership history on this page.' : 'No current memberships on this page.'}</ResultState>}
+        {membershipPage.terms.length > 0 && <div className="clubs-list student-membership-list">
           {membershipPage.terms.slice(0, clubsPageSize).map((term) => {
             const now = membershipPage.asOf
             const ended = Boolean(term.ended_at && Date.parse(term.ended_at) <= now)
@@ -167,8 +172,13 @@ export function JoinedClubs({ userId }: { userId: string }) {
               scheduled ? 'Scheduled' : club?.status === 'active' ? 'Current member' : 'Membership on hold'
             return (
               <article key={term.id} className="section-card clubs-card">
-                <h4>{club ? <Link to={`/clubs/${club.id}`}>{name}</Link> : name}</h4>
-                <p>{label} · {scheduled ? 'Starts' : 'Started'} <ClubDateTime value={term.started_at} /></p>
+                <div className="student-club-identity-row">
+                  <VisualAvatar name={club?.name} />
+                  <div><h4>{club ? <Link to={`/clubs/${club.id}`}>{name}</Link> : name}</h4>
+                    <StudentClubStatus status={ended ? 'ended' : expired ? 'expired' : scheduled ? 'scheduled' : club?.status === 'active' ? 'current' : 'hold'} label={label} />
+                  </div>
+                </div>
+                <p>{scheduled ? 'Starts' : 'Started'} <ClubDateTime value={term.started_at} /></p>
                 {ended && term.ended_at ? <p>Ended <ClubDateTime value={term.ended_at} /></p> :
                   term.expires_at && <p>Expires <ClubDateTime value={term.expires_at} /></p>}
                 {current && (club?.leader_id === userId ? <p>Transfer leadership before leaving this club.</p> : (
@@ -185,7 +195,7 @@ export function JoinedClubs({ userId }: { userId: string }) {
               </article>
             )
           })}
-        </div>
+        </div>}
         <ClubPageControls page={page} count={membershipPage.terms.length} disabled={action.busy} onPage={setPage} />
       </>}
     </section>

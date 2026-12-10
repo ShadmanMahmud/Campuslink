@@ -142,7 +142,7 @@ export default function ClubMembers({ userId }: { userId: string }) {
     return <p role="alert">Current membership in an active club is required. <Link to="/clubs/mine">My Clubs</Link></p>
   }
   return (
-    <section className="section-card clubs-card club-management-surface">
+    <section className={`section-card clubs-card club-management-surface${permissions.manage_members || club.leader_id === userId ? '' : ' student-club-members'}`}>
       <Link to={'/clubs/' + club.id}>Back to club details</Link>
       <h2>{club.name} members</h2>
       <MemberDirectory key={String(permissions.manage_members)} clubId={clubId} canManage={permissions.manage_members}

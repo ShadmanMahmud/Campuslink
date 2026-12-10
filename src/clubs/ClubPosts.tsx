@@ -1,4 +1,4 @@
-import { RefreshCw, Building2, SquarePen, Settings } from 'lucide-react'
+import { RefreshCw, SquarePen, Settings } from 'lucide-react'
 import { CompactPages, CompactSearch, IconButton, CompactToolbar } from './ActivityControls'
 import AnnouncementInteractions from './AnnouncementInteractions'
 import PostOptions from './PostOptions'
@@ -9,10 +9,11 @@ import useAsyncLoad from '../lib/useAsyncLoad'
 import useClubRefresh from './usePostRefresh'
 import { authorizationLost } from './events/eventErrors'
 import { getOfficerPermissions } from './officersApi'
-import { audience, authoredPostLabels, loadPosts, pageSize, postError, rpc, type Actions, type AuthoredPost, type Post, type PostAuthor, type Visibility } from './postsApi'
+import { authoredPostLabels, loadPosts, pageSize, postError, rpc, type Actions, type AuthoredPost, type Post, type PostAuthor } from './postsApi'
+import { ResultState } from '../ui/InteractionControls'
 import './posts.css'
 import './clubs.css'
-import PostCard from './PostCard'
+import PostCard, { StudentPostIdentity } from './PostCard'
 import AuthoredPostActions from './AuthoredPostActions'
 import RichPostText from './RichPostText'
 import PostImages, { PostImageCleanupButton } from './PostImages'
@@ -52,7 +53,8 @@ export function PostsFeed({ events = false, embedded = false }: { events?: boole
   }, [events, clubId, page, search, oldest, author, refresh.privacyRevision])
   const result = useAsyncLoad(load, 'Could not load posts. Refresh to try again; the discovery database update may be required.', refresh.revision, 275, undefined, true, false)
   if (editing && accessData?.publish && clubId) return <section className="post-editor-panel" aria-label="Create announcement"><PostEditor clubId={clubId} cancel={() => setEditing(false)} done={warning => { setEditing(false); setPublished(warning || 'Post published.'); setPage(0); refresh.refresh() }} /></section>
-  return <section className={events && !embedded ? 'container clubs posts-feed activity-browse' : 'posts-feed activity-browse'}>
+  const studentClub = !events && Boolean(clubId)
+  return <section className={events && !embedded ? 'container clubs posts-feed activity-browse' : `posts-feed activity-browse${studentClub ? ' student-club-posts' : ''}`}>
     {!events && !embedded && <Link to={`/clubs/${clubId}`}>Back to club</Link>}
     <CompactToolbar className="post-feed-heading" aria-label="Announcement controls"><h2 className={events && embedded ? 'activity-sr-only' : undefined}>{events ? 'Club Announcements' : 'Announcements'}</h2><IconButton label="Refresh posts" disabled={!result} onClick={refresh.refresh}><RefreshCw size={18} aria-hidden="true" /></IconButton></CompactToolbar>
 
@@ -75,10 +77,10 @@ export function PostsFeed({ events = false, embedded = false }: { events?: boole
     </CompactToolbar>}
     {!events && clubId && accessData?.tools && ownPosts && <AuthoredPosts clubId={clubId} refreshFeed={refresh.refresh} report={setPublished} />}
     {!events && clubId && <PostImageCleanupButton clubId={clubId} revision={refresh.revision} report={setPublished} />}
-    {!result && <p role="status">Loading posts…</p>}
-    {result?.error && <p role="alert">{result.error}</p>}
-    {result?.data && <>{!result.data.posts.length && <p>{search || author ? 'No accessible posts match these filters.' : 'No posts available on this page.'}</p>}
-      {result.data.posts.slice(0, pageSize).map(post => <PostCard key={post.post_id} post={post} showClub={events} interactive actions={result.data!.actions.find(action => action.post_id === post.post_id)} changed={message => { setPublished(message); refresh.refresh() }} />)}
+    {!result && (studentClub ? <ResultState kind="loading">Loading posts…</ResultState> : <p role="status">Loading posts…</p>)}
+    {result?.error && (studentClub ? <ResultState kind="error" retry={refresh.refresh}>{result.error}</ResultState> : <p role="alert">{result.error}</p>)}
+    {result?.data && <>{!result.data.posts.length && (studentClub ? <ResultState kind="empty">{search || author ? 'No accessible posts match these filters.' : 'No posts available on this page.'}</ResultState> : <p>{search || author ? 'No accessible posts match these filters.' : 'No posts available on this page.'}</p>)}
+      {result.data.posts.slice(0, pageSize).map(post => <PostCard key={post.post_id} post={post} showClub={events} student={studentClub} interactive actions={result.data!.actions.find(action => action.post_id === post.post_id)} changed={message => { setPublished(message); refresh.refresh() }} />)}
       <CompactPages page={page} more={result.data.posts.length > pageSize} change={setPage} />
     </>}
   </section>
@@ -137,13 +139,13 @@ export function PostDetails() {
     try { await operation(); setNotice(success) } catch (failure) { setError(postError(failure)) }
     finally { setBusy(false); focus.refresh() }
   }
-  if (!result) return <p role="status">Loading post…</p>
-  if (result.error) return <><p role="alert">{result.error}</p><IconButton label="Reload post" onClick={focus.refresh}><RefreshCw size={18} aria-hidden="true" /></IconButton></>
+  if (!result) return <ResultState kind="loading">Loading post…</ResultState>
+  if (result.error) return <ResultState kind="error" retry={focus.refresh}>{result.error}</ResultState>
   if (!result.data) return <>{error && <p role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}<p>This post was deleted, is unavailable, or you no longer have access. <Link to={`/clubs/${clubId}/posts`}>Back to posts</Link></p></>
   const { post, actions, actionError } = result.data
-  return <article className="clubs-card post-detail">
+  return <article className="clubs-card post-detail student-club-post">
     <div className="post-detail-navigation"><Link to={`/clubs/${clubId}/posts`}>Back to announcements</Link><IconButton label="Reload post" disabled={busy} onClick={() => { focus.refresh() }}><RefreshCw size={18} aria-hidden="true" /></IconButton></div>
-    <header className="post-detail-header"><div className="post-identity"><Building2 className="post-club-icon" size={26} aria-hidden="true" /><div><Link className="post-club-link" to={`/clubs/${clubId}`}>{post.club_name || 'Club announcement'}</Link><small>{post.author_name || 'Name unavailable'} · {date(post.created_at)} · {audience[post.visibility as Visibility]}{post.is_edited ? ' · Edited' : ''}</small></div></div>
+    <header className="post-detail-header"><StudentPostIdentity post={post} showClub />
       <PostOptions canEdit={actions?.can_edit === true && !editing} canDelete={actions?.can_delete === true} busy={busy} edit={() => setEditing(true)} remove={() => { if (window.confirm('Delete this post? It will be hidden from students.')) void act(() => deletePostWithImages(clubId, postId), 'Post deleted.') }} />
     </header>
     <h2>{post.title}</h2>
