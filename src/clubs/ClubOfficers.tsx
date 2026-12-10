@@ -4,7 +4,7 @@ import { RefreshCw, Plus } from 'lucide-react'
 import { IconButton } from '../ui/CompactControls'
 import { ManagementMenu, ManagementPages } from './ClubManagementControls'
 import { useCallback, useRef, useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import useAsyncLoad from '../lib/useAsyncLoad'
 import { ClubDateTime, ClubLoadError } from './ClubComponents'
 import { clubsPageSize, getClub } from './clubsApi'
@@ -55,7 +55,7 @@ function OfficerSection({ clubId, status, revision, busy, save, dismiss }: {
   const result = useAsyncLoad(load, 'Could not load officers.', revision + retry, 0, officerReadError)
   const label = status === 'pending' ? 'Pending Officer Invitations' : 'Current Officers'
   return (
-    <section className="clubs-management" aria-label={label}>
+    <section className="clubs-management" aria-label={label} id={status === 'pending' ? 'pending-officers' : undefined}>
       <h4>{label}</h4>
       {!result && <p role="status">Loading {label.toLowerCase()}…</p>}
       {result?.error && <ClubLoadError message={result.error} retry={() => setRetry((value) => value + 1)} />}
@@ -100,7 +100,8 @@ function OfficerSection({ clubId, status, revision, busy, save, dismiss }: {
 }
 
 export function ManageOfficers({ clubId, userId }: { clubId: string; userId: string }) {
-  const [open, setOpen] = useState(false)
+  const [params] = useSearchParams()
+  const [open, setOpen] = useState(() => params.get('action') === 'appoint')
   const [query, setQuery] = useState('')
   const [searchMode, setSearchMode] = useState<'name' | 'student_id'>('name')
   const [submittedId, setSubmittedId] = useState('')

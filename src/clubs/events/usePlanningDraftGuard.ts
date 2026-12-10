@@ -17,7 +17,13 @@ export default function usePlanningDraftGuard(dirty: boolean, busy = false) {
       if (busy || !discardPlanningDraft()) { event.preventDefault(); event.stopPropagation() }
     }
     window.addEventListener('beforeunload', unload)
+    const switchClub = (event: Event) => { if (busy || !discardPlanningDraft()) event.preventDefault() }
     document.addEventListener('click', link, true)
-    return () => { window.removeEventListener('beforeunload', unload); document.removeEventListener('click', link, true) }
+    document.addEventListener('campuslink:before-management-navigation', switchClub)
+    return () => {
+      window.removeEventListener('beforeunload', unload)
+      document.removeEventListener('click', link, true)
+      document.removeEventListener('campuslink:before-management-navigation', switchClub)
+    }
   }, [dirty, busy])
 }

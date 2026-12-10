@@ -18,7 +18,7 @@ import { getOfficerPermissions, getRoleDirectory, permissionDescription, require
 
 const memberGroups = [['leader', 'Club Leader'], ['officer', 'Club Officers'], ['member', 'Regular Members']] as const
 
-function MemberDetails({ clubId, memberId }: { clubId: string; memberId: string }) {
+function MemberDetails({ clubId, memberId, path }: { clubId: string; memberId: string; path: string }) {
   const focus = useClubRefresh()
   const load = useCallback(async (signal: AbortSignal) => {
     if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(memberId)) return null
@@ -28,7 +28,7 @@ function MemberDetails({ clubId, memberId }: { clubId: string; memberId: string 
   const result = useAsyncLoad(load, 'Could not load this member’s details.', focus.revision)
   const member = result?.data
   return <section className="club-member-details" aria-label="Member details">
-    <Link to={`/clubs/${clubId}/members`}>Back to members</Link>
+    <Link to={path}>Back to members</Link>
     {!result && <p role="status">Loading member details…</p>}
     {result?.error && <ClubLoadError message={result.error} retry={focus.refresh} />}
     {result && !result.error && !member && <p>This member is unavailable in this club.</p>}
@@ -46,9 +46,9 @@ function MemberDetails({ clubId, memberId }: { clubId: string; memberId: string 
   </section>
 }
 
-function MemberGroup({ clubId, role, label, latest, selectedId, revision, busy, remove }: {
+function MemberGroup({ clubId, role, label, latest, selectedId, revision, busy, remove, path }: {
   clubId: string; role: DirectoryRole; label: string; latest: boolean; selectedId: string | null
-  revision: number; busy: boolean; remove: (member: RoleMember) => void
+  revision: number; busy: boolean; path: string; remove: (member: RoleMember) => void
 }) {
   const [page, setPage] = useState(0)
   const [retry, setRetry] = useState(0)
@@ -65,7 +65,7 @@ function MemberGroup({ clubId, role, label, latest, selectedId, revision, busy, 
         <ul className="clubs-member-list">
           {result.data.slice(0, clubsPageSize).map((member) => {
             const name = member.full_name || 'Name unavailable'
-            const actions: ContextAction[] = [{ label: 'View Details', to: `/clubs/${clubId}/members/${member.member_uuid}`, icon: <Contact size={16} aria-hidden="true" /> }]
+            const actions: ContextAction[] = [{ label: 'View Details', to: path + '/' + member.member_uuid, icon: <Contact size={16} aria-hidden="true" /> }]
             if (member.can_remove) actions.push({ label: 'Remove ' + name, destructive: true, disabled: busy,
               run: () => remove(member), icon: <UserMinus size={16} aria-hidden="true" /> })
             return <li className="clubs-member-row" key={member.member_uuid}>
@@ -83,8 +83,8 @@ function MemberGroup({ clubId, role, label, latest, selectedId, revision, busy, 
   )
 }
 
-function MemberDirectory({ clubId, canManage, showRestrictions }: {
-  clubId: string; canManage: boolean; showRestrictions: boolean
+function MemberDirectory({ clubId, canManage, showRestrictions, path }: {
+  clubId: string; canManage: boolean; showRestrictions: boolean; path: string
 }) {
   const [restrictions, setRestrictions] = useState(showRestrictions && canManage)
   const [latest, setLatest] = useState(true)
@@ -148,14 +148,15 @@ function MemberDirectory({ clubId, canManage, showRestrictions }: {
         <ClubMemberSearch key={canManage ? 'management' : 'readonly'} clubId={clubId} revision={revision} busy={action.busy} canManage={canManage} select={setSelectedId} />
       </div>
       {memberGroups.map(([role, label]) => (
-        <MemberGroup key={role + ':' + latest + ':' + selectedId} {...{ clubId, role, label, latest, selectedId, revision, remove }} busy={action.busy} />
+        <MemberGroup key={role + ':' + latest + ':' + selectedId} {...{ clubId, role, label, latest, selectedId, revision, remove, path }} busy={action.busy} />
       ))}
     </>}
   </>
 }
 
-export default function ClubMembers({ userId }: { userId: string }) {
+export default function ClubMembers({ userId, management = false }: { userId: string; management?: boolean }) {
   const { clubId = '', memberId } = useParams()
+  const path = '/clubs/' + clubId + (management ? '/manage/members' : '/members')
   const [searchParams] = useSearchParams()
   const focus = useClubRefresh()
   const load = useCallback(async (signal: AbortSignal) => {
@@ -174,8 +175,8 @@ export default function ClubMembers({ userId }: { userId: string }) {
   return (
     <section className="section-card clubs-card club-management-surface student-club-members">
       <h2>{club.name} members</h2>
-      {memberId ? <MemberDetails clubId={clubId} memberId={memberId} /> :
-        <MemberDirectory key={String(permissions.manage_members)} clubId={clubId} canManage={permissions.manage_members}
+      {memberId ? <MemberDetails clubId={clubId} memberId={memberId} path={path} /> :
+        <MemberDirectory key={String(permissions.manage_members)} clubId={clubId} path={path} canManage={permissions.manage_members}
           showRestrictions={searchParams.get('view') === 'restrictions'} />}
     </section>
   )

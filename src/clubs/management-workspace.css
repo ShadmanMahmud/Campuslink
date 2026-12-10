@@ -1,0 +1,176 @@
+.management-workspace {
+  --management-rail: 218px;
+  display: grid;
+  grid-template-columns: var(--management-rail) minmax(0, 1fr);
+  min-height: calc(100dvh - var(--cl-header-height));
+  color: var(--cl-text);
+}
+.management-workspace[data-compact] { --management-rail: 62px; }
+.management-rail {
+  position: sticky;
+  inset-block-start: var(--cl-header-height);
+  align-self: start;
+  box-sizing: border-box;
+  padding: 14px 11px;
+  min-height: calc(100dvh - var(--cl-header-height));
+  max-height: calc(100dvh - var(--cl-header-height));
+  overflow: auto;
+  background: var(--cl-surface);
+}
+.management-rail-top { display: grid; gap: 6px; margin-bottom: 14px; }
+.management-rail-top > button { margin-inline-start: auto; }
+.management-selector {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+  padding: 8px;
+  min-height: 44px;
+  border-radius: 9px;
+  background: var(--cl-surface-secondary);
+  box-sizing: border-box;
+}
+.management-selector:focus-within { outline: 2px solid var(--cl-focus); outline-offset: 2px; }
+.management-selector > select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.management-selector .cl-visual-avatar { min-width: 34px; min-height: 34px; font-size: 12px; border-radius: 8px; }
+.management-selector-info { min-width: 0; flex: 1; line-height: 1.3; display: grid; gap: 2px; }
+.management-selector-info strong { font-size: 13px; overflow-wrap: anywhere; }
+.management-selector-info small, .management-nav small { color: var(--cl-text-secondary); font-size: 11px; }
+.management-selector-retry { position: relative; z-index: 1; font: inherit; font-size: 11px; }
+.management-nav { display: grid; gap: 4px; }
+.management-nav > :is(a,.management-disabled) {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 37px;
+  padding: 4px 8px;
+  box-sizing: border-box;
+  border-radius: 7px;
+  color: var(--cl-text-secondary);
+  text-decoration: none;
+  font-size: 13px;
+}
+.management-nav svg { flex: none; }
+.management-nav > a:hover { background: var(--cl-hover); text-decoration: none; }
+.management-nav > a[aria-current="page"] { background: var(--cl-selected); color: var(--cl-link); font-weight: 650; }
+.management-nav small { margin-inline-start: auto; }
+.management-nav .management-exit { margin-top: 16px; }
+.management-workspace[data-compact] .management-rail { padding-inline: 8px; }
+.management-workspace[data-compact] .management-rail :is(.management-selector-info,.management-selector > svg,.management-nav span:not(.management-disabled),.management-nav small) { display: none; }
+.management-workspace[data-compact] .management-rail :is(.management-selector,.management-nav > a,.management-nav > .management-disabled) { padding-inline: 0; justify-content: center; }
+.management-workspace[data-compact] .management-rail-top > button { margin-inline: auto; }
+.management-workspace-content, .management-legacy {
+  min-width: 0;
+  padding: clamp(14px, 3vw, 34px);
+  box-sizing: border-box;
+  width: 100%;
+}
+.management-workspace-content { background: var(--cl-background); }
+.management-workspace-content:focus { outline-offset: -2px; }
+.management-legacy { max-width: 74rem; margin-inline: auto; }
+.management-route { width: 100%; max-width: none; }
+.management-workspace .management-route > :is(.club-management-surface,.event-student-page) { margin-inline: 0; }
+.management-workspace .management-route > .club-management-surface.section-card { padding: 0; border: 0; background: transparent; }
+.management-workspace .management-route :is(.clubs-management,.clubs-member-row,.clubs-officer-row,.clubs-officer-item) { border-width: 0; }
+.management-workspace .management-route :is(.clubs-member-row,.clubs-officer-row) { padding-block: 8px; }
+.management-workspace .management-route :is(.clubs-member-row,.clubs-officer-row):nth-child(odd) { background: var(--cl-surface-secondary); border-radius: 7px; }
+.management-workspace .management-route :is(.clubs-member-row,.clubs-officer-row) { padding-inline: 8px; }
+.management-workspace .leader-event-dashboard .clubs-list { gap: 7px; }
+.management-workspace .leader-event-dashboard .clubs-list > article,
+.management-workspace .management-post-row {
+  border: 0;
+  border-radius: 9px;
+  background: var(--cl-surface);
+  box-shadow: none;
+  padding: 12px;
+  margin: 0;
+}
+.management-workspace .management-post-row h3 { font-size: 16px; }
+.management-workspace .event-management-workspace .event-management-disclosure { border-width: 0; background: var(--cl-surface-secondary); }
+.management-overview { width: min(100%, 71rem); display: grid; gap: 23px; }
+.management-heading { display: flex; align-items: center; gap: 11px; }
+.management-heading .cl-visual-avatar { min-width: 46px; min-height: 46px; border-radius: 10px; }
+.management-heading h1 { font-size: clamp(22px, 2.4vw, 31px); margin: 0; letter-spacing: -.025em; line-height: 1.16; }
+.management-heading span { font-size: 12px; color: var(--cl-text-secondary); }
+.management-metrics { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 9px; }
+.management-metrics > a {
+  display: grid;
+  gap: 5px;
+  padding: 13px;
+  border-radius: 10px;
+  background: var(--cl-editorial-blue-surface);
+  color: var(--cl-editorial-blue-ink);
+  text-decoration: none;
+}
+.management-metrics > a:nth-child(2) { background: var(--cl-editorial-amber-surface); color: var(--cl-editorial-amber-ink); }
+.management-metrics > a:nth-child(3) { background: var(--cl-editorial-sage-surface); color: var(--cl-editorial-sage-ink); }
+.management-metrics > a:nth-child(4) { background: var(--cl-surface-secondary); color: var(--cl-text); }
+.management-metrics strong { font-size: 24px; line-height: 1; }
+.management-metrics span { font-size: 12px; line-height: 1.25; }
+.management-section { display: grid; gap: 9px; min-width: 0; }
+.management-section h2, .management-section h3 { margin: 0; font-size: 17px; }
+.management-quick, .management-event-links { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+.management-event-links h2 { width: 100%; }
+.management-quick a, .management-event-links a {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  gap: 6px;
+  padding-inline: 8px;
+  background: var(--cl-surface-secondary);
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--cl-link);
+  text-decoration: none;
+}
+.management-quick a:first-child { background: var(--cl-primary); color: var(--cl-on-primary); }
+.management-attention { display: grid; gap: 5px; list-style: none; margin: 0; padding: 0; }
+.management-attention a { display: flex; align-items: center; gap: 8px; padding: 8px; min-height: 35px; border-radius: 7px; background: var(--cl-surface); color: var(--cl-text); text-decoration: none; font-size: 13px; }
+.management-attention svg { color: var(--cl-link); }
+.management-attention a:hover, .management-quick a:hover, .management-event-links a:hover { text-decoration: underline; }
+.management-settings-facts { margin: 0; display: grid; gap: 8px; }
+.management-settings-facts dt { color: var(--cl-text-secondary); font-size: 12px; }
+.management-settings-facts dd { margin: 2px 0 0; }
+.management-preview-panel { padding: 12px; border-radius: 9px; background: var(--cl-surface-secondary); }
+.management-preview-panel h3 { margin: 0; font-size: 16px; }
+.management-preview-panel p { margin: 0; font-size: 13px; }
+.management-mobile, .management-drawer:not([open]) { display: none; }
+.management-drawer {
+  position: fixed;
+  inset: 0 auto 0 0;
+  margin: 0;
+  width: min(280px, calc(100vw - 30px));
+  max-width: none;
+  height: 100dvh;
+  max-height: 100dvh;
+  box-sizing: border-box;
+  border: 0;
+  padding: 12px;
+  overflow-y: auto;
+  background: var(--cl-surface);
+  color: var(--cl-text);
+}
+.management-drawer::backdrop { background: var(--cl-backdrop); }
+.management-drawer header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.management-drawer header h2 { margin: 0; font-size: 17px; }
+.management-drawer .management-nav { margin-top: 11px; }
+
+@media (max-width: 48rem) {
+  .management-workspace { display: block; }
+  .management-rail { display: none; }
+  .management-mobile { display: flex; align-items: center; gap: 7px; padding: 5px 10px; background: var(--cl-surface-secondary); }
+  .management-mobile strong, .management-mobile small { display: block; line-height: 1.3; }
+  .management-mobile strong { font-size: 13px; }
+  .management-mobile small { color: var(--cl-text-secondary); font-size: 11px; }
+  .management-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .management-quick a, .management-event-links a, .management-attention a, .management-nav > :is(a,.management-disabled) { min-height: 44px; }
+  .management-workspace :is(.clubs-secondary,.auth-button,.cl-icon-button) { min-height: 44px; }
+  .management-workspace .management-route :is(input:not([type=checkbox]):not([type=file]),select,textarea) { max-width: 100%; }
+}
+
+.management-attention .management-event-row { justify-content: space-between; }
+.management-event-row > span:first-child { display: grid; gap: 3px; }
+.management-event-row small { font-size: 12px; color: var(--cl-text-secondary); }
+
+.management-preview-label { margin: 0 0 10px; font-size: 12px; color: var(--cl-text-secondary); }

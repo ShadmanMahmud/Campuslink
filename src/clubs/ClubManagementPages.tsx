@@ -1,5 +1,5 @@
 import { useConfirmation } from '../ui/useConfirmation'
-import { useCallback } from 'react'
+import { useCallback, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import useAsyncLoad from '../lib/useAsyncLoad'
 import { ClubLoadError } from './ClubComponents'
@@ -11,7 +11,7 @@ import { getOfficerPermissions } from './officersApi'
 import useClubRefresh from './useClubRefresh'
 import useMembershipAction from './useMembershipAction'
 
-export default function ClubManagementPage({ userId, kind }: { userId: string; kind: 'settings' | 'invitations' }) {
+export default function ClubManagementPage({ userId, kind, preview }: { userId: string; kind: 'settings' | 'invitations'; preview?: ReactNode }) {
   const { clubId = '' } = useParams()
   const navigate = useNavigate()
   const focus = useClubRefresh()
@@ -35,12 +35,15 @@ export default function ClubManagementPage({ userId, kind }: { userId: string; k
   return (
     <section className={`section-card clubs-card club-management-surface${kind === 'invitations' ? ' club-invitation-management' : ''}`}>
       {kind === 'settings' && <Link to={'/clubs/' + clubId}>Back to club details</Link>}
-      <h2>{kind === 'settings' ? 'Membership Settings' : 'Manage Invitations'}</h2>
-      {kind === 'settings' && <p>{club.name}</p>}
+      <h2>{kind === 'settings' ? 'Club Settings' : 'Manage Invitations'}</h2>
+      {kind === 'settings' && <section className="management-section" aria-labelledby="club-general-title">
+        <h3 id="club-general-title">General information</h3><dl className="management-settings-facts">
+          <div><dt>Club name</dt><dd>{club.name}</dd></div><div><dt>Description</dt><dd>{club.description}</dd></div>
+        </dl></section>}
       {confirmation.dialog}
       <Feedback {...action.feedback} />
       {kind === 'settings' ? (
-        <SettingsForm settings={settings} busy={action.busy} cancel={() => navigate('/clubs/' + clubId)}
+        <section className="management-section" aria-labelledby="club-membership-settings"><h3 id="club-membership-settings">Membership Settings</h3><SettingsForm settings={settings} busy={action.busy} cancel={() => navigate('/clubs/' + clubId)}
           save={(value) => {
             const save = () => action.run(async () => {
             const current = await getClub(clubId, new AbortController().signal)
@@ -50,10 +53,11 @@ export default function ClubManagementPage({ userId, kind }: { userId: string; k
             const changed = value.mode !== settings?.mode || value.duration_months !== settings?.duration_months || Number(value.fee_myr) !== Number(settings?.fee_myr)
             if (changed) void confirmation.confirm({ title:'Change membership settings', confirmLabel:'Save Membership Settings', description:<><p>{value.mode === 'open' ? 'Open membership with no expiration.' : `Restricted membership · ${value.duration_months} months · RM ${Number(value.fee_myr).toFixed(2)}.`}</p><p>Existing membership terms keep their original dates.</p></> }, save)
             else void save()
-          }} />
+          }} /></section>
       ) : settings?.duration_months != null && (
         <ManageInvitations clubId={clubId} duration={settings.duration_months} fee={settings.fee_myr} />
       )}
+      {kind === 'settings' && preview}
     </section>
   )
 }

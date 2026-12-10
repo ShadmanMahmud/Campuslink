@@ -19,6 +19,7 @@ import { forumPreviewPath } from './forumFixture'
 import { MessagingPreview } from './messaging/MessagingPreview'
 import { messagingPreviewPath } from './messaging/fixtures'
 import { clubPreviewPath } from './clubFixture'
+import { managementPreviewPath } from './managementFixture'
 import { previewListing } from './marketplaceFixture'
 import '../../src/ui/tokens.css'
 import '../../src/index.css'
@@ -122,7 +123,8 @@ if (import.meta.env.DEV && import.meta.env.MODE === 'component-preview' && locat
     ? authEntry + (fixture === 'expired' ? '#error=access_denied' : '')
     : view === 'marketplace' ? '/marketplace' + (marketplacePaths[params.get('surface') ?? ''] ?? '')
       : view === 'clubs' ? clubPreviewPath(params.get('surface'))
-        : view === 'forums' ? forumPreviewPath(params.get('surface'))
+        : view === 'management' ? managementPreviewPath(params.get('surface'))
+          : view === 'forums' ? forumPreviewPath(params.get('surface'))
           : view === 'messages' ? messagingPreviewPath(params.get('surface'))
             : view === 'profile' ? '/profile' : '/'
   createRoot(document.getElementById('root')!).render(
@@ -130,6 +132,7 @@ if (import.meta.env.DEV && import.meta.env.MODE === 'component-preview' && locat
       {view === 'home' ? <HomePreview /> : view === 'profile' ? <ProfilePreview /> :
         view === 'auth' ? <AuthPreview fixture={fixture} /> :
         view === 'marketplace' ? <MarketplacePreview /> : view === 'clubs' ? <ClubsPreview /> :
+          view === 'management' ? <ClubsPreview management /> :
           view === 'forums' ? <ForumsPreview fixture={fixture} /> :
             view === 'messages' ? <MessagingPreview fixture={fixture} /> : <Preview />}
     </MemoryRouter>,

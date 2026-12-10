@@ -5,9 +5,20 @@ import ActivityHub from '../../src/clubs/events/ActivityHub'
 import AccountMenu from '../../src/workspaces/AccountMenu'
 import { studentDestinations } from '../../src/workspaces/workspaceNavigation'
 import { previewStudent } from './clubFixture'
+import WorkspaceLayout from '../../src/workspaces/WorkspaceLayout'
+import { ManagementMessagesPreview, ManagementPostApprovalPreview, ManagementSettingsPreview } from './ManagementPreviews'
 
-export function ClubsPreview() {
+export function ClubsPreview({ management = false }: { management?: boolean }) {
   const { pathname } = useLocation()
+  if (management) return <WorkspaceLayout userId={previewStudent} authRevision={0} profileRevision={0}
+    accountControls={<p>Design preview · fictional data</p>}>
+    <Routes>
+      <Route path="/clubs/*" element={<Clubs userId={previewStudent} managementPreviews={{
+        messages: <ManagementMessagesPreview />, settings: <ManagementSettingsPreview />, postApprovals: <ManagementPostApprovalPreview />,
+      }} />} />
+      <Route path="*" element={<main className="container"><h1>Student Mode</h1><Link to="/clubs/mine">My Clubs</Link></main>} />
+    </Routes>
+  </WorkspaceLayout>
   return <div className="workspace-shell" data-workspace="student" data-sidebar="expanded">
     <header className="workspace-header">
       <Link className="wordmark" to="/clubs"><span className="workspace-mark"><GraduationCap aria-hidden="true" /></span>CampusLink</Link>

@@ -1,4 +1,5 @@
 import { eventFixture, eventFixtureId } from './studentEventFixture'
+import { createManagementFixture } from './managementFixture'
 type Row = Record<string, unknown>
 const fixtureId = (n: number) => '11700000-0000-4000-8000-' + String(n).padStart(12, '0')
 export const previewStudent = fixtureId(1)
@@ -25,6 +26,8 @@ const pages = new Map([
 export const clubPreviewPath = (surface: string | null) => surface === 'activity' ? '/events'
   : surface === 'announcements' ? '/events/announcements' : '/clubs' + (surface && pages.has(surface) ? '/' + pages.get(surface) : '')
 const leader = fixtureId(2)
+const managementParams = new URLSearchParams(location.search)
+const management = managementParams.get('view') === 'management' ? createManagementFixture(managementParams.get('fixture')) : null
 const stamp = '2026-11-20T04:00:00Z'
 const until = () => new Date(Date.now() + 30 * 86400000).toISOString()
 const clubs = [
@@ -34,7 +37,7 @@ const clubs = [
   [fixtureId(14), 'Photography Circle', 'Explore how to tell stories through light and composition on campus walks and in photo critiques.'],
   [fixtureId(15), 'Community Kitchen', 'Cook together and get involved with student-led food initiatives around campus.'],
   [fixtureId(16), 'Film Appreciation Club', 'Discover new directors, watch films together and discuss what makes each story work.'],
-].map(([id, name, description]) => ({ id, name, description, status: 'active', leader_id: leader, created_at: stamp }))
+].map(([id, name, description]) => ({ id, name, description, status: 'active', leader_id: management?.leaderByClub(id) ?? leader, created_at: stamp }))
 const invitations = [{
   id: fixtureId(31), club_id: restrictedClub, recipient_id: previewStudent, purpose: 'renew', status: 'pending',
   duration_months: 6, fee_myr: 15, issued_at: stamp, expires_at: until(), clubs: clubs[1],
@@ -75,7 +78,7 @@ const eventUpdates = [
   { notification_id: fixtureId(86), event_id: fixtureId(85), status: 'arrangements_changed', notice: 'Meet at the Student Centre for the updated session.', effective_at: '2026-11-22T04:00:00Z', event: { ...event, event_id: fixtureId(85), title: 'Campus Nature Walk' } },
 ]
 const sentOffers: Row[] = []
-const previewEvents = eventFixture(restrictedClub, previewClub, event, stamp)
+const previewEvents: Record<string, (args: Row) => unknown> = eventFixture(restrictedClub, previewClub, event, stamp)
 const discoveryScenario = new URLSearchParams(location.search).get('scenario')
 
 function query(read: () => unknown, error: { code: string } | null = null) {
@@ -105,7 +108,7 @@ function query(read: () => unknown, error: { code: string } | null = null) {
 
 const settings = clubs.map(club => ({ club_id: club.id, mode: club.id === restrictedClub ? 'restricted' : 'open', duration_months: club.id === restrictedClub ? 6 : null, fee_myr: club.id === restrictedClub && !free ? 15 : 0 }))
 const tables: Record<string, Row[]> = {
-  clubs, club_membership_invitations: invitations, club_membership_settings: settings, club_membership_terms: terms, club_applications: applications,
+  clubs, profiles: management ? [{ id: previewStudent, full_name: 'Aisha Tan' }] : [], club_membership_invitations: invitations, club_membership_settings: settings, club_membership_terms: terms, club_applications: applications,
 }
 const postResponses: Record<string, () => unknown> = {
   get_club_post_actions: () => [{ post_id: previewPost, can_edit: false, can_delete: false, can_engage: true }],
@@ -119,7 +122,7 @@ const art = '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="520"><r
 
 export const supabase = {
   from: (name: string) => ({
-    ...query(() => tables[name] ?? []),
+    ...query(() => tables[name] ?? [], managementParams.get('view') === 'management' && name === 'clubs' && managementParams.get('fixture') === 'error' ? { code: 'PREVIEW_CONNECTION' } : null),
     insert: (row: { name: string; description: string }) => name === 'club_applications'
       ? query(() => {
         applications.unshift({ ...row, id: fixtureId(70 + applications.length), applicant_id: previewStudent,
@@ -128,7 +131,12 @@ export const supabase = {
       })
       : query(() => null, { code: '42501' }),
   }),
-  rpc: (name: string, a: Row = {}) => name === 'get_club_event_proposals'
+  rpc: (name: string, a: Row = {}) => management && managementParams.get('fixture') === 'loading' && name === 'get_club_leader_names' ? {
+    abortSignal() { return this },
+    then() { return new Promise(() => {}) },
+  }
+    : management?.errorFor(name, a) ? query(() => null, management.errorFor(name, a))
+    : !management && name === 'get_club_event_proposals'
     ? query(() => null, { code: '42501' })
     : name === 'discover_club_events' && discoveryScenario === 'error' ? query(() => null, { code: 'PREVIEW_CONNECTION' })
     : name === 'discover_club_events' && discoveryScenario === 'loading' ? {
@@ -136,6 +144,13 @@ export const supabase = {
       then() { return new Promise(() => {}) },
     }
     : query(() => {
+    const managed = management?.rpc(name, a)
+    if (management && name === 'set_club_membership_settings') {
+      const row = settings.find(item => item.club_id === a.p_club_id)
+      if (row) Object.assign(row, { mode: a.p_mode, duration_months: a.p_duration_months, fee_myr: a.p_fee_myr })
+      return null
+    }
+    if (managed) return managed.data
     switch (name) {
       case 'discover_club_events': return discoveryScenario === 'empty' ? [] : previewEvents.discover_club_events(a)
       case 'get_my_clubs_admin_status': case 'get_my_club_post_tools': case 'has_club_post_image_cleanup': return false

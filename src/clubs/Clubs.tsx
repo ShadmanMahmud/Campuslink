@@ -11,11 +11,12 @@ import ClubMembers from './ClubMembers'
 import { PostsFeed, PostDetails } from './ClubPosts'
 import ClubOfficerPage from './ClubOfficers'
 import ClubManagementPage from './ClubManagementPages'
+import ClubManagementWorkspace, { type ManagementPreviews } from './ClubManagementWorkspace'
 import { MyInvitations, PendingInvitations } from './ClubInvitations'
 import { getClubsAdminStatus } from './clubsApi'
 import ClubActivityNavigation from './ClubActivityNavigation'
 import ClubsDrawer from './ClubsDrawer'
-import { hasCompactClubContext, individualClubId } from './clubRoute'
+import { clubManagementRoute, hasCompactClubContext, individualClubId } from './clubRoute'
 import useClubRefresh from './useClubRefresh'
 import { temporaryAdminFailure } from './events/eventErrors'
 import { adminEventRoutes, eventRoutes } from './events/eventRoutes'
@@ -39,10 +40,11 @@ const EventDetailsPage = lazy(() => import('./events/EventDetailsPage'))
 const MyEventsPage = lazy(() => import('./events/StudentEventLists').then(module => ({ default: module.MyEventsPage })))
 const EventUpdatesPage = lazy(() => import('./events/StudentEventLists').then(module => ({ default: module.EventUpdatesPage })))
 
-function ClubsContent({ userId }: { userId: string }) {
+function ClubsContent({ userId, managementPreviews }: { userId: string; managementPreviews?: ManagementPreviews }) {
   const { pathname, hash } = useLocation()
   const individual = individualClubId(pathname)
   const route = workspacePathname(pathname)
+  const management = clubManagementRoute(route)
   const compactContext = individual && hasCompactClubContext(route.slice(`/clubs/${individual}`.length).replace(/^\//, ''))
   const coverPage = route === '/clubs' || compactContext
   const adminWorkspace = isAdministratorPath(pathname)
@@ -66,12 +68,7 @@ function ClubsContent({ userId }: { userId: string }) {
     return <Suspense fallback={<p role="status">Loading administrator page…</p>}>{children}</Suspense>
   }
 
-  return (
-    <main className={adminWorkspace ? 'container clubs' : `container clubs clubs-student-shell${compactContext ? ' clubs-compact-context' : ''}`}>
-      {route !== '/clubs/admin/clubs' && <h1 className={coverPage ? 'activity-sr-only' : undefined}>{adminWorkspace ? 'University Administration' : 'Clubs & Societies'}</h1>}
-      {!individual && !adminWorkspace && <ClubsDrawer />}
-      {!adminWorkspace && <ClubActivityNavigation />}
-      <Routes>
+  const content = <Routes key={userId + ':' + pathname}>
         <Route index element={<ExploreClubs />} />
         <Route path="mine" element={<MyClubs userId={userId} />} />
         <Route path="invitations" element={<MyInvitations userId={userId} />} />
@@ -99,6 +96,13 @@ function ClubsContent({ userId }: { userId: string }) {
         {eventRoutes.filter(route => ![':clubId/events/:eventId/lifecycle', ':clubId/events/:eventId/manage', ':clubId/event-plans/new', ':clubId/event-plans/:planId/arrangements', ':clubId/event-plans/:planId/arrangements/history', ':clubId/event-proposals', ':clubId/event-proposals/new', ':clubId/event-proposals/:planId', 'events', 'my-events', 'event-updates', ':clubId/events', ':clubId/events/:eventId'].includes(route.path)).map(route => <Route key={route.path} path={route.path} element={
           <Suspense fallback={<p role="status">Loading Event page…</p>}><EventShell {...route} /></Suspense>
         } />)}
+        <Route path=":clubId/manage" element={null} />
+        <Route path=":clubId/manage/messages" element={null} />
+        <Route path=":clubId/manage/events" element={null} />
+        <Route path=":clubId/manage/members" element={<ClubMembers userId={userId} management />} />
+        <Route path=":clubId/manage/members/:memberId" element={<ClubMembers userId={userId} management />} />
+        <Route path=":clubId/manage/posts" element={<PostsFeed management />} />
+        <Route path=":clubId/manage/posts/:postId" element={<PostDetails management />} />
         <Route path=":clubId" element={<ClubDetails userId={userId} />} />
         <Route path=":clubId/about" element={<ClubDetails userId={userId} about />} />
         <Route path=":clubId/members" element={<ClubMembers userId={userId} />} />
@@ -106,16 +110,27 @@ function ClubsContent({ userId }: { userId: string }) {
         <Route path=":clubId/posts" element={<PostsFeed />} />
         <Route path=":clubId/posts/:postId" element={<PostDetails />} />
         <Route path=":clubId/officers" element={<ClubOfficerPage userId={userId} />} />
-        <Route path=":clubId/settings" element={<ClubManagementPage userId={userId} kind="settings" />} />
+        <Route path=":clubId/settings" element={<ClubManagementPage userId={userId} kind="settings" preview={managementPreviews?.settings} />} />
         <Route path=":clubId/invitations" element={<ClubManagementPage userId={userId} kind="invitations" />} />
         <Route path=":clubId/invitations/pending" element={<PendingInvitations />} />
         <Route path="*" element={<p>This Clubs &amp; Societies page is unavailable.</p>} />
       </Routes>
+
+  if (management) return <ClubManagementWorkspace userId={userId} {...management} previews={managementPreviews} legacyNavigation={<ClubActivityNavigation />}>
+    <div className="clubs management-route">{content}</div>
+  </ClubManagementWorkspace>
+
+  return (
+    <main className={adminWorkspace ? 'container clubs' : `container clubs clubs-student-shell${compactContext ? ' clubs-compact-context' : ''}`}>
+      {route !== '/clubs/admin/clubs' && <h1 className={coverPage ? 'activity-sr-only' : undefined}>{adminWorkspace ? 'University Administration' : 'Clubs & Societies'}</h1>}
+      {!individual && !adminWorkspace && <ClubsDrawer />}
+      {!adminWorkspace && <ClubActivityNavigation />}
+      {content}
     </main>
   )
 }
 
-export default function Clubs({ userId }: { userId: string }) {
+export default function Clubs({ userId, managementPreviews }: { userId: string; managementPreviews?: ManagementPreviews }) {
   const { pathname } = useLocation()
-  return <ClubsContent key={`${userId}:${pathname}`} userId={userId} />
+  return <ClubsContent key={userId + ':' + (clubManagementRoute(pathname) ? 'club-management' : pathname)} userId={userId} managementPreviews={managementPreviews} />
 }

@@ -10,6 +10,7 @@ import useAsyncLoad from '../lib/useAsyncLoad'
 import { clearWorkspacePreference, isAdministratorPath, readWorkspacePreference, saveWorkspacePreference, workspacePathname } from './workspacePreference'
 import { WorkspaceAccessContext } from './workspaceAccess'
 import { administratorDestinations, studentDestinations } from './workspaceNavigation'
+import { clubManagementRoute } from '../clubs/clubRoute'
 import { temporaryAdminFailure } from '../clubs/events/eventErrors'
 function activeDestination(path: string, to: string) {
   path = workspacePathname(path)
@@ -28,6 +29,7 @@ export default function WorkspaceLayout(props: WorkspaceProps) {
 function Workspace({ userId, authRevision, profileRevision, accountControls, children }: WorkspaceProps) {
   const { pathname } = useLocation(), navigate = useNavigate()
   const adminPath = isAdministratorPath(pathname)
+  const managementPath = Boolean(userId && clubManagementRoute(pathname))
   const focus = useClubRefresh()
   const [revocation, setRevocation] = useState<number | null>(null)
   const blocked = revocation === authRevision
@@ -77,13 +79,14 @@ function Workspace({ userId, authRevision, profileRevision, accountControls, chi
   const [collapsed, setCollapsed] = useState(false)
   const destinations = adminWorkspace ? administratorDestinations : studentDestinations
   const authPath = ['/login', '/signup'].includes(workspacePathname(pathname))
-  const showNavigation = !authPath && (adminWorkspace || !adminPath)
+  const showNavigation = !authPath && !managementPath && (adminWorkspace || !adminPath)
   return <WorkspaceAccessContext.Provider value={{ recheck, deny }}>
-    <div className="workspace-shell" data-workspace={adminPath ? 'administrator' : 'student'} data-sidebar={showNavigation ? (collapsed ? 'compact' : 'expanded') : 'hidden'}>
+    <div className="workspace-shell" data-workspace={adminPath ? 'administrator' : managementPath ? 'club-management' : 'student'} data-sidebar={showNavigation ? (collapsed ? 'compact' : 'expanded') : 'hidden'}>
       <a className="workspace-skip" href="#workspace-content">Skip to content</a>
       <header className="site-header workspace-header">
         <div className="workspace-brand">
           <Link className="wordmark" to={adminWorkspace ? '/clubs/admin' : '/'}><span className="workspace-mark"><GraduationCap aria-hidden="true" /></span>CampusLink</Link>
+          {managementPath && <span className="workspace-management-label">Club Management</span>}
           {showNavigation && <button className="workspace-icon workspace-sidebar-toggle" type="button" aria-expanded={!collapsed} aria-controls="workspace-navigation"
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} onClick={() => setCollapsed(value => !value)}>
             {collapsed ? <PanelLeftOpen aria-hidden="true" /> : <PanelLeftClose aria-hidden="true" />}

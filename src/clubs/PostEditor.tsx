@@ -34,8 +34,10 @@ export default function PostEditor({ clubId, post: initialPost, done, cancel }: 
       if (busy || !window.confirm('Discard your unsaved post changes?')) { event.preventDefault(); event.stopPropagation() }
     }
     window.addEventListener('beforeunload', warn)
+    const switchClub = (event: Event) => { if (busy || !window.confirm('Discard your unsaved post changes?')) event.preventDefault() }
     document.addEventListener('click', guardLink, true)
-    return () => { window.removeEventListener('beforeunload', warn); document.removeEventListener('click', guardLink, true) }
+    document.addEventListener('campuslink:before-management-navigation', switchClub)
+    return () => { window.removeEventListener('beforeunload', warn); document.removeEventListener('click', guardLink, true); document.removeEventListener('campuslink:before-management-navigation', switchClub) }
   }, [dirty, busy])
   const [error, setError] = useState('')
   const [files, setFiles] = useState<File[]>([])

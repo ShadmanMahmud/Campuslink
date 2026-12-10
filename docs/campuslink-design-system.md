@@ -145,3 +145,9 @@ Run npm run dev:components and open the [Academic Forums preview](http://localho
 Messaging uses the Midnight Blue editorial banner, compact search and a split desktop workspace. Mobile conversation screens replace the inbox and provide a clear return control. Use spacing, typography and contrasting surfaces to separate the inbox, header, messages and composer. Keep dividers only where needed to communicate a boundary. Incoming and outgoing bubbles use distinct surfaces, and official university and club group identities use labeled icon treatments.
 
 A listing-bound thread retains the compact image and status context. Messages retain timestamps, sender-only sent status, reply context and a secondary three-dot action menu. Composer attachments use a removable preview. A read-only explanation replaces the composer when current eligibility is lost. See the [Messaging requirements](messaging-requirements.md) for the isolated student and administrator workflows and future implementation scope.
+
+### Club Management workspace
+
+The Leader and Officer workspace shares the application header and account menu. Place the club selector and permission-dependent destinations on a dedicated rail. Move that rail into a dialog on mobile and restore focus on Escape. Keep overview metrics in a four-column desktop grid and a two-column mobile grid. Reserve the strongest action style for the first available primary shortcut and use small rows for attention items.
+
+Use the operational forms and confirms inside the workspace. Use compact role-grouped directories, Event and post lists, and section-level heading hierarchy. Leave unsupported or preview-only features explicitly labeled in the isolated design. See the [management workspace audit](club-management-workspace.md) for capability and permission boundaries.

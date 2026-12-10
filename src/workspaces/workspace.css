@@ -26,6 +26,12 @@
 
 .workspace-brand, .workspace-controls { display: flex; align-items: center; gap: var(--cl-space-2); }
 .workspace-brand { min-width: 0; }
+.workspace-management-label {
+  margin-inline-start: var(--cl-space-2);
+  color: var(--cl-text-secondary);
+  font-size: .8125rem;
+  font-weight: 600;
+}
 .wordmark {
   display: inline-flex;
   align-items: center;
@@ -279,4 +285,13 @@
 @media (max-width: 24rem) {
   .workspace-header { padding-inline: max(var(--cl-space-2), env(safe-area-inset-left)) max(var(--cl-space-2), env(safe-area-inset-right)); }
   .workspace-brand, .workspace-controls { gap: var(--cl-space-1); }
+}
+
+.workspace-management-title {
+  border-radius: 6px;
+  padding: 4px 7px;
+  background: var(--cl-surface-secondary);
+  color: var(--cl-text-secondary);
+  font-size: 12px;
+  font-weight: 650;
 }
