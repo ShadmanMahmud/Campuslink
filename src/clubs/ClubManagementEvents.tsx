@@ -28,6 +28,7 @@ export default function ClubManagementEvents({ clubId, proposals }: { clubId: st
   const root = '/clubs/' + clubId
   return <section className="management-section">
     <h2>Events</h2>
+    <p className="management-event-note">Event tools appear when you have access to manage participation or attendance.</p>
     {proposals && <div className="management-quick"><Link to={root + '/event-proposals/new'}>Create Event Proposal</Link><Link to={root + '/event-proposals'}>Event proposals</Link></div>}
     <CompactToolbar aria-label="Management Event filters">
       <CompactSearch label="Search Event titles" value={search} change={value => { setSearch(value); setPage(0) }} />

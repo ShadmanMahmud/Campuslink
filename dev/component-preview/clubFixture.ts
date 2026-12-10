@@ -28,6 +28,7 @@ export const clubPreviewPath = (surface: string | null) => surface === 'activity
 const leader = fixtureId(2)
 const managementParams = new URLSearchParams(location.search)
 const management = managementParams.get('view') === 'management' ? createManagementFixture(managementParams.get('fixture')) : null
+export const managedReview = management?.review
 const stamp = '2026-11-20T04:00:00Z'
 const until = () => new Date(Date.now() + 30 * 86400000).toISOString()
 const clubs = [
@@ -37,7 +38,10 @@ const clubs = [
   [fixtureId(14), 'Photography Circle', 'Explore how to tell stories through light and composition on campus walks and in photo critiques.'],
   [fixtureId(15), 'Community Kitchen', 'Cook together and get involved with student-led food initiatives around campus.'],
   [fixtureId(16), 'Film Appreciation Club', 'Discover new directors, watch films together and discuss what makes each story work.'],
-].map(([id, name, description]) => ({ id, name, description, status: 'active', leader_id: management?.leaderByClub(id) ?? leader, created_at: stamp }))
+].map(([id, name, description]) => ({ id, name, description,
+  get status() { return management?.review?.active(id) === false ? 'suspended' : 'active' },
+  get leader_id() { return management?.leaderByClub(id) ?? leader },
+  created_at: stamp }))
 const invitations = [{
   id: fixtureId(31), club_id: restrictedClub, recipient_id: previewStudent, purpose: 'renew', status: 'pending',
   duration_months: 6, fee_myr: 15, issued_at: stamp, expires_at: until(), clubs: clubs[1],
@@ -122,7 +126,11 @@ const art = '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="520"><r
 
 export const supabase = {
   from: (name: string) => ({
-    ...query(() => tables[name] ?? [], managementParams.get('view') === 'management' && name === 'clubs' && managementParams.get('fixture') === 'error' ? { code: 'PREVIEW_CONNECTION' } : null),
+    ...query(() => name === 'club_rejoin_restrictions' && managedReview
+      ? clubs.filter(club => managedReview.raw(club.id).membership === 'removed').map(club => ({ club_id: club.id, student_id: previewStudent }))
+      : name === 'clubs' && managedReview
+        ? clubs.filter(club => club.status === 'active' || club.leader_id === previewStudent)
+        : tables[name] ?? [], managementParams.get('view') === 'management' && name === 'clubs' && managementParams.get('fixture') === 'error' ? { code: 'PREVIEW_CONNECTION' } : null),
     insert: (row: { name: string; description: string }) => name === 'club_applications'
       ? query(() => {
         applications.unshift({ ...row, id: fixtureId(70 + applications.length), applicant_id: previewStudent,
@@ -144,7 +152,7 @@ export const supabase = {
       then() { return new Promise(() => {}) },
     }
     : query(() => {
-    const managed = management?.rpc(name, a)
+    const managed = management?.rpc(name, a, () => previewEvents[name]?.(a))
     if (management && name === 'set_club_membership_settings') {
       const row = settings.find(item => item.club_id === a.p_club_id)
       if (row) Object.assign(row, { mode: a.p_mode, duration_months: a.p_duration_months, fee_myr: a.p_fee_myr })

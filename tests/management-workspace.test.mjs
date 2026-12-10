@@ -61,3 +61,59 @@ test('rechecks delegated grants per club and excludes revoked, pending, inactive
   grants.delete(delegated)
   assert.equal(await readManagementAccess(delegated, actor, signal), null)
 })
+
+const { createManagementFixture } = await import(await compile('dev/component-preview/managementFixture.ts'))
+const { eventFlags, createRoleReview } = await import(await compile('dev/component-preview/managementRoleReview.ts'))
+const { eventFixtureId } = await import(await compile('dev/component-preview/studentEventFixture.ts'))
+
+test('isolated Event roles each allow only their server-contract action and retain Event state restrictions', () => {
+  const upcoming = eventFixtureId(2)
+  const ongoing = eventFixtureId(6)
+  const actions = {
+    proposal: ['submit_club_event_proposal', { p_club_id: fixtureId(11) }],
+    invitations: ['issue_club_event_invitation', { p_event_id: ongoing }],
+    withdrawal: ['cancel_club_event_invitation', { p_invitation_id: eventFixtureId(116) }],
+    removal: ['remove_club_event_participant', { p_registration_id: eventFixtureId(113) }],
+    walk_ins: ['register_club_event_walk_in', { p_event_id: ongoing, p_consent: true }],
+    attendance: ['record_club_event_attendance', { p_event_id: ongoing }],
+  }
+  for (const flag of eventFlags) {
+    const api = createManagementFixture('role-' + flag)
+    for (const otherFlag of eventFlags) {
+      const [name, args] = actions[otherFlag]
+      assert.equal(api.errorFor(name, args)?.code ?? null, flag === otherFlag ? null : '42501', flag + ' / ' + name)
+    }
+    const result = event => api.rpc('get_club_event_capabilities', { p_event_id: event }).data
+    assert.equal(result(ongoing).is_current_organizer, flag !== 'proposal')
+    assert.equal(result(ongoing).can_cancel_invitations, false)
+    assert.equal(result(ongoing).can_manage_participants, false)
+    assert.equal(result(upcoming).can_cancel_invitations, flag === 'withdrawal')
+    assert.equal(result(upcoming).can_manage_participants, flag === 'removal')
+  }
+  const walk = createManagementFixture('role-walk_ins')
+  assert.equal(walk.errorFor('register_club_event_walk_in', { p_event_id: upcoming, p_consent: true }).code, '42501')
+  assert.equal(walk.errorFor('register_club_event_walk_in', { p_event_id: ongoing, p_consent: false }).code, '42501')
+  assert.equal(walk.errorFor('register_club_event_walk_in', { p_event_id: ongoing, p_consent: true, p_check_in: true }).code, '42501')
+  const attend = createManagementFixture('role-attendance')
+  assert.equal(attend.errorFor('record_club_event_attendance', { p_event_id: upcoming }).code, '42501')
+  assert.equal(attend.errorFor('record_club_event_attendance', { p_event_id: ongoing, p_correction_reason: 'Synthetic' }).code, '42501')
+})
+
+test('synthetic club roles isolate delegations and recheck appointment and membership transitions', () => {
+  const [a, b, c, d, e] = [12, 11, 13, 14, 15].map(fixtureId)
+  const review = createRoleReview('role-multi-club')
+  assert(review.isLeader(a))
+  assert(review.members(b) && review.invitations(b) && !review.event(b, 'attendance'))
+  assert(review.event(c, 'attendance') && !review.members(c) && !review.event(c, 'proposal'))
+  assert(review.current(d) && !review.isOfficer(d) && !review.current(e))
+  review.set(c, { events: [] })
+  assert(!review.event(c, 'attendance'))
+  review.set(c, { events: ['attendance'], membership: 'expired' })
+  assert(!review.event(c, 'attendance') && !review.isOfficer(c))
+  review.switchAccount()
+  assert(!review.isLeader(a) && !review.isOfficer(b))
+  for (const state of ['pending', 'declined', 'dismissed', 'expired', 'removed', 'suspended']) {
+    const scenario = createRoleReview('role-' + state)
+    assert(!scenario.isOfficer(a), state)
+  }
+})

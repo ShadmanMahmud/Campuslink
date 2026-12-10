@@ -89,9 +89,10 @@ export function ClubMembership({ club, userId, isLeader }: {
       {(isLeader || term) && !restricted && club.status === 'active' && (
         <nav className="clubs-management-nav" aria-label="Club management">
           {(isLeader || permissions?.can_post || permissions?.manage_members || permissions?.manage_invitations) && <Link className="clubs-management-link" to={'/clubs/' + club.id + '/manage'}><SettingsIcon size={18} aria-hidden="true" /><span>Open Club Management</span></Link>}
-          {(isLeader || permissions?.can_post) && <div className="club-management-link-group"><h4>Event planning</h4>
+          {(isLeader || permissions?.can_post) && <div className="club-management-link-group"><h4>Event tools</h4>
           {isLeader && <Link className="clubs-management-link" to={`/clubs/${club.id}/my-events`}><CalendarDays size={18} aria-hidden="true" /><span>My Club Events</span></Link>}
-          {(isLeader || permissions?.can_post) && <Link className="clubs-management-link" to={`/clubs/${club.id}/event-proposals`}><ClipboardList size={18} aria-hidden="true" /><span>Event Proposals</span></Link>}
+          {isLeader ? <Link className="clubs-management-link" to={`/clubs/${club.id}/event-proposals`}><ClipboardList size={18} aria-hidden="true" /><span>Event Proposals</span></Link> :
+            <Link className="clubs-management-link" to={`/clubs/${club.id}/manage/events`}><CalendarDays size={18} aria-hidden="true" /><span>Club Event tools</span></Link>}
           </div>}
           <div className="club-management-link-group"><h4>Membership &amp; people</h4>
           {isLeader && <Link className="clubs-management-link" to={`/clubs/${club.id}/settings`}><SettingsIcon size={18} aria-hidden="true" /><span>Membership Settings</span></Link>}

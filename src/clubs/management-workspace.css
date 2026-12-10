@@ -174,3 +174,35 @@
 .management-event-row small { font-size: 12px; color: var(--cl-text-secondary); }
 
 .management-preview-label { margin: 0 0 10px; font-size: 12px; color: var(--cl-text-secondary); }
+
+/* The label is the touch target. Keep the native checkbox compact in each editor. */
+.club-management-surface .auth-form .clubs-checkbox,
+.event-execution .clubs-checkbox {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 9px;
+  min-height: 34px;
+}
+.club-management-surface .auth-form .clubs-checkbox input[type=checkbox],
+.event-execution .clubs-checkbox input[type=checkbox] {
+  flex: 0 0 16px;
+  inline-size: 16px;
+  block-size: 16px;
+  min-block-size: 0;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--cl-primary);
+}
+.officer-event-form fieldset { min-inline-size: 0; border: 0; padding: 0; margin: 0; }
+.officer-event-form legend { padding: 0; font-size: 13px; font-weight: 650; color: var(--cl-text-secondary); }
+.officer-event-form .clubs-actions { margin-block-start: 4px; }
+.management-metrics > a:only-child { grid-column: 1 / -1; max-width: 18rem; }
+.management-event-note { margin: 0; color: var(--cl-text-secondary); font-size: 13px; }
+.management-route .clubs-management + .clubs-management { margin-block-start: 20px; }
+.event-management-workspace .event-management-back { display: inline-flex; align-items: center; gap: 6px; }
+
+@media (max-width: 48rem) {
+  .club-management-surface .auth-form .clubs-checkbox,
+  .event-execution .clubs-checkbox { min-height: 44px; }
+}

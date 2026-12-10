@@ -15,6 +15,11 @@ const permissionLabels = { proposal: 'Propose Events', invitations: 'Invite Even
   removal: 'Remove Event Participants', walk_ins: 'Register Walk-in Participants', attendance: 'Manage Attendance' } as const
 type Permission = keyof typeof permissionLabels
 type Flags = Record<Permission, boolean>
+const permissionGroups: { label: string; options: Permission[] }[] = [
+  { label: 'Planning', options: ['proposal'] },
+  { label: 'Participants and invitations', options: ['invitations', 'withdrawal', 'removal'] },
+  { label: 'Event operations', options: ['walk_ins', 'attendance'] },
+]
 
 function PermissionEditor({ club, appointment }: { club: string; appointment: string }) {
   const [revision, setRevision] = useState(0)
@@ -33,7 +38,7 @@ function PermissionEditor({ club, appointment }: { club: string; appointment: st
     {!read && <p role="status">Loading Event permissions…</p>}
     {read?.error && <p role="alert">{read.error}</p>}
     {message && <p role="status">{message}</p>}
-    {values && <form className="auth-form" onSubmit={async event => {
+    {values && <form className="auth-form officer-event-form" onSubmit={async event => {
       event.preventDefault()
       if (!draft || lock.current) return
       lock.current = true
@@ -46,9 +51,17 @@ function PermissionEditor({ club, appointment }: { club: string; appointment: st
       } catch (failure) { setMessage(eventError(failure)) }
       finally { lock.current = false; setBusy(false); setDraft(null); setRevision(value => value + 1) }
     }}>
-      {(Object.keys(permissionLabels) as Permission[]).filter(key => !legacy || key === 'attendance' || key === 'walk_ins').map(key =>
-        <label key={key}><input type="checkbox" checked={values[key]} disabled={busy} onChange={event => setDraft({...values, [key]: event.target.checked})} /> {permissionLabels[key]}</label>)}
-      <button disabled={busy || !draft}>Save Event Permissions</button>
+      {permissionGroups.filter(group => !legacy || group.label === 'Event operations').map(group => <fieldset key={group.label} disabled={busy}>
+        <legend>{group.label}</legend>
+        {group.options.map(key => <label className="clubs-checkbox" key={key}>
+          <input type="checkbox" checked={values[key]} onChange={event => setDraft({...values, [key]: event.target.checked})} />
+          <span>{permissionLabels[key]}</span>
+        </label>)}
+      </fieldset>)}
+      <div className="clubs-actions">
+        <button className="auth-button" disabled={busy || !draft}>Save Event Permissions</button>
+        <button type="button" className="clubs-secondary" disabled={busy || !draft} onClick={() => setDraft(null)}>Cancel</button>
+      </div>
     </form>}
   </>
 }

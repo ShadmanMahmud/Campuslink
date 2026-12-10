@@ -93,3 +93,46 @@
   margin-block: 0.75rem;
 }
 .event-management-facts p { margin: 0.25rem 0; }
+
+.event-person-search {
+  display: grid;
+  grid-template-columns: minmax(8rem, auto) minmax(10rem, 1fr) auto;
+  gap: 9px;
+  align-items: end;
+  margin-block: 10px;
+  max-inline-size: 44rem;
+}
+.event-person-search label, .event-person-selected label { display: grid; gap: 4px; }
+.event-management-workspace .event-person-search :is(input,select),
+.event-management-workspace .event-person-selected input:not([type=checkbox]) {
+  color: var(--cl-text);
+  background: var(--cl-surface);
+  border: 1px solid var(--cl-border-control);
+  inline-size: 100%;
+  box-sizing: border-box;
+}
+.event-person-results { margin: 8px 0; padding: 0; list-style: none; max-inline-size: 44rem; }
+.event-person-results button {
+  inline-size: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: space-between;
+  align-items: center;
+  text-align: start;
+}
+.event-person-results li + li { margin-block-start: 4px; }
+.event-person-selected { display: grid; gap: 8px; max-inline-size: 44rem; }
+.event-person-selected > button { justify-self: start; }
+.event-management-workspace .event-management-disclosure > .clubs-card {
+  box-shadow: none;
+  margin-block: 6px;
+  padding: 8px 10px;
+}
+.event-management-workspace .event-management-disclosure > .clubs-card :is(h4,p) { margin-block: 2px; }
+.event-participation-counts { font-weight: 650; }
+
+@media (max-width: 48rem) {
+  .event-person-search { grid-template-columns: minmax(0, 1fr); }
+  .event-management-workspace :is(.event-person-search,.event-person-results,.event-person-selected) button { min-height: 44px; }
+}

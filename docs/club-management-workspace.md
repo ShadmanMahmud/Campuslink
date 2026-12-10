@@ -23,7 +23,9 @@ The overview shows counts only when an authorized read covers its complete resul
 - The local post approval example shows the distinction between an audience setting and an approval decision. The existing backend publishes authorized posts directly and exposes no club approval queue or club-wide approval policy.
 - Club appearance uses initials and an isolated settings example. Live logo and cover management depends on the deferred photo infrastructure.
 - The leadership transfer demonstration is isolated. The operational nomination, cancellation, audit history, and recipient acceptance or rejection stay in the university and student workflows. Current Leaders have no self-service transfer contract.
-- Expiry across the whole club, historical management ledgers for general membership invitations and officer appointments, and club-wide post policies require purpose-specific approved reads or writes. Officer Event discovery uses eligible discovery results and verifies per-Event management capability for each listed row. Existing direct Event links still cover authorized Events that discovery omits.
+- Expiry across the whole club, historical management ledgers for general membership invitations and officer appointments, and club-wide post policies require purpose-specific approved reads or writes. The Events destination is reachable by accepted Officers independently of proposal authority. It shows only discoverable Events with management capability, with separate proposal links when the proposal read is authorized. Existing direct Event links still cover authorized Events that discovery omits.
+
+The [authorization inventory](club-management-permissions.md) maps student, membership, posting and Event actions to the repository-defined SQL checks. The private role review covers individual Event flags, membership and appointment states, and a five-club account. Live Supabase authorization remains unverified.
 
 ## Local review
 

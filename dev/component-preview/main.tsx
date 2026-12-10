@@ -123,7 +123,7 @@ if (import.meta.env.DEV && import.meta.env.MODE === 'component-preview' && locat
     ? authEntry + (fixture === 'expired' ? '#error=access_denied' : '')
     : view === 'marketplace' ? '/marketplace' + (marketplacePaths[params.get('surface') ?? ''] ?? '')
       : view === 'clubs' ? clubPreviewPath(params.get('surface'))
-        : view === 'management' ? managementPreviewPath(params.get('surface'))
+        : view === 'management' ? managementPreviewPath(params.get('surface'), params.get('club'))
           : view === 'forums' ? forumPreviewPath(params.get('surface'))
           : view === 'messages' ? messagingPreviewPath(params.get('surface'))
             : view === 'profile' ? '/profile' : '/'

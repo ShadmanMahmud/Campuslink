@@ -1,4 +1,5 @@
 import { eventFixtureId } from './studentEventFixture'
+import { createRoleReview, eventFlags } from './managementRoleReview'
 
 type Row = Record<string, unknown>
 const id = (n: number) => '11700000-0000-4000-8000-' + String(n).padStart(12, '0')
@@ -12,8 +13,8 @@ const conceptId = eventFixtureId(105)
 const revisionId = eventFixtureId(110)
 const attendanceId = eventFixtureId(113)
 
-export function managementPreviewPath(surface: string | null) {
-  const root = '/clubs/' + hiking
+export function managementPreviewPath(surface: string | null, club?: string | null) {
+  const root = '/clubs/' + (club && /^[a-e]$/.test(club) ? id(({ a: 12, b: 11, c: 13, d: 14, e: 15 })[club] ?? 12) : hiking)
   const maker = '/clubs/' + makers
   const views: Record<string, string> = {
     overview: root + '/manage',
@@ -40,18 +41,31 @@ export function managementPreviewPath(surface: string | null) {
     'create-post': root + '/manage/posts?action=create',
     settings: root + '/settings',
     messages: root + '/manage/messages',
+    home: root,
+    about: root + '/about',
+    directory: root + '/members',
+    'student-events': root + '/events',
+    'student-event': root + '/events/' + (root.endsWith(hiking) ? eventFixtureId(1) : live),
+    'student-invitations': '/clubs/invitations',
+    'student-officer-invitations': '/clubs/invitations#officer-invitations',
+    'student-clubs': '/clubs/mine',
+    'event-tools': root + '/manage/events',
+    'event-participation': root + '/events/' + (root.endsWith(hiking) ? eventFixtureId(1) : root.endsWith(visitor) ? eventFixtureId(160) : live) + '/manage?tab=participation',
+    'cross-club-event': root + '/events/' + eventFixtureId(6) + '/manage',
+    'upcoming-participation': root + '/events/' + (root.endsWith(hiking) ? eventFixtureId(1) : eventFixtureId(2)) + '/manage?tab=participation',
   }
   return views[surface ?? 'overview'] ?? views.overview
 }
 
 export function createManagementFixture(scenario: string | null) {
+  const review = createRoleReview(scenario ?? '')
   const startedAt = new Date(Date.now() - 3600000).toISOString()
   const server = new Date().toISOString()
   const expiry = new Date(Date.now() + 3 * 86400000).toISOString()
   const leadHiking = scenario !== 'limited' && scenario !== 'officer'
-  const leaderByClub = (clubId: string) => clubId === hiking && leadHiking ? student : id(2)
-  const active = (clubId: unknown) => clubId === hiking || clubId === makers
-  const leader = (clubId: unknown) => clubId === hiking && leadHiking
+  const leader = (clubId: unknown) => review ? review.isLeader(clubId) : clubId === hiking && leadHiking
+  const leaderByClub = (clubId: string) => leader(clubId) ? student : id(2)
+  const active = (clubId: unknown) => review ? review.active(clubId) : clubId === hiking || clubId === makers
   const permitted = (clubId: unknown) => active(clubId) && scenario !== 'denied'
   const delegated = (clubId: unknown) => permitted(clubId) && (leader(clubId) || scenario !== 'limited')
   const appointments: Row[] = [
@@ -70,6 +84,7 @@ export function createManagementFixture(scenario: string | null) {
     { invitation_id: id(137), recipient_name: 'Jun Lee', purpose: 'renew', duration_months: 6, issuer_name: 'Amir Rahman', can_cancel: true, expires_at: expiry, milliseconds_until_expiry: 259200000 },
   ]
   let restricted = true, checked = false, removed = false
+  let eventOfferOpen = true, walkInRecorded = false
   const syntheticPost = {
     post_id: id(121), club_id: hiking, club_name: 'Campus Hiking Club', author_name: 'Aisha Tan',
     title: 'Trail briefing and equipment checklist', body: 'Meet at the Student Centre for a route briefing before the weekend walk.',
@@ -114,14 +129,132 @@ export function createManagementFixture(scenario: string | null) {
       can_manage_participants: organizer, can_cancel_invitations: organizer, can_edit_arrangements: !ongoing && leadHiking, can_cancel_event: !ongoing && leadHiking }
   }
 
+  const extraEvent = eventFixtureId(160)
+  const clubForEvent = (event: unknown) => event === extraEvent ? visitor :
+    [2, 4, 6].some(n => event === eventFixtureId(n)) ? makers : hiking
+  const lifecycle = (event: unknown) => [live, extraEvent].includes(String(event)) ? 'started' :
+    event === eventFixtureId(4) ? 'completed' : event === eventFixtureId(5) ? 'frozen' : 'active'
+  const extraEventDetails = {
+    event_id: extraEvent, title: 'Student Debate Practice', club_id: visitor, club_name: 'Debating Society',
+    status: 'started', effective_status: 'started', registration_mode: 'open', club_status: 'active',
+    location: 'Student Centre', starts_at: startedAt, ends_at: expiry, fee_myr: 0, capacity: 24, occupied: 2, available_places: 22,
+    essential_only: false, campus_kind: 'on_campus', audience: 'public', description: 'Synthetic practice session.',
+    frozen_at: null, effective_cancelled_at: null, server_now: server,
+  }
+  const manageInvites = (club: unknown) => review ? review.invitations(club) : delegated(club)
+  const manageMembers = (club: unknown) => review ? review.members(club) : delegated(club)
+  const postTools = (club: unknown) => review ? leader(club) || review.isOfficer(club) : permitted(club)
+  const readablePost = (row: Row) => !review || (review.active(row.club_id) && (
+    row.visibility === 'public' || (row.visibility === 'club' && review.current(row.club_id)) || postTools(row.club_id)))
+
   const errorFor = (name: string, a: Row) => {
+    if (review) {
+      const club = a.p_club_id ?? clubForEvent(a.p_event_id)
+      const eventState = lifecycle(a.p_event_id)
+      const open = eventState === 'started' || eventState === 'active'
+      const event = (flag: typeof eventFlags[number]) => review.event(club, flag)
+      const rule: Record<string, boolean> = {
+        get_club_event_proposals: event('proposal'), get_club_event_proposal: event('proposal'),
+        submit_club_event_proposal: event('proposal'),
+        get_club_event_execution: leader(club) || eventFlags.slice(1).some(event),
+        get_club_event_execution_history: event('attendance'),
+        get_club_event_participants: event('removal'), search_club_event_participants: event('removal'),
+        get_club_event_invitations: event('invitations') || event('withdrawal'),
+        search_club_event_invite_candidates: event('invitations') && open,
+        issue_club_event_invitation: event('invitations') && open,
+        issue_club_event_invitation_with_expiry: event('invitations') && open,
+        cancel_club_event_invitation: review.event(makers, 'withdrawal') && eventOfferOpen && a.p_invitation_id === eventFixtureId(116),
+        remove_club_event_participant: review.event(makers, 'removal') && !removed && a.p_registration_id === attendanceId,
+        search_club_event_execution_people: a.p_walk_in ? event('walk_ins') && open && a.p_event_id !== eventFixtureId(2) : event('attendance'),
+        register_club_event_walk_in: event('walk_ins') && open && a.p_event_id !== eventFixtureId(2) && a.p_consent === true && (!a.p_check_in || event('attendance')),
+        record_club_event_attendance: event('attendance') && eventState === 'started' && (!a.p_correction_reason || leader(club)),
+        control_club_event_execution: leader(club),
+        get_club_rejoin_restrictions_with_actor: manageMembers(club),
+        search_club_members: review.current(club),
+        remove_club_member: manageMembers(club),
+        lift_club_rejoin_restriction: manageMembers(club),
+        get_club_pending_invitation_offers_with_issuer: manageInvites(club),
+        search_club_invite_candidates_with_restrictions: manageInvites(club),
+        get_club_invitation_eligibility: manageInvites(club),
+        issue_club_membership_invitation: manageInvites(club),
+        cancel_club_membership_invitation: manageInvites(club),
+        get_club_officer_management_by_status: leader(club), search_club_officer_candidates: leader(club),
+        appoint_club_officer: leader(club), dismiss_club_officer: leader(club), set_club_officer_permissions: leader(club),
+        get_club_event_officer_permissions: leader(club), set_club_event_permission_flags: leader(club),
+        set_club_membership_settings: leader(club), create_leader_event_plan: leader(club),
+        create_club_announcement: postTools(club), create_club_post: postTools(club), create_club_post_with_images: postTools(club),
+      }
+      if (Object.hasOwn(rule, name)) return rule[name] ? null : { code: '42501' }
+    }
     if (name === 'get_club_leader_names' && scenario === 'error') return { code: 'PREVIEW_CONNECTION' }
     if (name === 'get_club_event_proposals' && !delegated(a.p_club_id)) return { code: '42501' }
     return null
   }
 
-  function rpc(name: string, a: Row): { data: unknown } | undefined {
+  function rpc(name: string, a: Row, fallback?: () => unknown): { data: unknown } | undefined {
     const result = (data: unknown) => ({ data })
+    if (review) {
+      const club = a.p_club_id ?? clubForEvent(a.p_event_id)
+      const event = (flag: typeof eventFlags[number]) => review.event(club, flag)
+      const state = lifecycle(a.p_event_id)
+      const commenced = state === 'started'
+      const open = (state === 'active' || commenced) && review.active(club)
+      const attend = event('attendance')
+      const own = (a.p_club_id ? [a.p_club_id] : [hiking, makers, visitor, id(14), id(15)]) as string[]
+      switch (name) {
+        case 'get_my_club_officer_permissions': return result([{ manage_members: manageMembers(club), manage_invitations: manageInvites(club), can_post: postTools(club) }])
+        case 'get_my_club_officer_appointments': return result(Number(a.p_offset) ? [] : own.flatMap(clubId => {
+          const status = review.raw(clubId).appointment
+          return status ? [{ appointment_id: id(500 + Number(clubId.slice(-2))), club_id: clubId,
+            club_name: clubId === hiking ? 'Campus Hiking Club' : clubId === makers ? 'Design & Makers Society' : 'Debating Society',
+            title: 'Officer', status, manage_members: manageMembers(clubId), manage_invitations: manageInvites(clubId), appointed_at: date }] : []
+        }))
+        case 'get_my_club_membership_terms': return result(own.filter(clubId => a.p_history ? ['expired','removed'].includes(review.raw(clubId).membership) :
+          ['active','suspended'].includes(review.raw(clubId).membership)).map(club_id => ({
+          id: id(520 + Number(club_id.slice(-2))), club_id, started_at: date, expires_at: review.raw(club_id).membership === 'expired' ? startedAt : expiry,
+          ended_at: review.raw(club_id).membership === 'removed' ? startedAt : null, end_reason: review.raw(club_id).membership === 'removed' ? 'removed' : null, as_of: server,
+        })))
+        case 'respond_to_club_officer_appointment': {
+          const targetClub = id(Number(String(a.p_appointment_id).slice(-2)))
+          const status = a.p_response === 'accept' ? 'accepted' : 'declined'
+          if (review.current(targetClub) && review.raw(targetClub).appointment === 'pending') review.set(targetClub, { role: status === 'accepted' ? 'officer' : 'member', appointment: status })
+          return result(review.raw(targetClub).appointment)
+        }
+        case 'join_open_club': if (club !== hiking && review.active(club)) review.set(club, { role: 'member', membership: 'active' }); return result(null)
+        case 'leave_club': if (!leader(club)) review.set(club, { role: 'visitor', membership: 'none' }); return result(null)
+        case 'get_club_event_participation_details': return result(a.p_event_id === extraEvent ? extraEventDetails : fallback?.())
+        case 'discover_club_events': return result(club === visitor && a.p_period === 'started' && !a.p_offset
+          ? [extraEventDetails].filter(row => row.title.toLowerCase().includes(String(a.p_search ?? '').toLowerCase())) : fallback?.() ?? [])
+        case 'get_club_event_capabilities': return result({ ...(fallback?.() as Row), event_id: a.p_event_id, effective_status: state,
+          is_current_leader: leader(club), is_current_organizer: eventFlags.slice(1).some(event),
+          can_invite: event('invitations') && open, can_view_invitations: event('invitations') || event('withdrawal'),
+          can_cancel_invitations: event('withdrawal') && state === 'active', can_view_participants: event('removal'),
+          can_manage_participants: event('removal') && state === 'active', can_edit_arrangements: leader(club) && state === 'active', can_cancel_event: leader(club),
+        })
+        case 'get_club_event_execution': return result({ version: 1, started_at: commenced ? startedAt : null, completed_at: null, start_available_at: date,
+          registration_open: open, attendance_open: commenced, attendance_tracked: attend ? commenced : null,
+          can_start: leader(club) && state === 'active', can_control: leader(club) && commenced,
+          can_check_in: attend && commenced, can_correct: leader(club) && commenced, can_search_attendance: attend,
+          can_walk_in: event('walk_ins') && open && a.p_event_id !== eventFixtureId(2),
+          invitation_only: a.p_event_id === eventFixtureId(2), fee_myr: 0, confirmed: 1 + Number(walkInRecorded), occupied: 2,
+          walk_ins: leader(club) ? Number(walkInRecorded) : null, checked_in: attend ? Number(checked) : null, historical_attendees: attend ? Number(checked) : null,
+        })
+        case 'get_club_event_execution_history': return result(checked ? [{ action: 'check_in', recorded_at: server, actor: 'Aisha Tan', participant: 'Maya Wong', reason: null, settings: null }] : [])
+        case 'register_club_event_walk_in': walkInRecorded = true; if (a.p_check_in) checked = true; return result(null)
+        case 'search_club_event_execution_people': {
+          const name = a.p_walk_in ? 'Alex Wong' : 'Maya Wong'
+          const hit = a.p_exact ? a.p_search === 'PREVIEW001' : name.toLowerCase().includes(String(a.p_search ?? '').toLowerCase())
+          return result(hit ? [{ person_id: attendanceId, display_name: name, checked_in: !a.p_walk_in && checked }] : [])
+        }
+        case 'search_club_event_invite_candidates': return result([{ student_uuid: id(91), display_name: 'Alex Wong', can_invite: true, ambiguous_name: false, has_pending_invitation: false, has_confirmed_registration: false }])
+        case 'issue_club_event_invitation': case 'issue_club_event_invitation_with_expiry': eventOfferOpen = true; return result(eventFixtureId(116))
+        case 'cancel_club_event_invitation': eventOfferOpen = false; return result({ status: 'cancelled' })
+        case 'get_club_event_invitations': return result([{ invitation_id: eventFixtureId(116), recipient_name: 'Kavya Raman', issuer_name: 'Aisha Tan',
+          issued_at: date, expires_at: expiry, offered_fee_myr: 0, status: eventOfferOpen ? 'pending' : 'cancelled', can_cancel: eventOfferOpen && event('withdrawal') && state === 'active' }])
+        case 'get_my_club_post_tools': return result(postTools(club))
+        case 'get_club_member_role_directory': if (!review.current(club)) return result([]); break
+      }
+    }
     switch (name) {
       case 'get_my_clubs_admin_status': return result(scenario === 'administrator')
       case 'get_club_leader_names': return result((a.p_club_ids as string[]).map(club_id => ({ club_id, leader_name: leaderByClub(club_id) === student ? 'Aisha Tan' : 'Nadia Lim' })))
@@ -135,13 +268,13 @@ export function createManagementFixture(scenario: string | null) {
         ({ id: id(147), club_id, started_at: date, expires_at: expiry, ended_at: null, end_reason: null, as_of: server })))
       case 'get_club_member_role_directory': return result(active(a.p_club_id) && !Number(a.p_offset) ? memberRows.filter(row =>
         row.role_kind === a.p_role && (!a.p_member_id || row.member_uuid === a.p_member_id)).map(row =>
-        ({ ...row, joined_at: date, can_post: row.role_kind !== 'member', can_remove: delegated(a.p_club_id) && row.role_kind === 'member',
+        ({ ...row, joined_at: date, can_post: row.role_kind !== 'member', can_remove: manageMembers(a.p_club_id) && row.role_kind === 'member',
           manage_members: false, manage_invitations: row.role_kind === 'officer' })) : [])
       case 'search_club_members': return result(memberRows.filter(row => String(row.full_name).toLowerCase().includes(String(a.p_search).toLowerCase())))
       case 'get_club_rejoin_restrictions_with_actor': return result(restricted ? [{ student_uuid: id(138), full_name: 'Samir Tan', imposed_by_name: 'Aisha Tan', can_lift: true }] : [])
       case 'lift_club_rejoin_restriction': restricted = false; return result(null)
       case 'remove_club_member': memberRows.splice(memberRows.findIndex(row => row.member_uuid === a.p_student_id), 1); return result(null)
-      case 'get_club_pending_invitation_offers_with_issuer': return result(a.p_club_id === hiking && delegated(hiking) && !Number(a.p_offset) ? offers : [])
+      case 'get_club_pending_invitation_offers_with_issuer': return result(a.p_club_id === hiking && manageInvites(hiking) && !Number(a.p_offset) ? offers : [])
       case 'search_club_invite_candidates_with_restrictions': return result(String(a.p_search).toLowerCase().includes('alex')
         ? [{ student_uuid: id(91), display_name: 'Alex Wong', restricted: false, ambiguous_name: false }] : [])
       case 'get_club_invitation_eligibility': return result([{ membership_status: 'not_a_member', purpose: 'join' }])
@@ -193,10 +326,13 @@ export function createManagementFixture(scenario: string | null) {
       case 'record_club_event_attendance': checked = true; return result(null)
       case 'remove_club_event_participant': removed = true; return result({ status: 'removed' })
       case 'get_my_club_post_tools': return result(permitted(a.p_club_id))
-      case 'search_club_posts_feed': return result(posts.filter(row => row.club_id === a.p_club_id && String(row.title).toLowerCase().includes(String(a.p_search ?? '').toLowerCase())))
-      case 'get_club_post': return result(posts.filter(row => row.post_id === a.p_post_id))
+      case 'search_club_posts_feed': return result(posts.filter(row => readablePost(row) && row.club_id === a.p_club_id && String(row.title).toLowerCase().includes(String(a.p_search ?? '').toLowerCase())))
+      case 'get_club_post': return result(posts.filter(row => readablePost(row) && row.post_id === a.p_post_id))
       case 'get_my_club_authored_posts': return result(posts.filter(row => row.author_name === 'Aisha Tan'))
-      case 'get_club_post_actions': return result(posts.map(row => ({ post_id: row.post_id, can_edit: true, can_delete: true, can_engage: true })))
+      case 'get_club_post_actions': return result(posts.filter(readablePost).map(row => ({
+        post_id: row.post_id, can_edit: postTools(row.club_id) && row.author_name === 'Aisha Tan',
+        can_delete: postTools(row.club_id) && row.author_name === 'Aisha Tan', can_engage: true,
+      })))
       case 'get_club_post_authors': return result([{ author_id: student, full_name: 'Aisha Tan', position_label: 'Club Leader' }])
       case 'get_club_post_images': return result([])
       case 'get_club_announcement_features': return result(true)
@@ -210,5 +346,5 @@ export function createManagementFixture(scenario: string | null) {
       default: return undefined
     }
   }
-  return { leaderByClub, errorFor, rpc }
+  return { leaderByClub, errorFor, rpc, review }
 }

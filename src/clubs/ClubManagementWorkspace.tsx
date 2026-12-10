@@ -16,8 +16,8 @@ import './management-workspace.css'
 
 export type ManagementPreviews = { messages?: ReactNode; settings?: ReactNode; postApprovals?: ReactNode }
 
-function MenuItems({ access, selected, onSelect, previews, eventContext }: {
-  access: ManagementAccess; selected: string; onSelect?: () => void; previews?: ManagementPreviews; eventContext: boolean
+function MenuItems({ access, selected, onSelect, previews }: {
+  access: ManagementAccess; selected: string; onSelect?: () => void; previews?: ManagementPreviews
 }) {
   const base = '/clubs/' + access.club.id
   const leader = access.role === 'Leader'
@@ -26,7 +26,7 @@ function MenuItems({ access, selected, onSelect, previews, eventContext }: {
     { id: 'members', to: base + '/manage/members', label: 'Members', icon: Users, show: true },
     { id: 'invitations', to: base + '/invitations', label: 'Invitations', icon: Mail, show: access.invitationTools },
     { id: 'officers', to: base + '/officers', label: 'Officers', icon: ShieldCheck, show: leader },
-    { id: 'events', to: leader ? dashboardPath(access.club.id, 'published') : base + '/manage/events', label: 'Events', icon: CalendarDays, show: leader || access.proposals || eventContext },
+    { id: 'events', to: leader ? dashboardPath(access.club.id, 'published') : base + '/manage/events', label: 'Events', icon: CalendarDays, show: true },
     { id: 'posts', to: base + '/manage/posts', label: 'Posts', icon: SquarePen, show: access.posts },
     { id: 'messages', to: base + '/manage/messages', label: 'Messages', icon: MessageSquare, show: true },
     { id: 'settings', to: base + '/settings', label: 'Club Settings', icon: Settings, show: leader },
@@ -110,7 +110,7 @@ function Workspace({ active, section, userId, revision, previews, children }: {
   const roster = useAsyncLoad(load, 'Club list unavailable.', revision + listRevision, 0, undefined, true, false)
   const selector = { access: active, roster: roster?.data ?? [], error: roster?.error, loading: !roster,
     retry: () => setListRevision(value => value + 1) }
-  const items = { access: active, selected: section, previews, eventContext: /\/events\/[^/]+\/manage\/?$/.test(pathname) }
+  const items = { access: active, selected: section, previews }
   useEffect(() => {
     if (panel.current?.open) panel.current.close()
     if (submitted.current) { submitted.current = false; content.current?.focus() }
