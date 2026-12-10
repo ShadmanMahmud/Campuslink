@@ -1,34 +1,43 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { ArrowLeft, ArrowUpRight, Bookmark, BookOpen, CornerDownRight, GraduationCap, LayoutGrid, MessageCircle, PenLine, Plus } from 'lucide-react'
-import { Link, NavLink, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Archive as ArchiveIcon, ArrowLeft, ArrowUpRight, BookOpen, CornerDownRight, GraduationCap, MessageCircle, PenLine, Plus, ShieldCheck } from 'lucide-react'
+import { Link, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { CompactSearch, CompactToolbar } from '../../src/ui/CompactControls'
 import { ContextMenu } from '../../src/ui/ContextMenu'
-import { ActionButton, ResultState, TabNavigation } from '../../src/ui/InteractionControls'
+import { ActionButton, ResultState, StatusBadge, TabNavigation } from '../../src/ui/InteractionControls'
 import { VisualAvatar } from '../../src/ui/VisualMedia'
+import { useConfirmation } from '../../src/ui/useConfirmation'
 import AccountMenu from '../../src/workspaces/AccountMenu'
 import { studentDestinations } from '../../src/workspaces/workspaceNavigation'
-import { forumCategories, forumDiscussions, forumPath, forumStudent, type Author, type Category, type Discussion, type DiscussionKind, type Reply } from './forumFixture'
+import { adminForumPath, forumAdmin, forumPath, forumQuestions, forumStudent } from './forumFixture'
+import { normalizeDraft, normalizeModuleCode, questionFields, questionMatches, threadOrder, updateForum, type Author, type Draft, type ForumCommand, type Question, type Reply } from './forumModel'
 import './forums-preview.css'
 
 const dateFormat = new Intl.DateTimeFormat('en-MY', { timeZone: 'Asia/Kuala_Lumpur', day: 'numeric', month: 'short', year: 'numeric' })
-type CategoryFilter = 'all' | Category
+const archiveDateFormat = new Intl.DateTimeFormat('en-MY', { timeZone: 'Asia/Kuala_Lumpur', dateStyle: 'medium', timeStyle: 'short' })
+const questionPath = (id: string, base = forumPath) => base + '/question/' + id
+const modulePath = (code: string, base: string) => base + '?' + new URLSearchParams({ module: code })
 type FeedState = 'ready' | 'empty' | 'loading' | 'error'
+type Mutate = (command: ForumCommand) => void
 
-function DateStamp({ date }: { date: string }) {
-  return <time dateTime={date}>{dateFormat.format(new Date(date))}</time>
+function DateStamp({ date, time = false }: { date: string; time?: boolean }) {
+  return <time dateTime={date}>{(time ? archiveDateFormat : dateFormat).format(new Date(date))}</time>
 }
 
-function Identity({ author, date, programme = false }: { author: Author; date: string; programme?: boolean }) {
+function Identity({ author, date, programme = false, showTime = false, edited }: { author: Author; date: string; programme?: boolean; showTime?: boolean; edited?: string }) {
   return <div className="forum-identity">
     <VisualAvatar name={author.name} />
     <div><strong>{author.name}</strong>{programme && <span className="forum-programme">{author.programme}</span>}</div>
-    <DateStamp date={date} />
+    <DateStamp date={date} time={programme || showTime} />
+    {edited && <span title={'Edited ' + archiveDateFormat.format(new Date(edited))}>Edited</span>}
   </div>
 }
 
-function CategoryLabel({ category }: { category: Category }) {
-  const item = forumCategories.find(entry => entry.id === category)!
-  return <span className="forum-category" data-tone={item.tone}>{item.name}</span>
+function ModuleLabel({ question, href }: { question: Question; href: string }) {
+  return <div className="forum-card-top">
+    <Link className="forum-module-code" to={href} aria-label={'Filter questions by ' + question.moduleCode}>{question.moduleCode}</Link>
+    <span className="forum-module-name">{question.moduleName}</span>
+    {question.archive && <StatusBadge className="forum-archived-badge" state="archived">Archived</StatusBadge>}
+  </div>
 }
 
 function ForumIllustration() {
@@ -41,141 +50,142 @@ function ForumIllustration() {
   </svg>
 }
 
-function DiscoveryHeader() {
-  return <header className="forum-banner cl-editorial-header">
-    <div className="forum-banner-copy">
-      <BookOpen size={20} aria-hidden="true" />
-      <h1 tabIndex={-1}>Academic Forums</h1>
-      <p>Ask a coursework question, share a method or find a study group.</p>
-    </div>
-    <ForumIllustration />
-  </header>
+function ForumNav() {
+  return <TabNavigation className="forum-tabs" aria-label="Academic Forums">
+    <NavLink end to={forumPath}>Browse questions</NavLink><NavLink to={forumPath + '/activity'}>My activity</NavLink>
+  </TabNavigation>
 }
 
-function DiscussionCard({ discussion }: { discussion: Discussion }) {
-  const { id, category, kind, title, body, author, date, replies } = discussion
+function BackToForum({ admin = false }: { admin?: boolean }) {
+  return <Link className="forum-back" to={admin ? adminForumPath : forumPath}><ArrowLeft size={16} aria-hidden="true" />All questions</Link>
+}
+
+function QuestionCard({ question, base, moduleHref }: { question: Question; base: string; moduleHref?: string }) {
   return <article className="forum-card">
-    <div className="forum-card-top"><CategoryLabel category={category} /><span className="forum-kind">{kind}</span></div>
-    <h3><Link to={forumPath + '/discussion/' + id}>{title}<ArrowUpRight size={16} aria-hidden="true" /></Link></h3>
-    <p className="forum-excerpt">{body.split('\n')[0]}</p>
+    <ModuleLabel question={question} href={moduleHref ?? modulePath(question.moduleCode, base)} />
+    <h3><Link to={questionPath(question.id, base)}>{question.title}<ArrowUpRight size={16} aria-hidden="true" /></Link></h3>
+    <p className="forum-excerpt">{question.body.split('\n')[0]}</p>
     <footer className="forum-card-footer">
-      <Identity author={author} date={date} />
-      <span className="forum-count"><MessageCircle size={15} aria-hidden="true" />{replies.length} {replies.length === 1 ? 'reply' : 'replies'}</span>
+      <Identity author={question.author} date={question.date} />
+      <span className="forum-count"><MessageCircle size={15} aria-hidden="true" />{question.replies.length} {question.replies.length === 1 ? 'reply' : 'replies'}</span>
     </footer>
   </article>
 }
 
-function Discovery({ discussions, state, retry }: { discussions: Discussion[]; state: FeedState; retry: () => void }) {
-  const [category, setCategory] = useState<CategoryFilter>('all')
-  const [query, setQuery] = useState('')
+function Discovery({ questions, state, retry, admin = false }: { questions: Question[]; state: FeedState; retry: () => void; admin?: boolean }) {
+  const [params, setParams] = useSearchParams()
   const [sort, setSort] = useState('latest')
-  const search = query.trim().toLowerCase()
-  const visible = discussions.filter(item =>
-    (category === 'all' || item.category === category) &&
-    [item.title, item.body, item.author.name].some(text => text.toLowerCase().includes(search)),
-  ).sort((left, right) => (sort === 'replies' ? right.replies.length - left.replies.length : 0) || right.date.localeCompare(left.date))
+  const base = admin ? adminForumPath : forumPath
+  const code = normalizeModuleCode(params.get('module') ?? '')
+  const name = params.get('course') ?? ''
+  const query = params.get('q') ?? ''
+  const status = params.get('status') ?? ''
+  const codes = [...new Set(questions.map(question => question.moduleCode))].sort()
+  const names = [...new Set(questions.map(question => question.moduleName))].sort()
+  const visible = questions.filter(question =>
+    (!status || (status === 'archived') === Boolean(question.archive)) && questionMatches(question, query, code, name),
+  ).sort((left, right) => (sort === 'replies' ? right.replies.length - left.replies.length : 0) || Date.parse(right.date) - Date.parse(left.date))
 
-  function resetFilters() {
-    setCategory('all')
-    setQuery('')
+  function filter(key: string, value: string) {
+    const next = new URLSearchParams(params)
+    if (value) next.set(key, value)
+    else next.delete(key)
+    return next
+  }
+
+  function moduleHref(module: string) {
+    const next = filter('module', module)
+    next.delete('course')
+    return base + '?' + next
   }
 
   return <>
-    <DiscoveryHeader />
-    <ForumNav />
-    <div className="forum-discovery">
-      <aside className="forum-categories" aria-labelledby="forum-categories-heading">
-        <h2 id="forum-categories-heading">Categories</h2>
-        <button aria-pressed={category === 'all'} onClick={() => setCategory('all')}><LayoutGrid size={16} aria-hidden="true" />All categories</button>
-        {forumCategories.map(item => <button key={item.id} aria-pressed={category === item.id} onClick={() => setCategory(item.id)}>
-          <span className="forum-category-dot" data-tone={item.tone} aria-hidden="true" />{item.name}
-        </button>)}
-      </aside>
-      <section className="forum-feed" aria-labelledby="forum-feed-heading">
-        <div className="forum-section-head">
-          <h2 id="forum-feed-heading">Discussions</h2>
-          <Link className="forum-primary" to={forumPath + '/new'}><Plus size={16} aria-hidden="true" />Create discussion</Link>
-        </div>
-        <CompactToolbar className="forum-toolbar" aria-label="Filter discussions">
-          <CompactSearch label="Search discussions" value={query} change={setQuery} />
-          <select className="forum-mobile-categories" aria-label="Academic category" value={category}
-            onChange={event => setCategory(event.target.value as CategoryFilter)}>
-            <option value="all">All categories</option>
-            {forumCategories.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-          </select>
-          <select aria-label="Sort discussions" value={sort} onChange={event => setSort(event.target.value)}>
-            <option value="latest">Latest</option><option value="replies">Most replies</option>
-          </select>
-        </CompactToolbar>
-        {state === 'loading' ? <ResultState kind="loading">Loading discussions…</ResultState> :
-          state === 'error' ? <ResultState kind="error" retry={retry}>Couldn’t load discussions. Try again.</ResultState> :
-          state === 'empty' || !visible.length ? <ResultState kind="empty">{state === 'empty' ? 'No discussions yet. Use Create discussion to start one.' :
-            <>No discussions match these filters. <button className="forum-inline" onClick={resetFilters}>Clear filters</button></>}</ResultState> :
-            <div className="forum-list">{visible.map(discussion => <DiscussionCard key={discussion.id} discussion={discussion} />)}</div>}
-      </section>
-    </div>
+    {admin ? <header className="forum-admin-header">
+      <span className="forum-admin-mark"><ShieldCheck size={21} aria-hidden="true" /></span>
+      <div className="forum-page-heading"><h1 tabIndex={-1}>Academic Forum Management</h1><p>Review questions, reply threads and archive records.</p></div>
+    </header> : <>
+      <header className="forum-banner cl-editorial-header"><div className="forum-banner-copy">
+        <BookOpen size={20} aria-hidden="true" /><h1 tabIndex={-1}>Academic Forums</h1>
+        <p>Coursework discussions for verified Taylor’s students.</p>
+      </div><ForumIllustration /></header>
+      <ForumNav />
+    </>}
+    <section className="forum-feed" aria-labelledby="forum-feed-heading">
+      <div className="forum-section-head">
+        <h2 id="forum-feed-heading">Questions</h2>
+        {!admin && <Link className="forum-primary" to={forumPath + '/new'}><Plus size={16} aria-hidden="true" />Ask Question</Link>}
+      </div>
+      <CompactToolbar className="forum-toolbar" aria-label="Filter questions">
+        <CompactSearch label="Search questions" value={query} change={value => setParams(filter('q', value), { replace: true })} />
+        <select aria-label="Filter by module code" value={code} onChange={event => setParams(filter('module', event.target.value))}>
+          <option value="">All modules</option>
+          {code && !codes.includes(code) && <option value={code}>{code}</option>}
+          {codes.map(module => <option key={module}>{module}</option>)}
+        </select>
+        <select aria-label="Filter by course name" value={name} onChange={event => setParams(filter('course', event.target.value))}>
+          <option value="">All courses</option>
+          {name && !names.includes(name) && <option value={name}>{name}</option>}
+          {names.map(course => <option key={course}>{course}</option>)}
+        </select>
+        <select aria-label="Question status" value={status} onChange={event => setParams(filter('status', event.target.value))}>
+          <option value="">All statuses</option><option value="active">Active</option><option value="archived">Archived</option>
+        </select>
+        <select aria-label="Sort questions" value={sort} onChange={event => setSort(event.target.value)}>
+          <option value="latest">Latest</option><option value="replies">Most replies</option>
+        </select>
+      </CompactToolbar>
+      {state === 'loading' ? <ResultState kind="loading">Loading questions…</ResultState> :
+        state === 'error' ? <ResultState kind="error" retry={retry}>Couldn’t load questions. Try again.</ResultState> :
+          !visible.length ? <ResultState kind="empty">{!questions.length ? 'No questions yet.' :
+            <>No questions match these filters. <button className="forum-inline" onClick={() => setParams({})}>Clear filters</button></>}</ResultState> :
+            <div className="forum-list">{visible.map(question => <QuestionCard key={question.id} question={question}
+              base={base} moduleHref={moduleHref(question.moduleCode)} />)}</div>}
+    </section>
   </>
 }
 
-function ForumNav() {
-  return <TabNavigation className="forum-tabs" aria-label="Academic Forums">
-    <NavLink end to={forumPath}>Browse discussions</NavLink><NavLink to={forumPath + '/activity'}>My activity</NavLink>
-  </TabNavigation>
-}
-
-function BackToForum() {
-  return <Link className="forum-back" to={forumPath}><ArrowLeft size={16} aria-hidden="true" />All discussions</Link>
-}
-
-function ReplyCard({ reply, highlight }: { reply: Reply; highlight?: boolean }) {
-  return <article id={reply.id} tabIndex={-1} className="forum-reply" data-answer={reply.kind === 'Answer' || undefined} data-highlight={highlight || undefined}>
-    <div className="forum-reply-label">{reply.kind === 'Answer' && <CornerDownRight size={16} aria-hidden="true" />}{reply.kind === 'Answer' ? 'Answer' : 'Discussion reply'}</div>
-    <Identity author={reply.author} date={reply.date} programme />
-    <p>{reply.body}</p>
-  </article>
-}
-
-function ReplyComposer({ question, add }: { question: boolean; add: (body: string, kind: Reply['kind']) => void }) {
-  const [body, setBody] = useState('')
-  const [kind, setKind] = useState<Reply['kind']>(question ? 'Answer' : 'Comment')
-  const [error, setError] = useState(false)
-  const [posted, setPosted] = useState(false)
+function ReplyComposer({ parent, edit, save, cancel }: { parent?: Reply; edit?: Reply; save: (body: string) => void; cancel?: () => void }) {
+  const id = useId()
+  const [body, setBody] = useState(edit?.body ?? '')
+  const [error, setError] = useState('')
   const input = useRef<HTMLTextAreaElement>(null)
+  const contextual = Boolean(parent || edit)
+  useEffect(() => { if (contextual) input.current?.focus() }, [contextual])
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!body.trim()) { setError(true); input.current?.focus(); return }
-    add(body.trim(), kind)
-    setBody('')
-    setError(false)
-    setPosted(true)
+    if (!body.trim()) { setError('Enter a reply before saving.'); input.current?.focus(); return }
+    try {
+      save(body)
+      setBody('')
+      setError('')
+    } catch (failure) { setError(failure instanceof Error ? failure.message : 'Couldn’t save the reply.') }
   }
 
-  return <form className="forum-form forum-composer" onSubmit={submit} noValidate>
-    <div className="forum-section-head"><h2>Write a reply</h2>
-      {question && <select value={kind} aria-label="Reply type" onChange={event => setKind(event.target.value as Reply['kind'])}>
-        <option value="Answer">Answer</option><option value="Comment">Discussion reply</option>
-      </select>}
+  const label = edit ? 'Edit reply' : parent ? 'Reply to ' + parent.author.name : 'Reply to question'
+  return <form className={'forum-form forum-composer' + (contextual ? ' forum-composer-context' : '')} onSubmit={submit} noValidate>
+    <h3>{label}</h3>
+    {parent && <p className="forum-excerpt">{parent.body}</p>}
+    <label className="activity-sr-only" htmlFor={id}>{label}</label>
+    <textarea ref={input} id={id} rows={3} maxLength={2000} required aria-invalid={Boolean(error) || undefined}
+      aria-describedby={error ? id + '-error' : undefined} placeholder="Write a reply"
+      value={body} onChange={event => { setBody(event.target.value); setError('') }} />
+    {error && <p id={id + '-error'} className="forum-error" role="alert">{error}</p>}
+    <div className="forum-form-actions">
+      <ActionButton type="submit" variant="primary">{edit ? 'Save reply' : 'Post reply'}</ActionButton>
+      {cancel && <ActionButton variant="ghost" onClick={cancel}>Cancel</ActionButton>}
     </div>
-    <label className="activity-sr-only" htmlFor="forum-reply-body">Reply text</label>
-    <textarea ref={input} id="forum-reply-body" rows={3} maxLength={2000} required aria-invalid={error || undefined}
-      aria-describedby={error ? 'forum-reply-error' : undefined} placeholder="Share an explanation or ask a follow-up."
-      value={body} onChange={event => { setBody(event.target.value); setError(false); setPosted(false) }} />
-    {error && <p id="forum-reply-error" className="forum-error" role="alert">Enter a reply before posting.</p>}
-    <div className="forum-form-actions"><ActionButton type="submit" variant="primary">Post reply</ActionButton>
-      <span role="status">{posted ? 'Reply added to this preview.' : ''}</span></div>
   </form>
 }
 
-function DiscussionDetails({ discussions, saved, toggleSave, addReply }: {
-  discussions: Discussion[]; saved: string[]; toggleSave: (id: string) => void
-  addReply: (id: string, body: string, kind: Reply['kind']) => void
-}) {
+function QuestionDetails({ questions, mutate, admin = false }: { questions: Question[]; mutate: Mutate; admin?: boolean }) {
   const { id } = useParams()
   const { hash, state } = useLocation()
-  const discussion = discussions.find(item => item.id === id)
-  const newlyCreated = state === 'created'
+  const question = questions.find(item => item.id === id)
+  const [composer, setComposer] = useState<{ id: string; edit: boolean }>()
   const [notice, setNotice] = useState('')
+  const { confirm, dialog } = useConfirmation()
+  const base = admin ? adminForumPath : forumPath
 
   useEffect(() => {
     if (!hash) return
@@ -184,132 +194,189 @@ function DiscussionDetails({ discussions, saved, toggleSave, addReply }: {
     reply?.scrollIntoView({ block: 'nearest' })
   }, [hash])
 
-  if (!discussion) return <><BackToForum /><h1 tabIndex={-1}>Discussion unavailable</h1><ResultState kind="empty">This discussion isn’t in the preview.</ResultState></>
+  if (!question) return <><BackToForum admin={admin} /><h1 tabIndex={-1}>Question unavailable</h1><ResultState kind="empty">This question isn’t in the preview.</ResultState></>
+  const current = question
+  const archived = current.archive
+  const canContribute = !admin && !archived
 
-  const isSaved = saved.includes(discussion.id)
-  const answers = discussion.replies.filter(reply => reply.kind === 'Answer')
-  const comments = discussion.replies.filter(reply => reply.kind === 'Comment')
+  function closeComposer(replyId: string) {
+    setComposer(undefined)
+    document.getElementById(replyId)?.focus({ preventScroll: true })
+  }
+
+  function postReply(parentId: string | null, body: string) {
+    mutate({ type: 'post-reply', id: current.id, parentId, replyId: crypto.randomUUID(), body })
+    setNotice('Reply posted in this preview.')
+    if (parentId) closeComposer(parentId)
+  }
+
+  function archiveQuestion() {
+    void confirm({
+      title: 'Archive this question?',
+      description: 'The question and existing replies will remain discoverable and read-only.',
+      requiredReason: 'Archive reason',
+      confirmLabel: 'Archive question', destructive: true,
+    }, async reason => {
+      mutate({ type: 'archive', id: current.id, reason: reason ?? '' })
+      setNotice('Question archived.')
+    })
+  }
+
   return <div className="forum-reading">
-    <BackToForum />
+    <BackToForum admin={admin} />
     <article className="forum-thread">
-      <div className="forum-thread-top"><div className="forum-card-top"><CategoryLabel category={discussion.category} /><span className="forum-kind">{discussion.kind}</span></div>
-        <ContextMenu label="Discussion actions" actions={[{ label: isSaved ? 'Remove bookmark' : 'Bookmark discussion',
-          icon: <Bookmark size={16} aria-hidden="true" />, run: () => { toggleSave(discussion.id); setNotice(isSaved ? 'Bookmark removed.' : 'Discussion bookmarked for this preview.') } }]} />
+      <div className="forum-thread-top">
+        <ModuleLabel question={current} href={modulePath(current.moduleCode, base)} />
+        {!archived && (admin ? <ContextMenu label="Moderation actions" actions={[
+          { label: 'Archive question', icon: <ArchiveIcon size={16} aria-hidden="true" />, run: archiveQuestion },
+        ]} /> : current.author.id === forumStudent.id && <ContextMenu label="Question actions" actions={[
+          { label: 'Edit question', icon: <PenLine size={16} aria-hidden="true" />, to: questionPath(current.id) + '/edit' },
+        ]} />)}
       </div>
-      <h1 tabIndex={-1}>{discussion.title}</h1>
-      <Identity author={discussion.author} date={discussion.date} programme />
-      <p className="forum-thread-body">{discussion.body}</p>
-      <span role="status" className="forum-thread-notice">{notice || (newlyCreated ? 'Discussion created in this preview.' : '')}</span>
+      <h1 tabIndex={-1}>{current.title}</h1>
+      <Identity author={current.author} date={current.date} programme edited={current.editedAt} />
+      <p className="forum-thread-body">{current.body}</p>
     </article>
+    {archived && <section className="forum-archive" aria-label="Archived discussion">
+      <div><ArchiveIcon size={18} aria-hidden="true" /><strong>This discussion is archived and read-only.</strong></div>
+      {admin && <dl>
+        <div><dt>Archive reason</dt><dd>{archived.reason}</dd></div>
+        <div><dt>Archived by</dt><dd>{archived.administrator.name}</dd></div>
+        <div><dt>Archived on (Malaysia time)</dt><dd><DateStamp date={archived.date} time /></dd></div>
+      </dl>}
+    </section>}
+    <div className="forum-thread-notice" role="status">{notice || (state === 'created' ? 'Question published in this preview.' : state === 'edited' ? 'Question updated in this preview.' : '')}</div>
     <section className="forum-replies" aria-labelledby="forum-replies-heading">
-      <h2 id="forum-replies-heading">Replies <span>{discussion.replies.length}</span></h2>
-      {!discussion.replies.length && <ResultState kind="empty">No replies yet. Add the first reply below.</ResultState>}
-      {[...answers, ...comments].map(reply => <ReplyCard key={reply.id} reply={reply} highlight={hash === '#' + reply.id} />)}
+      <h2 id="forum-replies-heading">Replies <span>{current.replies.length}</span></h2>
+      {!current.replies.length && <ResultState kind="empty">No replies yet.</ResultState>}
+      {threadOrder(current).map(({ reply, depth, parent }) => {
+        const replyOpen = canContribute && composer?.id === reply.id
+        return <article id={reply.id} tabIndex={-1} key={reply.id} className="forum-reply"
+          data-depth={Math.min(depth, 3)} data-highlight={hash === '#' + reply.id || undefined}>
+          {parent && <Link className="forum-reply-parent" to={{ hash: '#' + parent.id }}><CornerDownRight size={14} aria-hidden="true" />In reply to {parent.author.name}</Link>}
+          <div className="forum-thread-top">
+            <Identity author={reply.author} date={reply.date} showTime edited={reply.editedAt} />
+            {canContribute && reply.author.id === forumStudent.id && <ContextMenu label={'Actions for reply from ' + reply.author.name}
+              actions={[{ label: 'Edit reply', icon: <PenLine size={16} aria-hidden="true" />, run: () => setComposer({ id: reply.id, edit: true }) }]} />}
+          </div>
+          <p>{reply.body}</p>
+          {canContribute && !replyOpen && <ActionButton className="forum-reply-action" variant="ghost" onClick={() => setComposer({ id: reply.id, edit: false })}>Reply</ActionButton>}
+          {replyOpen && <ReplyComposer key={String(composer.edit)} parent={composer.edit ? undefined : reply} edit={composer.edit ? reply : undefined}
+            cancel={() => closeComposer(reply.id)} save={body => {
+              if (!composer.edit) { postReply(reply.id, body); return }
+              mutate({ type: 'edit-reply', id: current.id, replyId: reply.id, body })
+              setNotice('Reply updated in this preview.')
+              closeComposer(reply.id)
+            }} />}
+        </article>
+      })}
     </section>
-    <ReplyComposer key={discussion.id} question={discussion.kind === 'Question'} add={(body, kind) => addReply(discussion.id, body, kind)} />
+    {canContribute && <ReplyComposer save={body => postReply(null, body)} />}
+    {dialog}
   </div>
 }
 
-function CreateDiscussion({ add, failFirst }: { add: (draft: Pick<Discussion, 'title' | 'body' | 'category' | 'kind'>) => void; failFirst: boolean }) {
-  const [title, setTitle] = useState('')
-  const [category, setCategory] = useState<Category | ''>('')
-  const [kind, setKind] = useState<DiscussionKind>('Question')
-  const [body, setBody] = useState('')
+function QuestionEditor({ questions, mutate, editing = false, failFirst = false }: { questions: Question[]; mutate: Mutate; editing?: boolean; failFirst?: boolean }) {
+  const { id } = useParams()
+  const question = editing ? questions.find(item => item.id === id) : undefined
+  if (editing && (!question || question.archive || question.author.id !== forumStudent.id)) {
+    return <><BackToForum /><h1 tabIndex={-1}>Editing unavailable</h1><ResultState kind="error">Only the author of an active question can edit it.</ResultState></>
+  }
+  return <QuestionForm key={question?.id ?? 'new'} question={question} questions={questions} mutate={mutate} failFirst={failFirst} />
+}
+
+function QuestionForm({ question, questions, mutate, failFirst }: { question?: Question; questions: Question[]; mutate: Mutate; failFirst: boolean }) {
+  const [draft, setDraft] = useState<Draft>(question ? normalizeDraft(question) : { title: '', body: '', moduleCode: '', moduleName: '' })
   const [validated, setValidated] = useState(false)
-  const [saveFailed, setSaveFailed] = useState(false)
+  const [saveError, setSaveError] = useState('')
+  const [simulated, setSimulated] = useState(false)
+  const navigate = useNavigate()
   const id = useId()
-  const titleRef = useRef<HTMLInputElement>(null)
-  const categoryRef = useRef<HTMLSelectElement>(null)
-  const bodyRef = useRef<HTMLTextAreaElement>(null)
-  const fields = [
-    { invalid: title.trim().length < 8, ref: titleRef },
-    { invalid: !category, ref: categoryRef },
-    { invalid: body.trim().length < 20, ref: bodyRef },
-  ]
+  const normalized = normalizeDraft(draft)
+  const invalid = (key: keyof Draft) => !normalized[key] || normalized[key].length > questionFields[key].max
+  const back = question ? questionPath(question.id) : forumPath
+  const modules = [...new Set(questions.map(item => item.moduleCode))].sort()
+  const names = [...new Set(questions.map(item => item.moduleName))].sort()
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setValidated(true)
-    const firstInvalid = fields.find(field => field.invalid)
-    if (firstInvalid) { firstInvalid.ref.current?.focus(); return }
-    if (!category) return
-    if (failFirst && !saveFailed) { setSaveFailed(true); return }
-    add({ title: title.trim(), body: body.trim(), category, kind })
+    const firstInvalid = (['title', 'moduleCode', 'moduleName', 'body'] as const).find(invalid)
+    if (firstInvalid) { event.currentTarget.querySelector<HTMLElement>('[name="' + firstInvalid + '"]')?.focus(); return }
+    if (failFirst && !simulated) { setSimulated(true); setSaveError('Couldn’t publish the question. Your draft is still here. Try again.'); return }
+    const nextId = question?.id ?? crypto.randomUUID()
+    try {
+      mutate({ type: question ? 'edit-question' : 'create', id: nextId, draft: normalized })
+      void navigate(questionPath(nextId), { state: question ? 'edited' : 'created', replace: true })
+    } catch (failure) { setSaveError(failure instanceof Error ? failure.message : 'Couldn’t save the question.') }
   }
 
-  function validation(index: number, message: string) {
-    return validated && fields[index].invalid ? <span className="forum-error" id={id + index} role="alert">{message}</span> : null
-  }
-  function describe(index: number) {
-    const invalid = validated && fields[index].invalid
-    return { 'aria-invalid': invalid || undefined, 'aria-describedby': invalid ? id + index : undefined }
+  function field(key: keyof Draft) {
+    const spec = questionFields[key]
+    const hasError = validated && invalid(key)
+    const list = key === 'moduleCode' ? id + '-codes' : key === 'moduleName' ? id + '-names' : undefined
+    const props = { id: id + key, name: key, value: draft[key], maxLength: spec.max, required: true, 'aria-invalid': hasError || undefined,
+      'aria-describedby': hasError ? id + key + '-error' : list ? id + '-module-help' : undefined,
+      onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setDraft(current => ({ ...current, [key]: event.target.value })),
+    }
+    return <div className="forum-form-field">
+      <label htmlFor={props.id}>{spec.label}</label>
+      {key === 'body' ? <textarea {...props} rows={5} placeholder="Explain what you’re trying to understand." /> :
+        <input {...props} list={list} autoComplete="off" placeholder={key === 'moduleCode' ? 'e.g. RES204' : key === 'moduleName' ? 'e.g. Qualitative Research Methods' : 'What would you like to ask?'}
+          onBlur={key === 'moduleCode' ? () => setDraft(current => ({ ...current, moduleCode: normalizeModuleCode(current.moduleCode) })) : undefined} />}
+      {hasError && <span className="forum-error" id={id + key + '-error'} role="alert">{normalized[key] ? 'Use at most ' + spec.max + ' characters.' : spec.message}</span>}
+    </div>
   }
 
   return <div className="forum-reading">
     <BackToForum />
     <section className="forum-editor">
-      <div className="forum-editor-heading"><PenLine size={20} aria-hidden="true" /><h1 tabIndex={-1}>Create discussion</h1><p>Give classmates enough context to respond.</p></div>
+      <div className="forum-editor-heading"><PenLine size={20} aria-hidden="true" /><h1 tabIndex={-1}>{question ? 'Edit question' : 'Ask Question'}</h1></div>
       <form className="forum-form" onSubmit={submit} noValidate>
-        <label>Discussion title
-          <input ref={titleRef} required maxLength={120} value={title} {...describe(0)}
-            placeholder="What would you like to discuss?" onChange={event => setTitle(event.target.value)} />
-          {validation(0, 'Enter a title with at least 8 characters.')}
-        </label>
-        <div className="forum-form-fields">
-          <label>Category
-            <select ref={categoryRef} required value={category} {...describe(1)} onChange={event => setCategory(event.target.value as Category | '')}>
-              <option value="">Choose a category</option>
-              {forumCategories.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-            </select>
-            {validation(1, 'Choose a category.')}
-          </label>
-          <label>Discussion type
-            <select value={kind} onChange={event => setKind(event.target.value as DiscussionKind)}>
-              <option>Question</option><option>Discussion</option>
-            </select>
-          </label>
-        </div>
-        <label>Content
-          <textarea ref={bodyRef} rows={6} required maxLength={4000} value={body} {...describe(2)}
-            placeholder="Include the question, what you’ve tried, or a starting point for discussion."
-            onChange={event => setBody(event.target.value)} />
-          {validation(2, 'Enter at least 20 characters of context.')}
-        </label>
-        {saveFailed && <p className="forum-error" role="alert">Couldn’t post this discussion. Your draft is still here. Try again.</p>}
-        <div className="forum-form-actions"><ActionButton type="submit" variant="primary">Post discussion</ActionButton><Link to={forumPath}>Cancel</Link></div>
+        {field('title')}
+        <div className="forum-form-fields">{field('moduleCode')}{field('moduleName')}</div>
+        <p className="forum-module-help" id={id + '-module-help'}>Use a suggested module or enter your own.</p>
+        <datalist id={id + '-codes'}>{modules.map(code => <option key={code} value={code} />)}</datalist>
+        <datalist id={id + '-names'}>{names.map(name => <option key={name} value={name} />)}</datalist>
+        {field('body')}
+        {saveError && <p className="forum-error" role="alert">{saveError}</p>}
+        <div className="forum-form-actions"><ActionButton type="submit" variant="primary">{question ? 'Save question' : 'Publish Question'}</ActionButton><Link to={back}>Cancel</Link></div>
       </form>
     </section>
   </div>
 }
 
-function PersonalActivity({ discussions }: { discussions: Discussion[] }) {
-  const { search } = useLocation()
-  const showReplies = new URLSearchParams(search).get('tab') === 'replies'
-  const own = discussions.filter(item => item.author === forumStudent)
-  const replies = discussions.flatMap(thread => thread.replies.filter(reply => reply.author === forumStudent)
-    .map(reply => ({ thread, reply }))).sort((a, b) => b.reply.date.localeCompare(a.reply.date))
+function PersonalActivity({ questions }: { questions: Question[] }) {
+  const [params] = useSearchParams()
+  const showReplies = params.get('tab') === 'replies'
+  const own = questions.filter(question => question.author.id === forumStudent.id)
+  const replies = questions.flatMap(question => question.replies.filter(reply => reply.author.id === forumStudent.id)
+    .map(reply => ({ question, reply }))).sort((a, b) => Date.parse(b.reply.date) - Date.parse(a.reply.date))
   return <>
-    <header className="forum-page-heading"><h1 tabIndex={-1}>My academic activity</h1><p>Find the discussions you started and the replies you contributed.</p></header>
+    <header className="forum-page-heading"><h1 tabIndex={-1}>My academic activity</h1><p>Find your questions and return to replies you posted.</p></header>
     <ForumNav />
     <section className="forum-reading forum-personal" aria-label="My academic contributions">
       <nav className="forum-personal-switch" aria-label="Activity type">
-        <Link aria-current={!showReplies ? 'page' : undefined} to={forumPath + '/activity'}>My discussions</Link>
-        <Link aria-current={showReplies ? 'page' : undefined} to={forumPath + '/activity?tab=replies'}>My replies</Link>
+        <Link aria-current={!showReplies ? 'page' : undefined} to={forumPath + '/activity'}>My Questions</Link>
+        <Link aria-current={showReplies ? 'page' : undefined} to={forumPath + '/activity?tab=replies'}>My Replies</Link>
       </nav>
-      {showReplies ? replies.length ? <div className="forum-list">{replies.map(({ thread, reply }) =>
+      {showReplies ? replies.length ? <div className="forum-list">{replies.map(({ question, reply }) =>
         <article key={reply.id} className="forum-card">
-          <div className="forum-card-top"><CategoryLabel category={thread.category} /><DateStamp date={reply.date} /></div>
-          <h2><Link to={forumPath + '/discussion/' + thread.id + '#' + reply.id}>{thread.title}<ArrowUpRight size={16} aria-hidden="true" /></Link></h2>
+          <ModuleLabel question={question} href={modulePath(question.moduleCode, forumPath)} />
+          <h2><Link to={questionPath(question.id) + '#' + reply.id}>{question.title}<ArrowUpRight size={16} aria-hidden="true" /></Link></h2>
           <p className="forum-excerpt">{reply.body}</p>
-        </article>)}</div> : <ResultState kind="empty">You haven’t replied to any discussions yet.</ResultState> :
-        own.length ? <div className="forum-list">{own.map(discussion => <DiscussionCard key={discussion.id} discussion={discussion} />)}</div> :
-          <ResultState kind="empty">You haven’t started any discussions yet.</ResultState>}
+          <div className="forum-reply-date"><DateStamp date={reply.date} /></div>
+        </article>)}</div> : <ResultState kind="empty">You haven’t replied to any questions yet.</ResultState> :
+        own.length ? <div className="forum-list">{own.map(question => <QuestionCard key={question.id} question={question} base={forumPath} />)}</div> :
+          <ResultState kind="empty">You haven’t posted any questions yet.</ResultState>}
     </section>
   </>
 }
 
 function PreviewFrame({ children }: { children: ReactNode }) {
   const { pathname, hash } = useLocation()
+  const navigate = useNavigate()
+  const admin = pathname.startsWith(adminForumPath)
   const main = useRef<HTMLElement>(null)
   useEffect(() => {
     if (hash) return
@@ -317,47 +384,46 @@ function PreviewFrame({ children }: { children: ReactNode }) {
     window.scrollTo({ top: 0 })
   }, [pathname, hash])
 
-  return <div className="workspace-shell" data-workspace="student" data-sidebar="expanded">
+  return <div className="workspace-shell" data-workspace={admin ? 'administrator' : 'student'} data-sidebar={admin ? 'hidden' : 'expanded'}>
     <header className="workspace-header">
-      <Link className="wordmark" to={forumPath}><span className="workspace-mark"><GraduationCap aria-hidden="true" /></span>CampusLink</Link>
-      <AccountMenu studentWorkspace pathname={pathname} verifiedStudent profileName={forumStudent.name} onWorkspaceChange={() => {}}>{null}</AccountMenu>
+      <Link className="wordmark" to={admin ? adminForumPath : forumPath}><span className="workspace-mark"><GraduationCap aria-hidden="true" /></span>CampusLink</Link>
+      <AccountMenu studentWorkspace={false} pathname={pathname} verifiedStudent={false} profileName={admin ? forumAdmin.name : forumStudent.name}
+        mode={admin ? 'administrator' : 'student'} onWorkspaceChange={mode => void navigate(mode === 'administrator' ? adminForumPath : forumPath)}>{null}</AccountMenu>
     </header>
-    <nav className="workspace-navigation" aria-label="Campus sections">
+    {!admin && <nav className="workspace-navigation" aria-label="Campus sections">
       {studentDestinations.map(({ to, label, mobileLabel, icon: Icon }) => to === forumPath
         ? <NavLink key={to} to={to} data-short={mobileLabel} aria-label={label}><Icon aria-hidden="true" /><span className="workspace-nav-label">{label}</span></NavLink>
         : <span key={to} className="forum-shell-preview-link" data-short={mobileLabel} aria-disabled="true" aria-label={label}><Icon aria-hidden="true" /><span className="workspace-nav-label">{label}</span></span>)}
-    </nav>
+    </nav>}
     <div className="workspace-content"><main ref={main} className="forum-preview">
-      <div className="forum-preview-label">Design preview · fictional data</div>
+      <div className="forum-preview-label">{admin ? 'Administrator design preview · fictional data' : 'Design preview · fictional data'}</div>
       {children}
     </main></div>
   </div>
 }
 
 export function ForumsPreview({ fixture }: { fixture: string | null }) {
-  const [discussions, setDiscussions] = useState(fixture === 'empty' ? [] : forumDiscussions)
+  const [questions, setQuestions] = useState(fixture === 'empty' ? [] : forumQuestions)
+  const current = useRef(questions)
   const [state, setState] = useState<FeedState>(fixture === 'empty' || fixture === 'loading' || fixture === 'error' ? fixture : 'ready')
-  const [saved, setSaved] = useState<string[]>([])
-  const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const actor = pathname.startsWith(adminForumPath) ? forumAdmin : forumStudent
 
-  function addDiscussion(draft: Pick<Discussion, 'title' | 'body' | 'category' | 'kind'>) {
-    const id = crypto.randomUUID()
-    setDiscussions(items => [{ ...draft, id, author: forumStudent, date: new Date().toISOString(), replies: [] }, ...items])
+  function mutate(command: ForumCommand) {
+    const next = updateForum(current.current, actor, command, new Date().toISOString())
+    current.current = next
+    setQuestions(next)
     setState('ready')
-    void navigate(forumPath + '/discussion/' + id, { state: 'created' })
-  }
-
-  function addReply(id: string, body: string, kind: Reply['kind']) {
-    const reply = { id: crypto.randomUUID(), body, kind, date: new Date().toISOString(), author: forumStudent }
-    setDiscussions(items => items.map(item => item.id === id ? { ...item, replies: [...item.replies, reply] } : item))
   }
 
   return <PreviewFrame><Routes>
-    <Route path={forumPath} element={<Discovery discussions={discussions} state={state} retry={() => setState('ready')} />} />
-    <Route path={forumPath + '/discussion/:id'} element={<DiscussionDetails discussions={discussions} saved={saved} addReply={addReply}
-      toggleSave={id => setSaved(items => items.includes(id) ? items.filter(item => item !== id) : [...items, id])} />} />
-    <Route path={forumPath + '/new'} element={<CreateDiscussion add={addDiscussion} failFirst={fixture === 'submit-error'} />} />
-    <Route path={forumPath + '/activity'} element={<PersonalActivity discussions={discussions} />} />
+    <Route path={forumPath} element={<Discovery questions={questions} state={state} retry={() => setState('ready')} />} />
+    <Route path={adminForumPath} element={<Discovery admin questions={questions} state={state} retry={() => setState('ready')} />} />
+    <Route path={forumPath + '/question/:id'} element={<QuestionDetails key={pathname} questions={questions} mutate={mutate} />} />
+    <Route path={adminForumPath + '/question/:id'} element={<QuestionDetails key={pathname} admin questions={questions} mutate={mutate} />} />
+    <Route path={forumPath + '/new'} element={<QuestionEditor questions={questions} mutate={mutate} failFirst={fixture === 'submit-error'} />} />
+    <Route path={forumPath + '/question/:id/edit'} element={<QuestionEditor editing questions={questions} mutate={mutate} />} />
+    <Route path={forumPath + '/activity'} element={<PersonalActivity questions={questions} />} />
     <Route path="*" element={<><BackToForum /><h1 tabIndex={-1}>Academic Forums preview</h1><ResultState kind="empty">Open Academic Forums to continue the preview.</ResultState></>} />
   </Routes></PreviewFrame>
 }
