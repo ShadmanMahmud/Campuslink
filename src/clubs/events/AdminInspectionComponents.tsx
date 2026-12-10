@@ -3,11 +3,11 @@ import { getAdminClubChoices } from './adminClubChoices'
 import { useAdminEventRead } from './useAdminEvent'
 import { malaysiaDate } from './studentEventPresentation'
 
-export function AdminClubFilter({ userId, value, change, revision }: { userId: string; value: string; change: (id: string) => void; revision: number }) {
+export function AdminClubFilter({ userId, value, change, revision, compact }: { userId: string; value: string; change: (id: string) => void; revision: number; compact?: boolean }) {
   const [page, setPage] = useState(0)
   const load = useCallback((signal: AbortSignal) => getAdminClubChoices(page, signal), [page])
   const read = useAdminEventRead(userId, load, revision)
-  return <section aria-label="Club filter"><label>Filter by Club<select value={value} onChange={e => change(e.target.value)}><option value="">All Clubs</option>{value && !read?.data?.some(club => club.id === value) && <option value={value}>Selected Club</option>}{read?.data?.slice(0, 20).map(club => <option key={club.id} value={club.id}>{club.name} ({club.status})</option>)}</select></label>{!read && <p role="status">Loading Club choices…</p>}{read?.error && <p role="alert">{read.error}</p>}{(page>0 || (read?.data?.length??0)>20) && <div className="clubs-actions"><button disabled={!page || !read} onClick={() => setPage(p => p - 1)}>Previous Club Choices</button><span>Club choices page {page + 1}</span><button disabled={!read || (read.data?.length ?? 0) <= 20} onClick={() => setPage(p => p + 1)}>More Club Choices</button></div>}</section>
+  return <section aria-label="Club filter"><label><span className={compact ? 'activity-sr-only' : undefined}>Filter by Club</span><select value={value} onChange={e => change(e.target.value)}><option value="">All Clubs</option>{value && !read?.data?.some(club => club.id === value) && <option value={value}>Selected Club</option>}{read?.data?.slice(0, 20).map(club => <option key={club.id} value={club.id}>{club.name} ({club.status})</option>)}</select></label>{!read && <p role="status">Loading Club choices…</p>}{read?.error && <p role="alert">{read.error}</p>}{(page>0 || (read?.data?.length??0)>20) && <div className="clubs-actions"><button disabled={!page || !read} onClick={() => setPage(p => p - 1)}>Previous Club Choices</button><span>Club choices page {page + 1}</span><button disabled={!read || (read.data?.length ?? 0) <= 20} onClick={() => setPage(p => p + 1)}>More Club Choices</button></div>}</section>
 }
 
 type InspectedArrangement = { title: string; description: string; audience: string; campus_kind: string; registration_mode: string; fee_myr: number; starts_at?: string; ends_at?: string; venue_id?: string | null; external_location?: string | null; expected_attendance?: number; capacity?: number }

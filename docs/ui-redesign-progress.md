@@ -1196,3 +1196,5 @@ Validation includes production build, lint, both TypeScript projects, 68 automat
 ### Production UI recovery
 
 The operational Club directory, applications, Event queues, venues and moderation now use compact records and existing detail routes. The venue directory is the default venue surface. Student Club Home and Club Information show a compact leadership row and an authorized link to Club Management, where existing tools remain available. Application history uses the existing paginated read for detail records. Pending applications do not expose an applicant name through the existing read. [Recovery screenshots](https://github.com/ShadmanMahmud/campuslink_ui_review/tree/main/production-ui-recovery/current)
+
+The follow-up tightened Application History, Event Management, the Venue Directory and Calendar, Moderation, Member Management, and Attendance. Attendance search is directly visible for authorized users, and the partial-record warning remains beside the existing totals. [Seven representative screenshots](https://github.com/ShadmanMahmud/campuslink_ui_review/tree/main/production-ui-recovery-follow-up/current)

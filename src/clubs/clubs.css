@@ -321,9 +321,6 @@
 .club-admin-tabs { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: 1rem 1.5rem; }
 .club-admin-tabs a[aria-current="page"] { background: var(--cl-primary); color: var(--cl-on-primary); }
 .club-admin-tabs a:focus-visible { outline: 3px solid var(--cl-border-control); outline-offset: 3px; }
-.club-history-filters { display: flex; flex-wrap: wrap; gap: .75rem 1rem; align-items: end; margin-bottom: 1rem; }
-.club-history-filters label { display: grid; gap: .35rem; flex: 1 1 14rem; min-width: 0; }
-.club-history-filters input, .club-history-filters select { width: 100%; box-sizing: border-box; padding: .65rem; border: 1px solid var(--cl-border-control); border-radius: .4rem; font: inherit; background: var(--cl-surface); }
 .club-history-details { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,15rem),1fr)); gap: .75rem; }
 .club-history-details dt { font-weight: 600; }
 .club-history-details dd { margin: .2rem 0 0; overflow-wrap: anywhere; }

@@ -126,7 +126,7 @@ function Manage({ userId, event, club, legacy }: { userId: string; event: EventI
     })
   }
   const disabled = busy || blocked
-  return <section className="event-student-page event-management-workspace">
+  return <section className="event-student-page event-management-workspace" data-management-tab={tab}>
     <div className="clubs-card-heading">
       <Link className="event-management-back" to={context?.caps.is_current_leader ? dashboardPath(club, from) : context ? `/clubs/${club}/manage/events` : `/clubs/${club}/events/${event}`}>
         <ArrowLeft size={16} aria-hidden="true" />{context?.caps.is_current_leader ? 'Back to My Club Events' : context ? 'Back to Club Event tools' : 'Back to Event Details'}

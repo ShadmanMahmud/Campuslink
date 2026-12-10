@@ -147,9 +147,9 @@ function MemberDirectory({ clubId, canManage, showRestrictions, path }: {
         </select>
         <ClubMemberSearch key={canManage ? 'management' : 'readonly'} clubId={clubId} revision={revision} busy={action.busy} canManage={canManage} select={setSelectedId} />
       </div>
-      {memberGroups.map(([role, label]) => (
+      <div className="club-member-groups">{memberGroups.map(([role, label]) => (
         <MemberGroup key={role + ':' + latest + ':' + selectedId} {...{ clubId, role, label, latest, selectedId, revision, remove, path }} busy={action.busy} />
-      ))}
+      ))}</div>
     </>}
   </>
 }

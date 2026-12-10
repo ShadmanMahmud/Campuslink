@@ -32,7 +32,9 @@
 .admin-workspace-content .venue-landing-actions > a { padding: 7px 10px; border-radius: var(--cl-radius-control); }
 .admin-workspace-content :is(.admin-venue-form, .venue-overview) { padding: clamp(12px, 2vw, 18px); border: 0; border-radius: var(--cl-radius-card); }
 .admin-workspace-content .admin-venue-form :is(input:not([type=checkbox]),textarea,button) { min-height: var(--cl-control-height); }
-.admin-workspace-content .venue-calendar-toolbar :is(input,select) { min-height: 36px; padding: 5px 8px; background: var(--cl-surface); color: var(--cl-text); }
+.admin-workspace-content .venue-calendar-toolbar :is(input,select) { min-height: 34px; padding: 5px 8px; background: var(--cl-surface); color: var(--cl-text); }
+.admin-workspace-content .venue-create-action { background: var(--cl-selected); color: var(--cl-link); }
+.admin-workspace-content .venue-create-action:hover { background: var(--cl-primary); color: var(--cl-on-primary); }
 .admin-workspace-content :is(.management-toolbar, .admin-announcement-toolbar) input[type=search] { padding: 5px 9px; min-height: 34px; min-width: 0; max-width: 100%; border: 1px solid var(--cl-border-control); border-radius: var(--cl-radius-control); color: var(--cl-text); background: var(--cl-surface); font: inherit; }
 .admin-workspace-content .management-toolbar [aria-label="Club filter"] { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .admin-workspace-content .management-toolbar [aria-label="Club filter"] > label { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
@@ -41,7 +43,13 @@
 .admin-event-jumps { display: flex; flex-wrap: wrap; gap: 4px 8px; }
 .admin-event-jumps a { display: inline-flex; align-items: center; min-height: 34px; padding: 4px 8px; border-radius: var(--cl-radius-control); background: var(--cl-surface); color: var(--cl-link); font-size: var(--cl-type-meta); }
 .admin-event-detail :is(#effective-event-arrangements,#administrative-actions,#admin-event-revisions,#admin-event-audit) { scroll-margin-block-start: calc(var(--cl-header-height) + 10px); }
-.admin-event-detail > .clubs-secondary { justify-self: start; }
+.admin-event-detail > .admin-event-back { justify-self: start; display: inline-flex; align-items: center; gap: 5px; min-height: 34px; color: var(--cl-link); font-size: var(--cl-type-meta); }
+.admin-event-detail .admin-event-summary h2 { margin: 0; }
+.admin-event-detail .admin-event-metadata { color: var(--cl-text-secondary); font-size: var(--cl-type-meta); }
+.admin-workspace-content .admin-moderation-queue { gap: 6px; }
+.admin-workspace-content .moderation-toolbar { margin: 0; }
+.moderation-toolbar select { max-width: min(100%, 13rem); }
+.moderation-toolbar > section[aria-label="Club filter"] { min-width: 0; }
 .admin-event-detail .admin-event-summary p { margin: 0; color: var(--cl-text-secondary); }
 .admin-event-detail :is(.admin-event-lifecycle, .admin-event-lifecycle .clubs-card) > p { margin-block: 2px; }
 .admin-workspace-content h1 { font-size: clamp(23px,3vw,29px); line-height: 1.15; letter-spacing: -.02em; margin-block: 0 13px; }
@@ -73,4 +81,5 @@
   .admin-mobile-bar > button { min-width: 44px; min-height: 44px; }
   .admin-workspace-content :is(.auth-form .admin-check,.auth-form .clubs-checkbox,.event-filters input,.event-filters select) { min-height: 44px; }
   .admin-event-jumps a, .admin-workspace-content .management-toolbar input[type=search], .admin-workspace-content .admin-venue-form :is(input:not([type=checkbox]),textarea,button) { min-height: 44px; }
+  .admin-event-detail > .admin-event-back, .admin-workspace-content .venue-calendar-toolbar :is(input,select) { min-height: 44px; }
 }

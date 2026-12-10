@@ -1,5 +1,7 @@
 import { useCallback, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
+import { RefreshCw } from 'lucide-react'
+import { CompactSearch, CompactToolbar, IconButton } from '../ui/CompactControls'
 import { ManagementRecord } from '../ui/ManagementRecord'
 import useAsyncLoad from '../lib/useAsyncLoad'
 import { useWorkspaceAccess } from '../workspaces/workspaceAccess'
@@ -28,12 +30,12 @@ export default function ClubApplicationHistory({ recheckAccess }: { recheckAcces
   }, [decision, search, page, denyWorkspace, recheckAccess])
   const result = useAsyncLoad(load, 'Could not load application history.', focus.revision, 275, applicationHistoryError)
   return <section className="club-application-history" aria-label="Application History">
-    {selected ? <Link className="clubs-secondary" to="?tab=application-history">Back to Application History</Link> : <div className="club-history-filters management-toolbar">
-      <label>Search application history<input type="search" maxLength={160} value={search} onChange={event => { setSearch(event.target.value); setPage(0) }} /></label>
-      <label>Decision<select value={decision} onChange={event => { setDecision(event.target.value as ApplicationDecision | ''); setPage(0) }}><option value="">All reviewed applications</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></label>
-      <button className="clubs-secondary" type="button" onClick={focus.refresh}>Refresh History</button>
+    {selected ? <Link className="clubs-secondary" to="?tab=application-history">Back to Application History</Link> : <CompactToolbar className="management-toolbar" aria-label="Application history filters">
+      <CompactSearch label="Search application history" value={search} change={value => { setSearch(value); setPage(0) }} />
+      <select aria-label="Decision" value={decision} onChange={event => { setDecision(event.target.value as ApplicationDecision | ''); setPage(0) }}><option value="">All decisions</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select>
+      <IconButton label="Refresh History" onClick={focus.refresh}><RefreshCw size={17} aria-hidden="true" /></IconButton>
       {(search || decision) && <button className="clubs-secondary" type="button" onClick={() => { setSearch(''); setDecision(''); setPage(0) }}>Clear filters</button>}
-    </div>}
+    </CompactToolbar>}
     {!result && <p role="status">Loading application history…</p>}
     {result?.error && <p className="auth-error" role="alert">{result.error}</p>}
     {result?.data && <>

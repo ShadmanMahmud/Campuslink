@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { RefreshCw } from 'lucide-react'
-import { CompactToolbar, IconButton } from '../../ui/CompactControls'
+import { Plus, RefreshCw } from 'lucide-react'
+import { CompactPages, CompactToolbar, IconButton } from '../../ui/CompactControls'
 import { StatusBadge } from '../../ui/InteractionControls'
 import { ManagementRecord } from '../../ui/ManagementRecord'
 import useClubRefresh from '../useClubRefresh'
@@ -56,13 +56,13 @@ function Directory({userId}:{userId:string}) {
  <input aria-label="Search venue names" placeholder="Search venues" type="search" maxLength={160} value={search} onChange={event=>{setSearch(event.target.value);setPage(0)}}/>
  <IconButton label="Refresh Venues" onClick={focus.refresh}><RefreshCw size={17} aria-hidden="true" /></IconButton>
  <Link className="cl-button" data-variant="ghost" to={`${base}/unassigned`}>Unassigned Venue Requests</Link>
- <Link className="cl-button" data-variant="primary" to={`${base}/new`}>Create Venue</Link></CompactToolbar>
+ <Link className="cl-icon-button activity-icon-button venue-create-action" to={`${base}/new`} aria-label="Create Venue" title="Create Venue"><Plus size={17} aria-hidden="true" /></Link></CompactToolbar>
  {!read&&<p role="status">Loading venues…</p>}{read?.error&&<p role="alert">{read.error}</p>}{read?.data&&!read.data.searchSupported&&<p>Server-side search requires the new venue read update. The existing directory remains available without search.</p>}
  {read?.data?.rows.length===0&&<p>{search?'No results available for this search.':'No university venues yet. Create a venue to get started.'}</p>}
  <div className="management-record-list">{read?.data?.rows.slice(0,eventPageSize).map(v=><ManagementRecord key={v.venue_id} title={v.name} to={`${base}/${v.venue_id}`}
    meta={`Capacity ${v.capacity??'not specified'}`}
    status={<StatusBadge state={v.enabled?'enabled':'disabled'} tone={v.enabled?'success':'neutral'}>{v.enabled?'Requests enabled':'Requests disabled'}</StatusBadge>} />)}</div>
- {read?.data&&(read.data.rows.length>0||page>0)&&<EventPages page={page} more={read.data.rows.length>eventPageSize} busy={!read} change={setPage}/>}</>
+ {read?.data&&<CompactPages label="Venue directory pages" page={page} more={read.data.rows.length>eventPageSize} busy={!read} change={setPage}/>}</>
 }
 function BufferSummary({userId,venue,revision}:{userId:string;venue:string;revision:number}){const load=useCallback((s:AbortSignal)=>getVenueBuffers(venue,s),[venue]);const read=useAdminEventRead(userId,load,revision);return <section><h3>Scheduling buffers</h3>{!read?<p>Loading settings…</p>:read.error?<p role="alert">{read.error}</p>:read.data?<p>Preparation {read.data.preparation_minutes} minutes · Cleanup {read.data.cleanup_minutes} minutes</p>:<p>Scheduling settings are unavailable.</p>}</section>}
 function LegacyConflicts({userId,venue}:{userId:string;venue:string}){const[page,setPage]=useState(0);const load=useCallback((s:AbortSignal)=>getHoursConflicts(venue,eventPage(page),s),[venue,page]);const read=useAdminEventRead(userId,load,0);return <section><h3>Operating-hours review</h3>{read?.error&&<p role="alert">{read.error}</p>}{read?.data===null&&<p>Legacy booking review requires the operating-hours update.</p>}{read?.data?.length===0&&<p>No active legacy bookings outside the policy on this page.</p>}{read?.data?.slice(0,eventPageSize).map(b=><p key={b.booking_id}><Link to={`${base}/${venue}/bookings/${b.booking_id}`}>{b.title}</Link> — existing approval retained; review required.</p>)}{read?.data&&(page>0||read.data.length>eventPageSize)&&<EventPages page={page} more={read.data.length>eventPageSize} busy={!read} change={setPage}/>}</section>}

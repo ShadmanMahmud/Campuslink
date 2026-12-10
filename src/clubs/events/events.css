@@ -144,9 +144,10 @@
 .venue-landing-actions h3,.venue-directory h3 { margin:0 0 .7rem; }
 .venue-overview { padding:1.5rem; background:var(--cl-surface); border:1px solid var(--cl-border); border-radius:.9rem; }
 .venue-calendar-page { display:grid; gap:1rem; min-width:0; }
-.venue-calendar-toolbar { display:flex; flex-wrap:wrap; gap:.8rem; align-items:end; }
-.venue-calendar-toolbar label { display:grid; gap:.3rem; font-size:.8rem; }
-.venue-calendar-toolbar input,.venue-calendar-toolbar select { font:inherit; padding:.6rem; border:1px solid var(--cl-border-control); border-radius:.4rem; }
+.venue-calendar-toolbar { gap:4px 10px; }
+.venue-period-controls,.venue-date-controls { display:flex; align-items:center; flex-wrap:wrap; gap:4px; min-width:0; }
+.venue-date-controls input { font:inherit; box-sizing:border-box; min-width:0; max-width:100%; border:1px solid var(--cl-border-control); border-radius:var(--cl-radius-control); }
+.venue-calendar-toolbar select { height:auto; }
 .venue-calendar-zone { font-size:.8rem; color:var(--cl-text-secondary); }
 .venue-calendar-legend { display:flex; gap:1rem; flex-wrap:wrap; font-size:.75rem; }
 .venue-calendar-legend span { padding:.3rem .6rem; border-radius:.3rem; }
@@ -168,14 +169,13 @@
 .venue-calendar-month a { display:block; font-size:.7rem; margin-top:.3rem; padding:.25rem; overflow-wrap:anywhere; text-decoration:none; }
 .venue-calendar-month button { border:0; background:transparent; color:var(--cl-link); font-weight:650; }
 .venue-legacy-warning { font-size:.7rem; background:var(--cl-warning-bg); padding:.4rem; }
-@media(max-width:40rem) { .venue-calendar-month { min-width:42rem; }  .venue-calendar-toolbar { align-items:stretch; } }
+@media(max-width:40rem) { .venue-calendar-month { min-width:42rem; } .venue-calendar-toolbar .cl-button { min-height:44px; } }
 @media(max-width:56rem) { .admin-review-layout { grid-template-columns:minmax(0,1fr); } }
 @media(max-width:40rem) { .admin-review-detail-grid { gap:1rem; } .admin-review-people dl { grid-template-columns:minmax(0,1fr); } .admin-review-toolbar { flex-wrap:wrap; } .admin-review-heading h2 { font-size:1.65rem; } .admin-review-form { padding:1rem; } .admin-review-content > article { padding:1rem; } }
 @media(max-width: 40rem) { .venue-buffer-fields { grid-template-columns: minmax(0,1fr); } }
 @media(max-width: 40rem) { .event-dashboard-tabs a { flex: 1 1 8rem; text-align: center; } .event-editor-steps button { font-size: .85rem; padding: .65rem .3rem; } }
 
 .venue-month-scroll { min-width:0; overflow-x:auto; }
-.venue-calendar-toolbar label { min-width:0; }
 
 /* Official review records: original and suggested arrangements remain distinct. */
 .event-review-feedback { display:grid; gap:.85rem; }

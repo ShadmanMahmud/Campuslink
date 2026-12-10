@@ -3,7 +3,7 @@ import { ManagementRecord } from '../../ui/ManagementRecord'
 import { StatusBadge } from '../../ui/InteractionControls'
 import { Link, useParams } from 'react-router-dom'
 import { RefreshCw } from 'lucide-react'
-import { CompactToolbar, IconButton } from '../../ui/CompactControls'
+import { CompactSearch, CompactToolbar, IconButton } from '../../ui/CompactControls'
 import usePostRefresh, { notifyAnnouncementModeration } from '../usePostRefresh'
 import { PrivatePostImage } from '../PostImages'
 import RichPostText from '../RichPostText'
@@ -24,7 +24,14 @@ function Queue({ userId }: { userId: string }) {
   const [search, setSearch] = useState(''), [club, setClub] = useState('')
   const load = useCallback((signal: AbortSignal) => getModerationPosts({ state, search, clubId: club || null }, eventPage(page), signal), [state, search, club, page])
   const read = useAdminEventRead(userId, load, focus.revision, 275)
-  return <section className="event-student-page"><h2>Announcement Moderation</h2><p>Administrator inspection is separate from ordinary announcement visibility and does not grant Club membership or publishing rights.</p><CompactToolbar className="event-filters management-toolbar" aria-label="Moderation filters"><label>Search announcement titles<input type="search" maxLength={160} value={search} onChange={e => { setSearch(e.target.value); setPage(0) }} /></label><label>Post state<select value={state} onChange={e => { setState(e.target.value as typeof state); setPage(0) }}><option value="all">All posts</option><option value="unarchived">Unarchived</option><option value="archived">Archived</option><option value="deleted">Deleted</option></select></label><AdminClubFilter userId={userId} value={club} change={value => { setClub(value); setPage(0) }} revision={focus.revision} /><IconButton label="Refresh Announcement Queue" onClick={focus.refresh}><RefreshCw size={17} aria-hidden="true" /></IconButton></CompactToolbar>
+  return <section className="event-student-page admin-moderation-queue"><h2>Announcement Moderation</h2>
+    <CompactToolbar className="management-toolbar moderation-toolbar" aria-label="Moderation filters">
+      <CompactSearch label="Search announcement titles" value={search} change={value => { setSearch(value); setPage(0) }} />
+      <label><span className="activity-sr-only">Post state</span><select value={state} onChange={event => { setState(event.target.value as typeof state); setPage(0) }}><option value="all">All posts</option><option value="unarchived">Unarchived</option><option value="archived">Archived</option><option value="deleted">Deleted</option></select></label>
+      <AdminClubFilter compact userId={userId} value={club} change={value => { setClub(value); setPage(0) }} revision={focus.revision} />
+      <IconButton label="Refresh Announcement Queue" onClick={focus.refresh}><RefreshCw size={17} aria-hidden="true" /></IconButton>
+    </CompactToolbar>
+    <p className="event-inspection-scope">Inspection access is separate from Club membership and publishing rights.</p>
     {!read && <p role="status">Loading administrator announcements…</p>}{read?.error && <p role="alert">{read.error}</p>}{read?.data?.length === 0 && <p>No announcements match these filters.</p>}
     <div className="management-record-list">{read?.data?.slice(0, eventPageSize).map(post => <ManagementRecord
       key={post.post_id} title={post.title} to={`/clubs/admin/announcements/${post.post_id}`}

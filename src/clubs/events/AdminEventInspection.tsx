@@ -1,7 +1,7 @@
 import { ContextMenu } from '../../ui/ContextMenu'
 import {getEventLifecycle} from './eventLifecycleApi'
 import Lifecycle from './EventLifecycleWorkspace'
-import {RefreshCw} from 'lucide-react'
+import {ArrowLeft,RefreshCw} from 'lucide-react'
 import {CompactPages,CompactToolbar,IconButton} from '../../ui/CompactControls'
 import { ManagementRecord } from '../../ui/ManagementRecord'
 import { StatusBadge } from '../../ui/InteractionControls'
@@ -65,13 +65,25 @@ function Inspection({ userId, raw, official, expectedEvent }: { userId: string; 
   const management=data?.event?{event:data.event.id,plan:data.plan.id}:managementIdentity
   const revisionsPanel = data && (<details id="admin-event-revisions" className="event-management-disclosure"><summary>Event Revisions</summary><Link to="/clubs/admin/events/reviews?tab=pending-approvals">University review queue</Link>{!data.revisions.length && <p>No submitted revisions on this page.</p>}{data.revisions.slice(0, eventPageSize).map(row => <article key={row.revision.id} className="clubs-card"><h4>Revision {row.revision.revision_number}{row.is_effective ? ' — Currently effective' : ' — Historical / proposed'}</h4><ArrangementInspection data={row.revision} /><AdminRevisionPhotos userId={userId} revisionId={row.revision.id} /><p>Submitted {malaysiaDate(row.revision.submitted_at)}</p>{row.review ? <><p>{row.review.decision} · {row.review.reviewer_name_snapshot || 'Name unavailable'} · {malaysiaDate(row.review.reviewed_at)}</p><p>{row.review.reason}</p>{row.review.availability_reference && <p>External availability reference: {row.review.availability_reference}</p>}{row.review.alternative_starts_at && <p>Suggested start {malaysiaDate(row.review.alternative_starts_at)}</p>}{row.review.alternative_ends_at && <p>Suggested end {malaysiaDate(row.review.alternative_ends_at)}</p>}{row.review.alternative_venue_id && <p>Alternative venue reference recorded; see university review and venue tools.</p>}</> : <p>No university review recorded for this revision.</p>}{row.booking && <p>CampusLink booking {row.booking.state} · {malaysiaDate(row.booking.starts_at)} – {malaysiaDate(row.booking.ends_at)}{row.booking.closed_at ? ` · Closed ${malaysiaDate(row.booking.closed_at)}` : ''}</p>}</article>)}<CompactPages label="Event page navigation" page={revisionPage} more={data.revisions.length > eventPageSize} busy={!read} change={setRevisionPage} /></details>)
   const auditPanel = data && (<details id="admin-event-audit" className="event-management-disclosure"><summary>Event Audit History</summary>{!data.audit.length && <p>No audit records on this page.</p>}{data.audit.slice(0, eventPageSize).map((entry, index) => <article key={`${entry.recorded_at}:${index}`} className="clubs-card"><p>{entry.action} · {entry.actor_is_system ? 'System action' : entry.actor_name || 'Name unavailable'} · {malaysiaDate(entry.recorded_at)}</p>{entry.reason && <p>{entry.reason}</p>}</article>)}<CompactPages label="Event page navigation" page={auditPage} more={data.audit.length > eventPageSize} busy={!read} change={setAuditPage} /></details>)
-  return <section className="event-student-page admin-event-detail event-management-workspace"><Link className="clubs-secondary" to="/clubs/admin/events">Back to Event Inspection</Link>{!data && <h2>Event Management</h2>}{!data?.event && <IconButton label="Reload Event Inspection" onClick={focus.refresh}><RefreshCw size={18} aria-hidden="true" /></IconButton>}{!read && <p role="status">Loading authorized Event records…</p>}{read?.error && <p role="alert">{read.error}</p>}
+  return <section className="event-student-page admin-event-detail event-management-workspace">
+    <Link className="admin-event-back" to="/clubs/admin/events"><ArrowLeft size={16} aria-hidden="true" />Event Inspection</Link>
+    <header className="admin-event-summary">
+      <div><h2>{data?.plan.title ?? 'Event Management'}</h2>{data && <p>{data.club_name}</p>}</div>
+      {!data?.event && <CompactToolbar aria-label="Event plan status and controls">
+        {data && <><StatusBadge state={data.plan.status}>{data.plan.status.replaceAll('_', ' ')}</StatusBadge><small>Plan version {data.plan.version}</small></>}
+        <IconButton label="Reload Event Inspection" onClick={focus.refresh}><RefreshCw size={17} aria-hidden="true" /></IconButton>
+      </CompactToolbar>}
+    </header>
+    {!read && <p role="status">Loading authorized Event records…</p>}{read?.error && <p role="alert">{read.error}</p>}
     {data && <>
-      {actionNotice && <p role="status">{actionNotice}</p>}<header className="admin-event-summary"><h2>{data.plan.title}</h2><p>{data.club_name}</p></header><p>Club {data.club_status} · {data.plan.origin === 'officer' ? 'Officer proposal' : 'Leader-created plan'} · Proposer {data.plan.proposer_name_snapshot || 'Name unavailable'}</p>{!data.event && <p>Plan status {data.plan.status} · Version {data.plan.version}</p>}<p>Created {malaysiaDate(data.plan.created_at)} · Updated {malaysiaDate(data.plan.updated_at)}</p>
+      {actionNotice && <p role="status">{actionNotice}</p>}
+      <p className="admin-event-metadata">Club {data.club_status} · {data.plan.origin === 'officer' ? 'Officer proposal' : 'Leader-created plan'} · Proposer {data.plan.proposer_name_snapshot || 'Name unavailable'}<br />
+        Created {malaysiaDate(data.plan.created_at)} · Updated {malaysiaDate(data.plan.updated_at)}
+        {data.event && <> · Published {malaysiaDate(data.event.published_at)}</>}</p>
 
       {!official && <><section><h3>Original Concept / Plan</h3><ArrangementInspection data={data.plan} />{data.plan.concept_decision && <p>Concept {data.plan.concept_decision} by {data.plan.concept_leader_name_snapshot || 'Name unavailable'}{data.plan.concept_decided_at ? ` · ${malaysiaDate(data.plan.concept_decided_at)}` : ''}</p>}{data.plan.concept_rejection_reason && <p>Rejection reason: {data.plan.concept_rejection_reason}</p>}</section>
       <section><h3>Leader Arrangements Draft</h3>{data.draft ? <><ArrangementInspection data={data.draft} /><p>Saved {malaysiaDate(data.draft.updated_at)}. This mutable draft is separate from immutable submitted revisions.</p></> : <p>No arrangements draft.</p>}</section>
-      </>}{data.event && <><p>Published {malaysiaDate(data.event.published_at)}</p></>}
+      </>}
 
       {!data.event && <>{revisionsPanel}{auditPanel}</>}
 

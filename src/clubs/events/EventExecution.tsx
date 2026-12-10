@@ -77,16 +77,23 @@ export default function EventExecution({ userId, event, tab, leader, canInvite }
       'This permanently closes registration and attendance. Any approved university venue allocation keeps its scheduled end.',
       () => controlExecution(event, data.version, 'completed', null, null), true)}>Complete Event Early</button>}
     {tab === 'participation' && <>
-      <p className="event-participation-counts">{data.confirmed} confirmed{data.walk_ins !== null ? ` · ${data.walk_ins} confirmed walk-ins` : ''}</p>
-      {data.attendance_tracked && data.historical_attendees !== null && <p>{data.historical_attendees} distinct students with a recorded check-in across all registrations.</p>}
-      {data.attendance_tracked && data.checked_in !== null && <p>{data.checked_in} current registrations checked in · {data.confirmed - data.checked_in} without a current check-in. This record may be partial.</p>}
+      <dl className="event-attendance-summary">
+        <div><dt>Confirmed registrations</dt><dd>{data.confirmed}</dd></div>
+        {data.walk_ins !== null && <div><dt>Confirmed walk-ins</dt><dd>{data.walk_ins}</dd></div>}
+        {data.attendance_tracked && data.checked_in !== null && <>
+          <div><dt>Current check-ins</dt><dd>{data.checked_in}</dd></div>
+          <div><dt>Without a current check-in</dt><dd>{data.confirmed - data.checked_in}</dd></div>
+        </>}
+        {data.attendance_tracked && data.historical_attendees !== null && <div><dt>Distinct students ever checked in</dt><dd>{data.historical_attendees}</dd></div>}
+      </dl>
+      {data.attendance_tracked && data.checked_in !== null && <p className="event-inspection-scope">This attendance record may be partial.</p>}
       {leader && data.can_control && <div className="clubs-actions">
         <button className="clubs-secondary" disabled={busy} onClick={() => void run(() => controlExecution(event, data.version, 'settings', !data.registration_open, null))}>{data.registration_open ? 'Close Registration' : 'Reopen Registration'}</button>
         <button className="clubs-secondary" disabled={busy} onClick={() => void run(() => controlExecution(event, data.version, 'settings', null, !data.attendance_open))}>{data.attendance_open ? 'Pause Attendance' : 'Enable Attendance'}</button>
       </div>}
+      {data.can_search_attendance && data.attendance_tracked && <ExecutionSearch key={`attendance:${refresh.revision}`} {...{userId,event,busy,data,run}} />}
       {data.invitation_only && (canInvite || leader) && <p>For a walk-in, send an authorized invitation and ask the student to accept it. Any fees are arranged outside CampusLink.</p>}
       {data.can_walk_in && <ExecutionSearch key={`walk-in:${refresh.revision}`} {...{userId,event,busy,data,run}} walkIn />}
-      {data.can_search_attendance && data.attendance_tracked && <ExecutionSearch key={`attendance:${refresh.revision}`} {...{userId,event,busy,data,run}} />}
       {!leader && data.can_search_attendance && <details className="event-management-disclosure"><summary>Attendance history</summary><ExecutionHistory {...{userId,event}} revision={refresh.revision} /></details>}
     </>}
     {tab === 'history' && (leader || data.can_search_attendance) && <ExecutionHistory {...{userId,event}} revision={refresh.revision} />}
@@ -108,7 +115,7 @@ function ExecutionSearch({ userId, event, data, busy, run, walkIn = false }: {
     term ? searchExecutionPeople(event, term, exact, walkIn, signal) : Promise.resolve([]), [event, term, exact, walkIn])
   const results = useEventRead(userId, load)
   function clear() { select(null); setConsent(false); setImmediate(false); setReason('') }
-  return <details className="event-management-disclosure"><summary>{walkIn ? 'Register Walk-in Participant' : 'Attendance'}</summary>
+  const controls = <>
     {!walkIn && !data.attendance_open && <p>Attendance is paused or the Event is no longer operating.</p>}
     <form className="auth-form event-person-search" onSubmit={event => { event.preventDefault(); clear(); setTerm(input.trim()) }}>
       <label>Search mode<select value={exact ? 'id' : 'name'} onChange={event => { setExact(event.target.value === 'id'); clear(); setInput(''); setTerm('') }}><option value="name">Student name</option><option value="id">Exact Student ID</option></select></label>
@@ -129,7 +136,9 @@ function ExecutionSearch({ userId, event, data, busy, run, walkIn = false }: {
         <button className="clubs-secondary" disabled={busy || !reason.trim()} onClick={() => void run(() => checkInParticipant(event, selected.person_id, reason.trim()))}>Correct Check-in</button>
       </> : <button className="auth-button" disabled={busy || !data.can_check_in} onClick={() => void run(() => checkInParticipant(event, selected.person_id, null))}>Mark Attended</button>}
     </section>}
-  </details>
+  </>
+  return walkIn ? <details className="event-management-disclosure"><summary>Register Walk-in Participant</summary>{controls}</details> :
+    <section className="event-attendance-tools" aria-label="Attendance"><h4>Attendance</h4>{controls}</section>
 }
 
 function ExecutionHistory({ userId, event, revision }: { userId: string; event: EventId; revision: number }) {
