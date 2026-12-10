@@ -16,6 +16,8 @@ import { MarketplacePreview } from './MarketplacePreview'
 import { ClubsPreview } from './ClubsPreview'
 import { ForumsPreview } from './ForumsPreview'
 import { forumPreviewPath } from './forumFixture'
+import { MessagingPreview } from './messaging/MessagingPreview'
+import { messagingPreviewPath } from './messaging/fixtures'
 import { clubPreviewPath } from './clubFixture'
 import { previewListing } from './marketplaceFixture'
 import '../../src/ui/tokens.css'
@@ -121,13 +123,15 @@ if (import.meta.env.DEV && import.meta.env.MODE === 'component-preview' && locat
     : view === 'marketplace' ? '/marketplace' + (marketplacePaths[params.get('surface') ?? ''] ?? '')
       : view === 'clubs' ? clubPreviewPath(params.get('surface'))
         : view === 'forums' ? forumPreviewPath(params.get('surface'))
-          : view === 'profile' ? '/profile' : '/'
+          : view === 'messages' ? messagingPreviewPath(params.get('surface'))
+            : view === 'profile' ? '/profile' : '/'
   createRoot(document.getElementById('root')!).render(
     <MemoryRouter initialEntries={[initialEntry]}>
       {view === 'home' ? <HomePreview /> : view === 'profile' ? <ProfilePreview /> :
         view === 'auth' ? <AuthPreview fixture={fixture} /> :
         view === 'marketplace' ? <MarketplacePreview /> : view === 'clubs' ? <ClubsPreview /> :
-          view === 'forums' ? <ForumsPreview fixture={fixture} /> : <Preview />}
+          view === 'forums' ? <ForumsPreview fixture={fixture} /> :
+            view === 'messages' ? <MessagingPreview fixture={fixture} /> : <Preview />}
     </MemoryRouter>,
   )
 }

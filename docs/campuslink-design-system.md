@@ -139,3 +139,9 @@ The reading layout puts question context above a chronological thread within eac
 Ask Question uses student-entered title, module code, course or module name, and description. Native suggestions reuse synthetic module values. The form accepts new values and normalizes module codes. Validation focuses the first invalid field and a failed save retains the draft. The administrator preview uses the shared confirmation dialog to collect an archive reason and displays the moderation record in the archived detail view.
 
 Run npm run dev:components and open the [Academic Forums preview](http://localhost:5188/?view=forums). See [Academic Forums requirements](academic-forums-requirements.md) for preview routes, behavior, and future backend scope.
+
+### Messaging
+
+Messaging uses the Midnight Blue editorial banner, compact search and a split desktop workspace. Mobile conversation screens replace the inbox and provide a clear return control. Use spacing, typography and contrasting surfaces to separate the inbox, header, messages and composer. Keep dividers only where needed to communicate a boundary. Incoming and outgoing bubbles use distinct surfaces, and official university and club group identities use labeled icon treatments.
+
+A listing-bound thread retains the compact image and status context. Messages retain timestamps, sender-only sent status, reply context and a secondary three-dot action menu. Composer attachments use a removable preview. A read-only explanation replaces the composer when current eligibility is lost. See the [Messaging requirements](messaging-requirements.md) for the isolated student and administrator workflows and future implementation scope.

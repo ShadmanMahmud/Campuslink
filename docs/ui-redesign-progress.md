@@ -1134,3 +1134,11 @@ Production build, lint, the targeted preview TypeScript check, all 44 frontend r
 ### Stage 12 backlog
 
 The project owner requested celebration animations and a reusable motion system for Stage 12. Define the interaction patterns and reduced-motion behavior during that stage.
+
+## Design System 2.0 — Stage 9 Messaging
+
+The production audit found a verified-student Messages placeholder reached through the account menu. The localhost preview adds a compact student inbox, official university conversations, club contacts and group threads, membership enquiries, and listing-bound Marketplace chats. Administrator screens cover student lookup, official messaging, purpose-limited group history and private message reports. Preview state logic enforces eligibility and redaction for direct or stale actions.
+
+Messaging uses spacing and subtle surface differences in place of repetitive divider lines. The [requirements document](messaging-requirements.md) records the confirmed rules, unresolved Marketplace and group-history policies, and future backend checks. The celebration and reusable motion system remains scheduled for Stage 12.
+
+Production build, lint, the preview TypeScript check, 44 frontend regressions, seven messaging model tests and four forum model regressions passed. Headless Edge verified 27 synthetic interfaces and states at 1440, 1280, 768, 390 and 360px in Light and Dark. It exercised club contact selection, Marketplace and official conversations, quote and image composition, send failure and retry, edit and deletion, reporting and audited group access. The preview made no outbound HTTP requests, and production bundle inspection found no messaging preview assets or fixture copy. The private review set contains 212 PNGs.

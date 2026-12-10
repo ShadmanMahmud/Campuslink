@@ -134,6 +134,8 @@ assert.equal(studentNav().querySelector('[aria-current=page]').getAttribute('hre
 await openAccount()
 await act(async()=>account().querySelector('a[href="/messages"]').click());await settle()
 assert.equal(path,'/messages');assert.ok(heading('Messages'));assert.equal(account().open,false)
+assert.match(document.querySelector('main').textContent,/Coming soon/)
+assert.doesNotMatch(document.querySelector('main').textContent,/University messages|Fictional data/)
 const shellCss=readFileSync('src/workspaces/workspace.css','utf8')
 const mobile=shellCss.split('@media (max-width: 48rem)')[1]
 assert.match(mobile,/\.workspace-navigation\s*\{[^}]*position:\s*fixed/)
