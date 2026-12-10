@@ -97,6 +97,11 @@ test('isolated Event roles each allow only their server-contract action and reta
   const attend = createManagementFixture('role-attendance')
   assert.equal(attend.errorFor('record_club_event_attendance', { p_event_id: upcoming }).code, '42501')
   assert.equal(attend.errorFor('record_club_event_attendance', { p_event_id: ongoing, p_correction_reason: 'Synthetic' }).code, '42501')
+  const proposer = createManagementFixture('role-proposal')
+  const proposal = proposer.rpc(actions.proposal[0], { ...actions.proposal[1], p_title: 'Synthetic workshop' }).data
+  assert.equal(proposer.errorFor('get_club_event_proposal', { p_proposal_id: proposal }), null)
+  assert.equal(proposer.rpc('get_club_event_proposal', { p_proposal_id: proposal }).data[0].title, 'Synthetic workshop')
+  assert.equal(attend.errorFor('get_club_event_proposal', { p_proposal_id: proposal }).code, '42501')
 })
 
 test('synthetic club roles isolate delegations and recheck appointment and membership transitions', () => {

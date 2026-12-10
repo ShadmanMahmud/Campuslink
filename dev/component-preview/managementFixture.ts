@@ -61,6 +61,7 @@ export function createManagementFixture(scenario: string | null) {
   const review = createRoleReview(scenario ?? '')
   const startedAt = new Date(Date.now() - 3600000).toISOString()
   const server = new Date().toISOString()
+  const membershipStarted = new Date(Date.now() - 30 * 86400000).toISOString()
   const expiry = new Date(Date.now() + 3 * 86400000).toISOString()
   const leadHiking = scenario !== 'limited' && scenario !== 'officer'
   const leader = (clubId: unknown) => review ? review.isLeader(clubId) : clubId === hiking && leadHiking
@@ -149,7 +150,7 @@ export function createManagementFixture(scenario: string | null) {
 
   const errorFor = (name: string, a: Row) => {
     if (review) {
-      const club = a.p_club_id ?? clubForEvent(a.p_event_id)
+      const club = a.p_club_id ?? (a.p_proposal_id === conceptId ? makers : clubForEvent(a.p_event_id))
       const eventState = lifecycle(a.p_event_id)
       const open = eventState === 'started' || eventState === 'active'
       const event = (flag: typeof eventFlags[number]) => review.event(club, flag)
@@ -207,11 +208,11 @@ export function createManagementFixture(scenario: string | null) {
           const status = review.raw(clubId).appointment
           return status ? [{ appointment_id: id(500 + Number(clubId.slice(-2))), club_id: clubId,
             club_name: clubId === hiking ? 'Campus Hiking Club' : clubId === makers ? 'Design & Makers Society' : 'Debating Society',
-            title: 'Officer', status, manage_members: manageMembers(clubId), manage_invitations: manageInvites(clubId), appointed_at: date }] : []
+            title: 'Officer', status, manage_members: manageMembers(clubId), manage_invitations: manageInvites(clubId), appointed_at: membershipStarted }] : []
         }))
         case 'get_my_club_membership_terms': return result(own.filter(clubId => a.p_history ? ['expired','removed'].includes(review.raw(clubId).membership) :
           ['active','suspended'].includes(review.raw(clubId).membership)).map(club_id => ({
-          id: id(520 + Number(club_id.slice(-2))), club_id, started_at: date, expires_at: review.raw(club_id).membership === 'expired' ? startedAt : expiry,
+          id: id(520 + Number(club_id.slice(-2))), club_id, started_at: membershipStarted, expires_at: review.raw(club_id).membership === 'expired' ? startedAt : expiry,
           ended_at: review.raw(club_id).membership === 'removed' ? startedAt : null, end_reason: review.raw(club_id).membership === 'removed' ? 'removed' : null, as_of: server,
         })))
         case 'respond_to_club_officer_appointment': {
