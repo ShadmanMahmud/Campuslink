@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ArrowLeft, ArrowUpRight, LockKeyhole, MessageCircle, ShieldCheck } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { CompactSearch } from '../../../src/ui/CompactControls'
 import { ActionButton, ResultState, StatusBadge } from '../../../src/ui/InteractionControls'
 import { useConfirmation } from '../../../src/ui/useConfirmation'
@@ -90,7 +90,8 @@ export function MarketplacePage({ state, actor, id, start }: { state: State; act
 }
 
 export function AdminCompose({ state, actor, start }: { state: State; actor: string; start: Start }) {
-  const [query, setQuery] = useState('')
+  const [params] = useSearchParams()
+  const [query, setQuery] = useState(() => person(state, params.get('student') ?? '')?.name ?? '')
   const term = query.trim().toLowerCase()
   const recipients = term ? state.people.filter(candidate => canStart(state, actor, candidate.id, { kind: 'official' }) &&
     (candidate.name.toLowerCase().includes(term) || candidate.studentId?.toLowerCase().includes(term))) : []
@@ -105,7 +106,7 @@ export function AdminCompose({ state, actor, start }: { state: State; actor: str
   </>
 }
 
-export function AdminGroups({ state, actor, id, mutate }: { state: State; actor: string; id?: string; mutate: Mutate }) {
+export function AdminGroups({ state, actor, id, mutate, base = adminInbox }: { state: State; actor: string; id?: string; mutate: Mutate; base?: string }) {
   const { confirm, dialog } = useConfirmation()
   const group = id && club(state, id)
   const thread = group && moderationThread(state, actor, group.id)
@@ -120,13 +121,13 @@ export function AdminGroups({ state, actor, id, mutate }: { state: State; actor:
   if (!group) return <>
     <h2>Group moderation</h2>
     <div className="msg-directory">{state.clubs.filter(record => record.approved).map(record =>
-      <Link key={record.id} className="msg-directory-row" to={adminInbox + '/moderation/' + record.id}>
+      <Link key={record.id} className="msg-directory-row" to={base + '/moderation/' + record.id}>
         <ClubMark /><span><strong>{record.name}</strong><small>Official club group</small></span><ArrowUpRight size={16} />
       </Link>)}</div>
   </>
   const hidden = thread ? thread.messages.filter(message => message.removal?.kind === 'moderated') : []
   return <>
-    <Link to={adminInbox + '/moderation'} className="msg-inline"><ArrowLeft size={15} />All club groups</Link>
+    <Link to={base + '/moderation'} className="msg-inline"><ArrowLeft size={15} />All club groups</Link>
     <Identity name={group.name} detail="Administrator moderation access" tone="group" heading />
     {!thread ? <div className="msg-policy"><LockKeyhole size={20} /><div><strong>Access requires a moderation reason</strong><p>Group history opens after you record the reason for this review.</p></div>
       <ActionButton variant="primary" onClick={() => open(group.id)}>Request access</ActionButton></div> : <>

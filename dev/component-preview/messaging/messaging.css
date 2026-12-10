@@ -259,3 +259,8 @@
   .msg-inbox > :not(.msg-inbox-rows) { flex: none; }
   .msg-inbox-rows { min-height: 0; overflow-y: auto; scrollbar-width: thin; }
 }
+
+.msg-admin-heading { display:flex; align-items:center; gap:8px; padding: 12px 10px 4px; color:var(--cl-text); }
+.msg-admin-heading svg { color:var(--cl-link); flex:none; }
+.msg-admin-heading h1 { margin:0; font-size:20px; line-height:1.2; }
+.msg-admin-embedded { margin:0; max-width:none; padding:0; min-width:0; }

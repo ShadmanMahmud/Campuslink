@@ -1,5 +1,7 @@
 import { useCallback, useState, type FormEvent } from 'react'
 import useAsyncLoad from '../lib/useAsyncLoad'
+import { Link } from 'react-router-dom'
+import { CompactSearch, CompactToolbar } from '../ui/CompactControls'
 import { ClubDateTime, ClubLoadError, ClubPageControls } from './ClubComponents'
 import { LeadershipNominations, LeadershipHistory } from './ClubLeadership'
 import { changeClubStatus, clubsPageSize, getClubStatusHistory, getManagedClubs, isMissingClubRpc, type Club, type ManagedClub } from './clubsApi'
@@ -42,8 +44,10 @@ function StatusHistory({ club }: { club: ManagedClub }) {
   )
 }
 
-export default function ManageClubs({ recheckAccess }: { recheckAccess: () => void }) {
+export default function ManageClubs({ clubId, recheckAccess }: { clubId?: string | null; recheckAccess: () => void }) {
   const [page, setPage] = useState(0)
+  const [search, setSearch] = useState('')
+  const [statusFilter, setStatusFilter] = useState('')
   const [revision, setRevision] = useState(0)
   const [historyId, setHistoryId] = useState('')
   const [leadershipHistoryId, setLeadershipHistoryId] = useState('')
@@ -52,8 +56,9 @@ export default function ManageClubs({ recheckAccess }: { recheckAccess: () => vo
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
-  const load = useCallback((signal: AbortSignal) => getManagedClubs(page, signal), [page])
-  const result = useAsyncLoad(load, 'Could not load clubs for management.', revision)
+  const load = useCallback((signal: AbortSignal) => clubId && !/^[0-9a-f-]{36}$/i.test(clubId)
+    ? Promise.resolve([]) : getManagedClubs(page, signal, clubId ?? undefined, { search, status: statusFilter }), [page, clubId, search, statusFilter])
+  const result = useAsyncLoad(load, 'Could not load clubs for management.', revision, search ? 250 : 0)
 
   function refresh({ keepLeaderOpen = false } = {}) {
     setPending(undefined)
@@ -120,6 +125,13 @@ export default function ManageClubs({ recheckAccess }: { recheckAccess: () => vo
   return (
     <section id="manage-clubs" aria-label="Existing clubs">
       <div className="clubs-card-heading">
+        {clubId && <Link className="clubs-secondary" to="?tab=manage-clubs">Back to Club Directory</Link>}
+        {!clubId && <CompactToolbar aria-label="Club directory filters">
+          <CompactSearch label="Search clubs" value={search} change={value => { setSearch(value); setPage(0); setPending(undefined) }} />
+          <select aria-label="Filter club status" value={statusFilter} onChange={event => { setStatusFilter(event.target.value); setPage(0); setPending(undefined) }}>
+            <option value="">All statuses</option><option value="active">Active</option><option value="suspended">Suspended</option><option value="archived">Archived</option>
+          </select>
+        </CompactToolbar>}
         <button className="clubs-secondary" type="button" onClick={() => refresh({ keepLeaderOpen: true })} disabled={!result || saving}>Refresh Clubs</button>
       </div>
       {error && <p className="auth-error" role="alert">{error}</p>}
@@ -128,7 +140,7 @@ export default function ManageClubs({ recheckAccess }: { recheckAccess: () => vo
       {result?.error && <ClubLoadError message={result.error} retry={() => refresh({ keepLeaderOpen: true })} />}
       {result?.data && (
         <>
-          {result.data.length === 0 ? <p>{page === 0 ? 'There are no clubs to manage yet.' : 'There are no clubs on this page.'}</p> : (
+          {result.data.length === 0 ? <p>{clubId || search || statusFilter ? 'No clubs match this selection.' : page === 0 ? 'There are no clubs to manage yet.' : 'There are no clubs on this page.'}</p> : (
             <div className="clubs-list">
               {result.data.slice(0, clubsPageSize).map((club) => (
                 <article className="section-card clubs-card" key={club.id}>
@@ -137,6 +149,7 @@ export default function ManageClubs({ recheckAccess }: { recheckAccess: () => vo
                     <span className="clubs-status" data-status={club.status}>{club.status}</span>
                   </div>
                   <p>{club.leader_id ? <>Club leader <strong>{club.leaderName ?? 'Name unavailable'}</strong></> : <strong>Leadership Vacant</strong>}</p>
+                  {!clubId && <Link to={`?tab=manage-clubs&club=${club.id}`}>Inspect club</Link>}
                   {!club.leadership_revision && <p>Leadership nominations will be available after the database update.</p>}
                   <div className="clubs-actions">
                     {actions[club.status].map((status) => (
@@ -238,11 +251,11 @@ export default function ManageClubs({ recheckAccess }: { recheckAccess: () => vo
               ))}
             </div>
           )}
-          <ClubPageControls page={page} count={result.data.length} disabled={saving} onPage={(nextPage) => {
+          {!clubId && <ClubPageControls page={page} count={result.data.length} disabled={saving} onPage={(nextPage) => {
             setPending(undefined)
             setLeaderClubId(undefined)
             setPage(nextPage)
-          }} />
+          }} />}
         </>
       )}
     </section>

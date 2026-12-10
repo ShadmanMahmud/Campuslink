@@ -1,0 +1,16 @@
+.admin-sample-label { margin: 0 0 11px; color: var(--cl-text-secondary); font-size: 12px; }
+.admin-operational-label { margin: 12px 28px 0; }
+.admin-preview-moderation { padding-bottom:0; }
+.admin-design-preview > section { display:grid; gap:12px; }
+.admin-design-preview .admin-review-list small, .admin-design-preview .admin-preview-person small { display:block; margin-top:3px; color:var(--cl-text-secondary); }
+.admin-preview-person { display:flex; gap:9px; align-items:center; min-width:0; }
+.admin-preview-person h1 { margin:0 0 3px; }
+.admin-preview-facts { display:grid; gap:10px; grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr)); }
+.admin-preview-facts div { background:var(--cl-surface); padding:10px; border-radius:7px; }
+.admin-preview-facts dt { font-size:12px; color:var(--cl-text-secondary); }
+.admin-preview-facts dd { margin:3px 0 0; }
+.admin-back, .admin-inline-link { display:inline-flex; gap:6px; align-items:center; width:fit-content; }
+.admin-design-preview .admin-announcement-editor { max-width:46rem; }
+.admin-design-preview .forum-preview { padding:0; margin:0; }
+.admin-design-preview .msg-workspace { grid-template-columns:minmax(190px, 260px) minmax(0,1fr); }
+@media(max-width:820px) { .admin-design-preview .msg-workspace { grid-template-columns:minmax(0,1fr); } }

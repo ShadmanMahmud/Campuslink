@@ -123,10 +123,15 @@ export async function getClub(id: string, signal: AbortSignal) {
   return { ...club, leaderName: names.get(club.id) ?? null }
 }
 
-export async function getManagedClubs(page: number, signal: AbortSignal): Promise<ManagedClub[]> {
+export async function getManagedClubs(page: number, signal: AbortSignal, clubId?: string, filters: { search?: string; status?: string } = {}): Promise<ManagedClub[]> {
   const start = page * clubsPageSize
-  const read = (fields: string) => supabase.from('clubs').select(fields)
-    .order('name').order('id').range(start, start + clubsPageSize).abortSignal(signal)
+  const read = (fields: string) => {
+    let query = supabase.from('clubs').select(fields)
+    if (clubId) query = query.eq('id', clubId)
+    if (filters.search?.trim()) query = query.ilike('name', `%${filters.search.trim().replace(/[\\%_]/g, '\\$&')}%`)
+    if (filters.status) query = query.eq('status', filters.status)
+    return query.order('name').order('id').range(start, start + clubsPageSize).abortSignal(signal)
+  }
   const fields = 'id, name, status, leader_id'
   const latest = await read(fields + ', leadership_revision')
   const missingRevision = latest.error?.code === '42703' || latest.error?.code === 'PGRST204'
@@ -214,10 +219,12 @@ export async function getMyApplications(userId: string, page: number, signal: Ab
   return data as ClubApplication[]
 }
 
-export async function getPendingApplications(page: number, signal: AbortSignal) {
+export async function getPendingApplications(page: number, signal: AbortSignal, applicationId?: string, search = '') {
   const start = page * clubsPageSize
-  const { data, error } = await applications().select(applicationFields).eq('status', 'pending')
-    .order('submitted_at').order('id').range(start, start + clubsPageSize).abortSignal(signal)
+  let query = applications().select(applicationFields).eq('status', 'pending')
+  if (applicationId) query = query.eq('id', applicationId)
+  if (search.trim()) query = query.ilike('name', `%${search.trim().replace(/[\\%_]/g, '\\$&')}%`)
+  const { data, error } = await query.order('submitted_at').order('id').range(start, start + clubsPageSize).abortSignal(signal)
   if (error) throw error
   return data as ClubApplication[]
 }

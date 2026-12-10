@@ -1,5 +1,6 @@
 import { eventFixture, eventFixtureId } from './studentEventFixture'
 import { createManagementFixture } from './managementFixture'
+import { createAdminFixture } from './administratorFixture'
 type Row = Record<string, unknown>
 const fixtureId = (n: number) => '11700000-0000-4000-8000-' + String(n).padStart(12, '0')
 export const previewStudent = fixtureId(1)
@@ -27,6 +28,8 @@ export const clubPreviewPath = (surface: string | null) => surface === 'activity
   : surface === 'announcements' ? '/events/announcements' : '/clubs' + (surface && pages.has(surface) ? '/' + pages.get(surface) : '')
 const leader = fixtureId(2)
 const managementParams = new URLSearchParams(location.search)
+const adminScenario = managementParams.get('fixture') ?? 'administrator'
+export const adminFixture = managementParams.get('view') === 'administrator' ? createAdminFixture(adminScenario) : null
 const management = managementParams.get('view') === 'management' ? createManagementFixture(managementParams.get('fixture')) : null
 export const managedReview = management?.review
 const stamp = '2026-11-20T04:00:00Z'
@@ -125,12 +128,17 @@ const postResponses: Record<string, () => unknown> = {
 const art = '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="520"><rect width="800" height="520" fill="#efe1c8"/><path d="M0 405l800-90v205H0z" fill="#a86a46"/><rect x="120" y="90" width="335" height="305" rx="10" fill="#fff7e8" transform="rotate(-7 120 90)"/><path d="M196 289l106-128 108 142z" fill="none" stroke="#324950" stroke-width="6"/><circle cx="593" cy="205" r="88" fill="#5f7d6f"/><circle cx="593" cy="205" r="61" fill="#b7b994"/><path d="M454 304l194 110" stroke="#243e55" stroke-width="14" stroke-linecap="round"/></svg>'
 
 export const supabase = {
+  channel: () => {
+    const channel = { on: () => channel, subscribe: () => channel }
+    return channel
+  },
+  removeChannel: async () => undefined,
   from: (name: string) => ({
-    ...query(() => name === 'club_rejoin_restrictions' && managedReview
+    ...query(() => adminFixture?.table(name) ?? (name === 'club_rejoin_restrictions' && managedReview
       ? clubs.filter(club => managedReview.raw(club.id).membership === 'removed').map(club => ({ club_id: club.id, student_id: previewStudent }))
       : name === 'clubs' && managedReview
         ? clubs.filter(club => club.status === 'active' || club.leader_id === previewStudent)
-        : tables[name] ?? [], managementParams.get('view') === 'management' && name === 'clubs' && managementParams.get('fixture') === 'error' ? { code: 'PREVIEW_CONNECTION' } : null),
+        : tables[name] ?? []), managementParams.get('view') === 'management' && name === 'clubs' && managementParams.get('fixture') === 'error' ? { code: 'PREVIEW_CONNECTION' } : null),
     insert: (row: { name: string; description: string }) => name === 'club_applications'
       ? query(() => {
         applications.unshift({ ...row, id: fixtureId(70 + applications.length), applicant_id: previewStudent,
@@ -139,7 +147,12 @@ export const supabase = {
       })
       : query(() => null, { code: '42501' }),
   }),
-  rpc: (name: string, a: Row = {}) => management && managementParams.get('fixture') === 'loading' && name === 'get_club_leader_names' ? {
+  rpc: (name: string, a: Row = {}) => adminFixture && !adminFixture.allowed() && adminFixture.privateRpc(name)
+    ? query(() => null, { code: '42501' })
+    : adminFixture && adminScenario === 'error' && adminFixture.privateRpc(name)
+    ? query(() => null, { code: 'PREVIEW_CONNECTION' })
+    : ((adminFixture && adminScenario === 'loading' && name === 'get_my_clubs_admin_status') ||
+       (management && managementParams.get('fixture') === 'loading' && name === 'get_club_leader_names')) ? {
     abortSignal() { return this },
     then() { return new Promise(() => {}) },
   }
@@ -152,6 +165,8 @@ export const supabase = {
       then() { return new Promise(() => {}) },
     }
     : query(() => {
+    const adminData = adminFixture?.rpc(name, a)
+    if (adminData !== undefined) return adminData
     const managed = management?.rpc(name, a, () => previewEvents[name]?.(a))
     if (management && name === 'set_club_membership_settings') {
       const row = settings.find(item => item.club_id === a.p_club_id)

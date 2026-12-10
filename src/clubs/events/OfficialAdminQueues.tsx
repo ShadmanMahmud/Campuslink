@@ -15,7 +15,8 @@ import { eventPage,eventPageSize,malaysiaDate } from './studentEventPresentation
 const timing={active:'Upcoming',started:'Ongoing',completed:'Completed',frozen:'Frozen'}
 export function OfficialInspectionQueue({userId}:{userId:string}) {
  const focus=useClubRefresh()
- const [page,setPage]=useState(0),[search,setSearch]=useState(''),[club,setClub]=useState(''),[category,setCategory]=useState<InspectionCategory>('all')
+ const [params]=useSearchParams()
+ const [page,setPage]=useState(0),[search,setSearch]=useState(''),[club,setClub]=useState(''),[category,setCategory]=useState<InspectionCategory>(params.get('period')==='upcoming'?'upcoming':'all')
  const load=useCallback((signal:AbortSignal)=>getOfficialEvents(category,club||null,search,eventPage(page),signal),[category,club,search,page])
  const read=useAdminEventRead(userId,load,focus.revision,275)
  return <section className="event-student-page event-management-workspace"><h2>Event Inspection</h2>

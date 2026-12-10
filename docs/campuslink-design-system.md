@@ -153,3 +153,7 @@ The Leader and Officer workspace shares the application header and account menu.
 Use the operational forms and confirms inside the workspace. Use compact role-grouped directories, Event and post lists, and section-level heading hierarchy. Leave unsupported or preview-only features explicitly labeled in the isolated design. See the [management workspace audit](club-management-workspace.md) for capability and permission boundaries.
 
 Use native 16px checkbox artwork within a compact label row. On mobile the label provides a 44px interaction area. Group Event permission flags by planning, participants and invitations, and operations. Read-only dependency states retain visible labels. Keep search for confirmed roster management inside its list. Attendance and walk-in lookup use distinct authorized queries with shared visual controls, selectable result rows and explicit status.
+
+### University Administration
+
+Use the shared application header with an administrator shield tied to verified administrator access. The desktop rail collapses, while the mobile dialog closes on navigation and returns focus on Escape. Group the existing Event workflows under one destination and keep operational links and synthetic preview entries distinct. Use a compact task overview and show a total only when the authorized read returns its complete result. Use record-level statuses and preserve the exact values, confirmation requirements and decision histories in existing forms. See the [administrator inventory](administrator-workspace.md).

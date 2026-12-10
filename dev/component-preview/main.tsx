@@ -20,6 +20,8 @@ import { MessagingPreview } from './messaging/MessagingPreview'
 import { messagingPreviewPath } from './messaging/fixtures'
 import { clubPreviewPath } from './clubFixture'
 import { managementPreviewPath } from './managementFixture'
+import { AdministratorPreview } from './AdministratorPreview'
+import { adminPreviewPath } from './administratorFixture'
 import { previewListing } from './marketplaceFixture'
 import '../../src/ui/tokens.css'
 import '../../src/index.css'
@@ -124,6 +126,7 @@ if (import.meta.env.DEV && import.meta.env.MODE === 'component-preview' && locat
     : view === 'marketplace' ? '/marketplace' + (marketplacePaths[params.get('surface') ?? ''] ?? '')
       : view === 'clubs' ? clubPreviewPath(params.get('surface'))
         : view === 'management' ? managementPreviewPath(params.get('surface'), params.get('club'))
+          : view === 'administrator' ? adminPreviewPath(params.get('surface'))
           : view === 'forums' ? forumPreviewPath(params.get('surface'))
           : view === 'messages' ? messagingPreviewPath(params.get('surface'))
             : view === 'profile' ? '/profile' : '/'
@@ -133,6 +136,7 @@ if (import.meta.env.DEV && import.meta.env.MODE === 'component-preview' && locat
         view === 'auth' ? <AuthPreview fixture={fixture} /> :
         view === 'marketplace' ? <MarketplacePreview /> : view === 'clubs' ? <ClubsPreview /> :
           view === 'management' ? <ClubsPreview management /> :
+          view === 'administrator' ? <AdministratorPreview fixture={fixture} /> :
           view === 'forums' ? <ForumsPreview fixture={fixture} /> :
             view === 'messages' ? <MessagingPreview fixture={fixture} /> : <Preview />}
     </MemoryRouter>,

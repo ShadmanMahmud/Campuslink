@@ -42,6 +42,7 @@ function PreviewFrame({ actor, adminMode, thread, state, children }: {
 }
 
 function InboxHeader({ adminMode }: { adminMode: boolean }) {
+  if (adminMode) return <header className="msg-admin-heading"><ShieldCheck size={18} aria-hidden="true" /><h1 tabIndex={-1}>University messages</h1></header>
   return <>
     <div className="msg-preview-label">{adminMode ? 'Administrator design preview' : 'Design preview'} · Fictional data</div>
     <header className="msg-banner">
@@ -59,11 +60,10 @@ function InboxHeader({ adminMode }: { adminMode: boolean }) {
   </>
 }
 
-function InboxList({ state, actor, adminMode, selected, fixture, retry }: {
-  state: State; actor: string; adminMode: boolean; selected?: string; fixture: string | null; retry: () => void
+function InboxList({ state, actor, base, selected, fixture, retry }: {
+  state: State; actor: string; base: string; selected?: string; fixture: string | null; retry: () => void
 }) {
   const [query, setQuery] = useState('')
-  const base = adminMode ? adminInbox : inbox
   const term = query.trim().toLowerCase()
   const threads = state.threads.filter(thread => canOpen(state, actor, thread))
     .map(thread => {
@@ -90,8 +90,7 @@ function InboxList({ state, actor, adminMode, selected, fixture, retry }: {
   </>
 }
 
-function InboxTabs({ adminMode, area }: { adminMode: boolean; area: string }) {
-  const base = adminMode ? adminInbox : inbox
+function InboxTabs({ adminMode, area, base }: { adminMode: boolean; area: string; base: string }) {
   return <TabNavigation className="msg-tabs" aria-label="Messaging sections">
     <Link to={base} aria-current={!area || area === 'chat' ? 'page' : undefined}>Chats</Link>
     {adminMode ? <>
@@ -103,15 +102,15 @@ function InboxTabs({ adminMode, area }: { adminMode: boolean; area: string }) {
   </TabNavigation>
 }
 
-export function MessagingPreview({ fixture }: { fixture: string | null }) {
+export function MessagingPreview({ fixture, adminBase = adminInbox, embedded = false }: { fixture: string | null; adminBase?: string; embedded?: boolean }) {
   const [state, setState] = useState(() => messagingFixture(fixture))
   const [result, setResult] = useState(fixture)
   const [notice, setNotice] = useState('')
   const current = useRef(state)
   const { pathname } = useLocation()
   const navigate = useNavigate()
-  const adminMode = pathname.startsWith(adminInbox)
-  const base = adminMode ? adminInbox : inbox
+  const adminMode = pathname.startsWith(adminBase)
+  const base = adminMode ? adminBase : inbox
   const actor = adminMode ? admin : student
   const [area = '', id] = pathname.slice(base.length).split('/').filter(Boolean)
   const selected = area === 'chat' ? state.threads.find(thread => thread.id === id) : undefined
@@ -137,12 +136,12 @@ export function MessagingPreview({ fixture }: { fixture: string | null }) {
     } catch (failure) { setNotice(failure instanceof Error ? failure.message : 'Could not start the conversation.') }
   }
 
-  return <PreviewFrame actor={actor} adminMode={adminMode} thread={area === 'chat'} state={state}>
+  const content = <>
     <div className="msg-workspace" data-open={area === 'chat' || undefined}>
       <aside className="msg-inbox">
         <InboxHeader adminMode={adminMode} />
-        <InboxTabs adminMode={adminMode} area={area} />
-        <InboxList state={state} actor={actor} adminMode={adminMode} selected={thread?.id} fixture={result} retry={() => setResult(null)} />
+        <InboxTabs adminMode={adminMode} area={area} base={base} />
+        <InboxList state={state} actor={actor} base={base} selected={thread?.id} fixture={result} retry={() => setResult(null)} />
       </aside>
       <div className="msg-content">
         {area === 'chat' ? thread
@@ -153,7 +152,7 @@ export function MessagingPreview({ fixture }: { fixture: string | null }) {
           </section>
           : <section className="msg-panel" data-landing={!area || undefined}>
             {adminMode ? area === 'new' ? <AdminCompose state={state} actor={actor} start={start} /> :
-              area === 'moderation' ? <AdminGroups state={state} actor={actor} id={id} mutate={mutate} /> :
+              area === 'moderation' ? <AdminGroups state={state} actor={actor} id={id} mutate={mutate} base={base} /> :
                 area === 'reports' ? <AdminReports state={state} actor={actor} /> :
                   <div className="msg-landing"><span><ShieldCheck size={26} /></span><h2>Official messages</h2>
                     <p>Select a conversation or contact a student.</p><Link to={base + '/new'} className="msg-link-primary"><Plus size={16} />New Message</Link></div>
@@ -165,5 +164,7 @@ export function MessagingPreview({ fixture }: { fixture: string | null }) {
       </div>
     </div>
     <Toast message={notice} dismiss={() => setNotice('')} />
-  </PreviewFrame>
+  </>
+  return embedded ? <div className="msg-preview msg-admin-embedded">{content}</div> :
+    <PreviewFrame actor={actor} adminMode={adminMode} thread={area === 'chat'} state={state}>{content}</PreviewFrame>
 }

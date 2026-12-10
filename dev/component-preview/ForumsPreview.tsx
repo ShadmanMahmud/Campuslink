@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Archive as ArchiveIcon, ArrowLeft, ArrowUpRight, BookOpen, CornerDownRight, GraduationCap, MessageCircle, PenLine, Plus, ShieldCheck } from 'lucide-react'
 import { Link, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { CompactSearch, CompactToolbar } from '../../src/ui/CompactControls'
@@ -16,6 +16,7 @@ const dateFormat = new Intl.DateTimeFormat('en-MY', { timeZone: 'Asia/Kuala_Lump
 const archiveDateFormat = new Intl.DateTimeFormat('en-MY', { timeZone: 'Asia/Kuala_Lumpur', dateStyle: 'medium', timeStyle: 'short' })
 const questionPath = (id: string, base = forumPath) => base + '/question/' + id
 const modulePath = (code: string, base: string) => base + '?' + new URLSearchParams({ module: code })
+const AdministratorForumPath = createContext(adminForumPath)
 type FeedState = 'ready' | 'empty' | 'loading' | 'error'
 type Mutate = (command: ForumCommand) => void
 
@@ -57,7 +58,8 @@ function ForumNav() {
 }
 
 function BackToForum({ admin = false }: { admin?: boolean }) {
-  return <Link className="forum-back" to={admin ? adminForumPath : forumPath}><ArrowLeft size={16} aria-hidden="true" />All questions</Link>
+  const adminPath = useContext(AdministratorForumPath)
+  return <Link className="forum-back" to={admin ? adminPath : forumPath}><ArrowLeft size={16} aria-hidden="true" />All questions</Link>
 }
 
 function QuestionCard({ question, base, moduleHref }: { question: Question; base: string; moduleHref?: string }) {
@@ -75,7 +77,8 @@ function QuestionCard({ question, base, moduleHref }: { question: Question; base
 function Discovery({ questions, state, retry, admin = false }: { questions: Question[]; state: FeedState; retry: () => void; admin?: boolean }) {
   const [params, setParams] = useSearchParams()
   const [sort, setSort] = useState('latest')
-  const base = admin ? adminForumPath : forumPath
+  const adminPath = useContext(AdministratorForumPath)
+  const base = admin ? adminPath : forumPath
   const code = normalizeModuleCode(params.get('module') ?? '')
   const name = params.get('course') ?? ''
   const query = params.get('q') ?? ''
@@ -185,7 +188,8 @@ function QuestionDetails({ questions, mutate, admin = false }: { questions: Ques
   const [composer, setComposer] = useState<{ id: string; edit: boolean }>()
   const [notice, setNotice] = useState('')
   const { confirm, dialog } = useConfirmation()
-  const base = admin ? adminForumPath : forumPath
+  const adminPath = useContext(AdministratorForumPath)
+  const base = admin ? adminPath : forumPath
 
   useEffect(() => {
     if (!hash) return
@@ -402,12 +406,12 @@ function PreviewFrame({ children }: { children: ReactNode }) {
   </div>
 }
 
-export function ForumsPreview({ fixture }: { fixture: string | null }) {
+export function ForumsPreview({ fixture, adminBase = adminForumPath, embedded = false }: { fixture: string | null; adminBase?: string; embedded?: boolean }) {
   const [questions, setQuestions] = useState(fixture === 'empty' ? [] : forumQuestions)
   const current = useRef(questions)
   const [state, setState] = useState<FeedState>(fixture === 'empty' || fixture === 'loading' || fixture === 'error' ? fixture : 'ready')
   const { pathname } = useLocation()
-  const actor = pathname.startsWith(adminForumPath) ? forumAdmin : forumStudent
+  const actor = pathname.startsWith(adminBase) ? forumAdmin : forumStudent
 
   function mutate(command: ForumCommand) {
     const next = updateForum(current.current, actor, command, new Date().toISOString())
@@ -416,14 +420,15 @@ export function ForumsPreview({ fixture }: { fixture: string | null }) {
     setState('ready')
   }
 
-  return <PreviewFrame><Routes>
+  const content = <AdministratorForumPath.Provider value={adminBase}><Routes>
     <Route path={forumPath} element={<Discovery questions={questions} state={state} retry={() => setState('ready')} />} />
-    <Route path={adminForumPath} element={<Discovery admin questions={questions} state={state} retry={() => setState('ready')} />} />
+    <Route path={adminBase} element={<Discovery admin questions={questions} state={state} retry={() => setState('ready')} />} />
     <Route path={forumPath + '/question/:id'} element={<QuestionDetails key={pathname} questions={questions} mutate={mutate} />} />
-    <Route path={adminForumPath + '/question/:id'} element={<QuestionDetails key={pathname} admin questions={questions} mutate={mutate} />} />
+    <Route path={adminBase + '/question/:id'} element={<QuestionDetails key={pathname} admin questions={questions} mutate={mutate} />} />
     <Route path={forumPath + '/new'} element={<QuestionEditor questions={questions} mutate={mutate} failFirst={fixture === 'submit-error'} />} />
     <Route path={forumPath + '/question/:id/edit'} element={<QuestionEditor editing questions={questions} mutate={mutate} />} />
     <Route path={forumPath + '/activity'} element={<PersonalActivity questions={questions} />} />
     <Route path="*" element={<><BackToForum /><h1 tabIndex={-1}>Academic Forums preview</h1><ResultState kind="empty">Open Academic Forums to continue the preview.</ResultState></>} />
-  </Routes></PreviewFrame>
+  </Routes></AdministratorForumPath.Provider>
+  return embedded ? <div className="forum-preview">{content}</div> : <PreviewFrame>{content}</PreviewFrame>
 }

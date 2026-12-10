@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { GraduationCap, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { GraduationCap, PanelLeftClose, PanelLeftOpen, ShieldCheck } from 'lucide-react'
 import AccountMenu from './AccountMenu'
 import './workspace.css'
 import { loadStudentProfileName } from '../profile/studentProfile'
@@ -9,24 +9,23 @@ import useClubRefresh from '../clubs/useClubRefresh'
 import useAsyncLoad from '../lib/useAsyncLoad'
 import { clearWorkspacePreference, isAdministratorPath, readWorkspacePreference, saveWorkspacePreference, workspacePathname } from './workspacePreference'
 import { WorkspaceAccessContext } from './workspaceAccess'
-import { administratorDestinations, studentDestinations } from './workspaceNavigation'
+import { studentDestinations } from './workspaceNavigation'
+import AdminNavigation from './AdminNavigation'
 import { clubManagementRoute } from '../clubs/clubRoute'
 import { temporaryAdminFailure } from '../clubs/events/eventErrors'
 function activeDestination(path: string, to: string) {
   path = workspacePathname(path)
-  if (to === '/clubs/admin/events') return path === to || path.startsWith(`${to}/plans/`) || /\/events\/[^/]+\/lifecycle\/?$/.test(path)
-  if (to === '/clubs/admin/events/reviews') return path === to || path.startsWith(`${to}/`) || path.startsWith('/clubs/admin/events/requests/')
   if (to === '/') return path === ''
   return path === to || path.startsWith(`${to}/`)
 }
-type WorkspaceProps = { userId: string; authRevision: number; profileRevision: number; accountControls: ReactNode; children: ReactNode }
+type WorkspaceProps = { userId: string; authRevision: number; profileRevision: number; accountControls: ReactNode; children: ReactNode; administratorPreview?: boolean }
 
 export default function WorkspaceLayout(props: WorkspaceProps) {
   // Clear all workspace-local authorization, pending requests and restoration
   // state when the authenticated account changes (including logout).
   return <Workspace key={props.userId || 'guest'} {...props} />
 }
-function Workspace({ userId, authRevision, profileRevision, accountControls, children }: WorkspaceProps) {
+function Workspace({ userId, authRevision, profileRevision, accountControls, children, administratorPreview = false }: WorkspaceProps) {
   const { pathname } = useLocation(), navigate = useNavigate()
   const adminPath = isAdministratorPath(pathname)
   const managementPath = Boolean(userId && clubManagementRoute(pathname))
@@ -77,16 +76,18 @@ function Workspace({ userId, authRevision, profileRevision, accountControls, chi
   const profileName = useAsyncLoad(loadName, 'Profile name unavailable.', profileRevision, 0, undefined, true)?.data
   const adminWorkspace = adminPath && authorized
   const [collapsed, setCollapsed] = useState(false)
-  const destinations = adminWorkspace ? administratorDestinations : studentDestinations
+  const [adminCompact, setAdminCompact] = useState(() => window.matchMedia?.('(min-width: 701px) and (max-width: 1010px)')?.matches ?? false)
   const authPath = ['/login', '/signup'].includes(workspacePathname(pathname))
-  const showNavigation = !authPath && !managementPath && (adminWorkspace || !adminPath)
+  const showNavigation = !authPath && !managementPath && !adminPath
+  const sidebar = adminWorkspace ? (adminCompact ? 'compact' : 'expanded') : showNavigation ? (collapsed ? 'compact' : 'expanded') : 'hidden'
   return <WorkspaceAccessContext.Provider value={{ recheck, deny }}>
-    <div className="workspace-shell" data-workspace={adminPath ? 'administrator' : managementPath ? 'club-management' : 'student'} data-sidebar={showNavigation ? (collapsed ? 'compact' : 'expanded') : 'hidden'}>
+    <div className="workspace-shell" data-workspace={adminPath ? 'administrator' : managementPath ? 'club-management' : 'student'} data-sidebar={sidebar} data-admin-authorized={adminWorkspace || undefined}>
       <a className="workspace-skip" href="#workspace-content">Skip to content</a>
       <header className="site-header workspace-header">
         <div className="workspace-brand">
           <Link className="wordmark" to={adminWorkspace ? '/clubs/admin' : '/'}><span className="workspace-mark"><GraduationCap aria-hidden="true" /></span>CampusLink</Link>
           {managementPath && <span className="workspace-management-label">Club Management</span>}
+          {adminWorkspace && <span className="workspace-admin-identity"><ShieldCheck size={17} aria-hidden="true" /><span>University Administration</span></span>}
           {showNavigation && <button className="workspace-icon workspace-sidebar-toggle" type="button" aria-expanded={!collapsed} aria-controls="workspace-navigation"
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} onClick={() => setCollapsed(value => !value)}>
             {collapsed ? <PanelLeftOpen aria-hidden="true" /> : <PanelLeftClose aria-hidden="true" />}
@@ -100,8 +101,9 @@ function Workspace({ userId, authRevision, profileRevision, accountControls, chi
           </AccountMenu>
         </div>
       </header>
-      {showNavigation && <nav id="workspace-navigation" className="workspace-navigation" aria-label={adminWorkspace ? 'Administrator tools' : 'Campus sections'}>
-        {destinations.map(({ to, label, mobileLabel, icon: Icon }) => <Link key={to} to={to} aria-label={label} title={label} data-short={mobileLabel} aria-current={activeDestination(pathname, to) ? 'page' : undefined}>
+      {adminWorkspace && <AdminNavigation compact={adminCompact} toggle={() => setAdminCompact(value => !value)} preview={administratorPreview} />}
+      {showNavigation && <nav id="workspace-navigation" className="workspace-navigation" aria-label="Campus sections">
+        {studentDestinations.map(({ to, label, mobileLabel, icon: Icon }) => <Link key={to} to={to} aria-label={label} title={label} data-short={mobileLabel} aria-current={activeDestination(pathname, to) ? 'page' : undefined}>
           <Icon aria-hidden="true" /><span className="workspace-nav-label">{label}</span>
         </Link>)}
       </nav>}

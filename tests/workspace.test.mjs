@@ -29,7 +29,10 @@ globalThis.__workspaceClient={
    abortSignal(signal){assert.ok(signal);return this},
    async maybeSingle(){return{data:{full_name:names.get(this.id)},error:null}}
  }},
- rpc(name){calls.push(name);const owner=session?.user.id;const run=async()=>{if(hold)await new Promise(resolve=>pending.push(resolve));return{data:error?null:roles.has(owner),error:error?{code:'42501',message:'SECRET SQL DETAILS'}:null}};return{abortSignal(){return this},then(a,b){assert.equal(name,'get_my_clubs_admin_status');return run().then(a,b)}}}
+ rpc(name){calls.push(name);const owner=session?.user.id;const run=async()=>{if(hold)await new Promise(resolve=>pending.push(resolve));return{data:error?null:roles.has(owner),error:error?{code:'42501',message:'SECRET SQL DETAILS'}:null}};return{abortSignal(){return this},then(a,b){
+   if(name==='get_admin_published_club_events'||name==='get_admin_club_event_review_queue')return Promise.resolve({data:roles.has(owner)?[]:null,error:roles.has(owner)?null:{code:'42501'}}).then(a,b)
+   assert.equal(name,'get_my_clubs_admin_status');return run().then(a,b)
+ }}}
 }
 const stub=title=>`export default function Page(){return globalThis.__workspaceReact.createElement('h2',null,${JSON.stringify(title)})}`
 const compile=frontendLoader({
@@ -66,7 +69,7 @@ const overview=()=>host.querySelector('section[aria-label="Administration overvi
 
 await mount('/clubs');assert.ok(studentNav());assert.equal(adminNav(),null);assert.ok(!host.querySelector('a[href="/clubs/admin"]'),'Student navigation has no administration links');assert.equal(host.querySelector('.workspace-selector select').value,'student');assert.equal(host.querySelector('.workspace-avatar').textContent,'MC')
 assert.ok(host.querySelector('.workspace-selector').textContent.includes('Workspace'));assert.deepEqual([...host.querySelectorAll('.workspace-selector option')].map(x=>x.textContent),['Student Mode','Administrator Mode'])
-await choose('administrator');assert.equal(path,'/clubs/admin');assert.ok(overview());assert.ok(heading('University Administration'));assert.equal(studentNav(),null);assert.equal(host.querySelector('nav[aria-label="Clubs and Societies"]'),null);assert.equal(host.querySelectorAll('nav[aria-label="Administrator tools"]').length,1);assert.equal(adminNav().querySelectorAll('a').length,5);assert.equal(preferences.readWorkspacePreference(admin),'administrator');assert.equal(host.querySelectorAll('.workspace-selector select').length,1);assert.ok(![...host.querySelectorAll('button')].some(b=>b.textContent.includes('Student Mode')));assert.equal(overview().querySelectorAll('a,article,h1,h2,h3').length,0,'Overview has no duplicate navigation cards or headings');assert.equal(host.querySelectorAll('h1').length,1);assert.deepEqual([...adminNav().querySelectorAll('a')].map(a=>a.textContent),['Clubs','Event Reviews','Events','University Venues','Announcements'])
+await choose('administrator');assert.equal(path,'/clubs/admin');assert.ok(overview());assert.ok(heading('University Administration'));assert.equal(studentNav(),null);assert.equal(host.querySelector('nav[aria-label="Clubs and Societies"]'),null);assert.equal(host.querySelectorAll('nav[aria-label="Administrator tools"]').length,1);assert.equal(adminNav().querySelectorAll('a').length,5);assert.equal(preferences.readWorkspacePreference(admin),'administrator');assert.equal(host.querySelectorAll('.workspace-selector select').length,1);assert.ok(![...host.querySelectorAll('button')].some(b=>b.textContent.includes('Student Mode')));assert.ok(overview().querySelector('.admin-quick'));assert.ok(host.querySelector('.workspace-admin-identity'));assert.equal(adminNav().querySelectorAll('[aria-disabled=true]').length,6);assert.equal(host.querySelectorAll('h1').length,1);assert.deepEqual([...adminNav().querySelectorAll('a')].map(a=>a.textContent),['Overview','Clubs & Societies','Events','Venues','Moderation'])
 for(const [url,title]of [['/clubs/admin/clubs','Club Applications & Management'],['/clubs/admin/events/reviews','Event Approval Reviews'],['/clubs/admin/events','Event Inspection'],['/clubs/admin/event-venues','University Venues'],['/clubs/admin/announcements','Announcement Moderation']]){
  await visit(url);assert.ok(heading(title),url);assert.equal(studentNav(),null);assert.equal(adminNav().querySelectorAll('a[aria-current="page"]').length,1)
 }
@@ -174,6 +177,6 @@ assert.equal(document.documentElement.dataset.theme,'dark')
 await act(async()=>document.body.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})))
 assert.equal(account().open,false)
 
-assert.ok(calls.every(name=>name==='get_my_clubs_admin_status'||name==='signOut'),'Mode switching performs no role/database mutations')
+assert.ok(calls.every(name=>['get_my_clubs_admin_status','get_admin_published_club_events','get_admin_club_event_review_queue','signOut'].includes(name)),'Mode switching performs no role/database mutations')
 await act(async()=>root.unmount());assert.equal(intervals.size,0);assert.equal(listeners.size,0);await window.happyDOM.abort()
 console.log('PASS workspace selection, account-scoped preference, deep links/history, backend guards, logout/revocation, private-state clearing and existing routes (mounted mocked APIs)')

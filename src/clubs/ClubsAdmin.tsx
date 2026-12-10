@@ -1,4 +1,5 @@
 import { TabNavigation } from '../ui/InteractionControls'
+import { CompactSearch, CompactToolbar } from '../ui/CompactControls'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -12,31 +13,34 @@ let queueSubscriptionId = 0
 
 export default function ClubsAdmin({ recheckAccess }: { recheckAccess: () => void }) {
   const location = useLocation()
-  const tabs = [['pending-applications', 'Pending Applications'], ['manage-clubs', 'Manage Clubs'], ['application-history', 'Application History']] as const
+  const tabs = [['pending-applications', 'Pending Applications'], ['manage-clubs', 'Club Directory'], ['application-history', 'Application History']] as const
   const params = new URLSearchParams(location.search)
   const requested = params.get('tab')
   const tab = tabs.find(([value]) => value === requested)?.[0] ?? (location.hash === '#manage-clubs' ? 'manage-clubs' : 'pending-applications')
   function destination(value: string) {
-    const next = new URLSearchParams(location.search); next.set('tab', value)
+    const next = new URLSearchParams(location.search); next.set('tab', value); next.delete('application'); next.delete('club')
     return { pathname: location.pathname, search: `?${next}`, hash: '' }
   }
   return <section aria-label="Club Administration">
     <h1>Club Administration</h1>
     <TabNavigation className="clubs-nav club-admin-tabs" aria-label="Club Administration categories">{tabs.map(([value, label]) => <Link key={value} to={destination(value)} aria-current={tab === value ? 'page' : undefined}>{label}</Link>)}</TabNavigation>
-    {tab === 'pending-applications' ? <PendingApplications recheckAccess={recheckAccess} /> : tab === 'manage-clubs' ? <ManageClubs recheckAccess={recheckAccess} /> : <ClubApplicationHistory recheckAccess={recheckAccess} />}
+    {tab === 'pending-applications' ? <PendingApplications key={params.get('application') ?? ''} applicationId={params.get('application')} recheckAccess={recheckAccess} /> :
+     tab === 'manage-clubs' ? <ManageClubs key={params.get('club') ?? ''} clubId={params.get('club')} recheckAccess={recheckAccess} /> : <ClubApplicationHistory recheckAccess={recheckAccess} />}
   </section>
 }
 
-function PendingApplications({ recheckAccess }: { recheckAccess: () => void }) {
+function PendingApplications({ applicationId, recheckAccess }: { applicationId: string | null; recheckAccess: () => void }) {
   const [page, setPage] = useState(0)
+  const [search, setSearch] = useState('')
   const [revision, setRevision] = useState(0)
   const [busyId, setBusyId] = useState('')
   const [rejectingId, setRejectingId] = useState('')
   const [rejectionReason, setRejectionReason] = useState('')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
-  const load = useCallback((signal: AbortSignal) => getPendingApplications(page, signal), [page])
-  const result = useAsyncLoad(load, 'Could not load the review queue.', revision)
+  const load = useCallback((signal: AbortSignal) => applicationId && !/^[0-9a-f-]{36}$/i.test(applicationId)
+    ? Promise.resolve([]) : getPendingApplications(page, signal, applicationId ?? undefined, search), [page, applicationId, search])
+  const result = useAsyncLoad(load, 'Could not load the review queue.', revision, search ? 250 : 0)
 
   useEffect(() => {
     const reloadQueue = () => setRevision((value) => value + 1)
@@ -110,19 +114,22 @@ function PendingApplications({ recheckAccess }: { recheckAccess: () => void }) {
   return (
     <>
       <section aria-label="Pending Applications">
-        <div className="clubs-actions">
+        <CompactToolbar aria-label="Pending applications controls">
+          {applicationId && <Link className="clubs-secondary" to="?tab=pending-applications">Back to Pending Applications</Link>}
           <button className="clubs-secondary" type="button" onClick={refresh} disabled={!result || Boolean(busyId)}>Refresh Queue</button>
-        </div>
+          {!applicationId && <CompactSearch label="Search pending applications" value={search} change={value => { setSearch(value); setPage(0); setRejectingId('') }} />}
+        </CompactToolbar>
         {!result && <p role="status">Loading the review queue…</p>}
         {result?.error && <ClubLoadError message={result.error} retry={refresh} />}
         {error && <p className="auth-error" role="alert">{error}</p>}
         {notice && <p className="profile-success" role="status">{notice}</p>}
         {result?.data && (
           <>
-            {result.data.length === 0 ? <p>{page === 0 ? 'There are no pending applications.' : 'There are no pending applications on this page.'}</p> : (
+            {result.data.length === 0 ? <p>{applicationId ? 'This application is no longer pending.' : search ? 'No pending applications match this search.' : page === 0 ? 'There are no pending applications.' : 'There are no pending applications on this page.'}</p> : (
               <div className="clubs-list">
                 {result.data.slice(0, clubsPageSize).map((application) => (
                   <ApplicationCard key={application.id} application={application}>
+                    {!applicationId && <Link to={`?tab=pending-applications&application=${application.id}`}>Review application</Link>}
                     {rejectingId === application.id ? (
                       <form className="auth-form clubs-form" onSubmit={(event) => submitRejection(event, application)}>
                         <label>Rejection reason
@@ -157,7 +164,7 @@ function PendingApplications({ recheckAccess }: { recheckAccess: () => void }) {
                 ))}
               </div>
             )}
-            <ClubPageControls page={page} count={result.data.length} disabled={Boolean(busyId)} onPage={setPage} />
+            {!applicationId && <ClubPageControls page={page} count={result.data.length} disabled={Boolean(busyId)} onPage={setPage} />}
           </>
         )}
       </section>

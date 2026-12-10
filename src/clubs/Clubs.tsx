@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { TabNavigation } from '../ui/InteractionControls'
 import { isAdministratorPath, workspacePathname } from '../workspaces/workspacePreference'
 import { useWorkspaceAccess } from '../workspaces/workspaceAccess'
 import AdminOverview from './AdminOverview'
@@ -119,6 +120,15 @@ function ClubsContent({ userId, managementPreviews }: { userId: string; manageme
   if (management) return <ClubManagementWorkspace userId={userId} {...management} previews={managementPreviews} legacyNavigation={<ClubActivityNavigation />}>
     <div className="clubs management-route">{content}</div>
   </ClubManagementWorkspace>
+
+  if (adminWorkspace) return <main className="clubs admin-workspace-content">
+    {route !== '/clubs/admin/clubs' && <h1>{route === '/clubs/admin' ? 'University Administration' : route.startsWith('/clubs/admin/events') ? 'Events' : route.startsWith('/clubs/admin/event-venues') ? 'Venues' : route.startsWith('/clubs/admin/announcements') ? 'Moderation' : 'University Administration'}</h1>}
+    {isAdmin && route.startsWith('/clubs/admin/events') && <TabNavigation className="admin-section-tabs" aria-label="Event administration sections">
+      <Link to="/clubs/admin/events/reviews" aria-current={/\/events\/(reviews|requests)(\/|$)/.test(route) ? 'page' : undefined}>Event Review Queue</Link>
+      <Link to="/clubs/admin/events" aria-current={!/\/events\/(reviews|requests)(\/|$)/.test(route) ? 'page' : undefined}>Event Inspection</Link>
+    </TabNavigation>}
+    {content}
+  </main>
 
   return (
     <main className={adminWorkspace ? 'container clubs' : `container clubs clubs-student-shell${compactContext ? ' clubs-compact-context' : ''}`}>
