@@ -28,7 +28,9 @@
 .club-management-surface .clubs-form:has(input[type=search]) > button { justify-self:start; }
 .club-management-surface :is(.clubs-secondary,.auth-button) { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:34px; padding:6px 10px; border-radius:var(--cl-radius-control); font-size:14px; }
 .club-management-surface .clubs-member-list { margin:0; padding:0; }
-.club-management-surface :is(.clubs-member-row,.clubs-officer-row) { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding-block:12px; }
+.club-management-surface :is(.clubs-member-row,.clubs-officer-row) { display:flex; align-items:center; justify-content:space-between; gap:10px; padding-block:8px; }
+.club-management-surface .club-member-group { border-block-start:0; padding-block:8px; }
+.club-member-group > p { margin-block:4px; }
 .club-management-surface .clubs-member-identity { flex:1; min-width:0; gap:2px; }
 .club-management-surface .clubs-officer-editor { padding:12px; border:1px solid var(--cl-border); border-radius:8px; background:var(--cl-surface-secondary); }
 .club-management-surface .clubs-checkbox { min-height:34px; display:flex; align-items:center; gap:8px; }

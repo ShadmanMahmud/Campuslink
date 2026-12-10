@@ -328,4 +328,9 @@
 .club-history-details dt { font-weight: 600; }
 .club-history-details dd { margin: .2rem 0 0; overflow-wrap: anywhere; }
 .club-application-history h2 { font-size: 1.15rem; overflow-wrap: anywhere; }
-@media(max-width: 40rem) { .club-admin-tabs a { flex: 1 1 9rem; text-align: center; white-space: normal; } }
+@media(max-width: 40rem) {
+  .clubs-nav.club-admin-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); min-width: 0; gap: 4px; margin-block: .5rem 1rem; }
+  .club-admin-tabs a { min-height: 44px; align-content: center; text-align: center; padding-inline: 6px; white-space: nowrap; font-size: .8125rem; }
+  .club-admin-tabs a span { display: none; }
+  .club-admin-tabs a::after { content: attr(data-compact-label); }
+}

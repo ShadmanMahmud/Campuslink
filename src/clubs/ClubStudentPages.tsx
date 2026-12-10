@@ -128,7 +128,10 @@ function ClubDetailsContent({ userId, about }: { userId: string; about: boolean 
 
   if (!result) return <ResultState kind="loading">Loading club…</ResultState>
   if (result.error) return <ResultState kind="error" retry={() => setRevision((value) => value + 1)}>{result.error}</ResultState>
-  if (!result.data) return <p>This club is unavailable or you don’t have access to it. <Link to="/clubs/mine">My Clubs</Link> · <Link to="/clubs">Explore Clubs</Link></p>
+  if (!result.data) return <section aria-label="Club unavailable">
+    <ResultState kind="error">This club is unavailable or you don’t have access to it.</ResultState>
+    <div className="clubs-actions"><Link className="cl-button" to="/clubs/mine">My Clubs</Link><Link className="cl-button" data-variant="ghost" to="/clubs">Explore Clubs</Link></div>
+  </section>
 
   const club = result.data
   const isLeader = club.leader_id === userId

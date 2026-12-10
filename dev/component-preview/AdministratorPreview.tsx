@@ -47,11 +47,12 @@ export function AdministratorPreview({ fixture }: { fixture: string | null }) {
 }
 
 function ModerationTabs() {
-  return <TabNavigation className="admin-section-tabs" aria-label="Moderation areas">
-    <Link to={root + '/announcements'}>Club posts and comments</Link>
+  const { pathname } = useLocation()
+  return <TabNavigation className="admin-section-tabs admin-moderation-tabs" aria-label="Moderation areas">
+    <Link to={root + '/announcements'} aria-current={pathname.startsWith(root + '/announcements') ? 'page' : undefined}>Club posts</Link>
     <Link to={root + '/marketplace'}>Marketplace</Link>
     <Link to={root + '/academic-forums'}>Academic Forums</Link>
-    <Link to={root + '/messages/reports'}>Private message reports</Link>
-    <Link to={root + '/messages/moderation'}>Club group moderation</Link>
+    <Link to={root + '/messages/reports'} aria-current={pathname.startsWith(root + '/messages/reports') ? 'page' : undefined}>Message reports</Link>
+    <Link to={root + '/messages/moderation'} aria-current={pathname.startsWith(root + '/messages/moderation') ? 'page' : undefined}>Club groups</Link>
   </TabNavigation>
 }

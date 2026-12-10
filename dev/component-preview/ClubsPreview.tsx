@@ -1,4 +1,4 @@
-import { GraduationCap } from 'lucide-react'
+import { CampusBrand } from '../../src/ui/CampusBrand'
 import { useState } from 'react'
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import Clubs from '../../src/clubs/Clubs'
@@ -14,7 +14,7 @@ export function ClubsPreview({ management = false }: { management?: boolean }) {
   if (management) return <ManagementPreviewShell />
   return <div className="workspace-shell" data-workspace="student" data-sidebar="expanded">
     <header className="workspace-header">
-      <Link className="wordmark" to="/clubs"><span className="workspace-mark"><GraduationCap aria-hidden="true" /></span>CampusLink</Link>
+      <Link className="wordmark" to="/clubs"><CampusBrand /></Link>
       <AccountMenu studentWorkspace pathname={pathname} verifiedStudent profileName="Aisha Tan" onWorkspaceChange={() => {}}>{null}</AccountMenu>
     </header>
     <nav className="workspace-navigation" aria-label="Campus sections">

@@ -8,6 +8,8 @@ import ProfilePage from './profile/ProfilePage'
 import WorkspaceLayout from './workspaces/WorkspaceLayout'
 import { clearWorkspacePreference } from './workspaces/workspacePreference'
 import { Toast } from './ui/Toast'
+import { CampusMark } from './ui/CampusBrand'
+import { ResultState } from './ui/InteractionControls'
 import './App.css'
 
 const Marketplace = lazy(() => import('./marketplace/Marketplace'))
@@ -25,6 +27,7 @@ const StudentHome = lazy(() => import('./profile/StudentHome'))
 
 function RouteLoading({ label }: { label: string }) {
   return <main className="container workspace-loading" aria-busy="true">
+    <CampusMark />
     <p className="workspace-visually-hidden" role="status">{label}</p>
     <div className="workspace-skeleton" aria-hidden="true"><span /><span /><span /></div>
   </main>
@@ -50,7 +53,7 @@ export function RequireStudent({
     }
   }
 
-  return <main className="container"><p role="status">{message}</p></main>
+  return <main className="container workspace-loading"><CampusMark /><ResultState kind={session ? 'error' : 'loading'}>{message}</ResultState></main>
 }
 
 function FeaturePage({ name, description }: { name: string; description: string }) {
@@ -59,7 +62,7 @@ function FeaturePage({ name, description }: { name: string; description: string 
       <section className="section-card">
         <h1>{name}</h1>
         <p>{description}</p>
-        <small>Coming soon</small>
+        <ResultState kind="empty">Coming soon</ResultState>
       </section>
     </main>
   )

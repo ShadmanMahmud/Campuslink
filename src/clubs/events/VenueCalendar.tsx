@@ -1,4 +1,5 @@
-import {RefreshCw} from 'lucide-react'
+import {ChevronLeft,ChevronRight,RefreshCw} from 'lucide-react'
+import {ActionButton} from '../../ui/InteractionControls'
 import {IconButton} from '../../ui/CompactControls'
 import {useCallback,useState} from 'react'
 import {Link} from 'react-router-dom'
@@ -25,7 +26,7 @@ export default function VenueCalendar({userId,venue,history=false,inspection}:{u
  const entries=read?.data
  const setDate=(value:string)=>setSelection({inspection,date:value,page:0})
  const changeDate=(value:string)=>{if(/^\d{4}-\d{2}-\d{2}$/.test(value))setDate(value)}
- return <section className="venue-calendar-page"><div className="venue-calendar-toolbar"><div className="clubs-actions"><button onClick={()=>changeDate(moveCalendar(date,view,-1))} aria-label="Previous calendar period">←</button><button onClick={()=>changeDate(malaysiaToday())}>Today</button><button onClick={()=>changeDate(moveCalendar(date,view,1))} aria-label="Next calendar period">→</button></div><label>Selected date<input type="date" value={date} onChange={e=>changeDate(e.target.value)}/></label><label>Calendar view<select value={view} onChange={e=>{setView(e.target.value as CalendarView);setPage(0)}}><option value="day">Day</option><option value="week">Week</option><option value="month">Month</option></select></label><IconButton label="Refresh calendar" onClick={focus.refresh}><RefreshCw size={18} aria-hidden="true"/></IconButton></div>
+ return <section className="venue-calendar-page"><div className="venue-calendar-toolbar"><div className="clubs-actions"><IconButton label="Previous calendar period" onClick={()=>changeDate(moveCalendar(date,view,-1))}><ChevronLeft size={17} aria-hidden="true"/></IconButton><ActionButton onClick={()=>changeDate(malaysiaToday())}>Today</ActionButton><IconButton label="Next calendar period" onClick={()=>changeDate(moveCalendar(date,view,1))}><ChevronRight size={17} aria-hidden="true"/></IconButton></div><label>Selected date<input type="date" value={date} onChange={e=>changeDate(e.target.value)}/></label><label>Calendar view<select value={view} onChange={e=>{setView(e.target.value as CalendarView);setPage(0)}}><option value="day">Day</option><option value="week">Week</option><option value="month">Month</option></select></label><IconButton label="Refresh calendar" onClick={focus.refresh}><RefreshCw size={18} aria-hidden="true"/></IconButton></div>
  <p className="venue-calendar-zone">Asia/Kuala_Lumpur · CampusLink records only. Unbooked space is not verified university availability.</p>
  {!read&&<p role="status">Loading calendar…</p>}{read?.error&&<p role="alert">{read.error}</p>}{entries===null&&<p role="status">The venue calendar requires the new calendar read update. No booking or availability data has been invented.</p>}
  {entries&&<><div className="venue-calendar-legend">{Object.entries(labels).map(([key,label])=><span key={key} data-kind={key}>{label}</span>)}{page===0&&entries.length<50&&<span className="venue-unbooked">Unbooked CampusLink time*</span>}</div>

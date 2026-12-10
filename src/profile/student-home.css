@@ -133,7 +133,7 @@
 }
 
 .student-home-links { margin: 0; padding: 0; list-style: none; }
-.student-home-links li + li { border-top: 1px solid var(--cl-border); }
+.student-home-links li + li { margin-block-start: var(--cl-space-1); }
 
 .student-home-links a {
   display: flex;

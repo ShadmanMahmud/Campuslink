@@ -42,16 +42,6 @@
   letter-spacing: -.035em;
   text-decoration: none;
 }
-.workspace-mark {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  background: var(--cl-primary);
-  color: var(--cl-on-primary);
-}
-.workspace-mark svg { width: 19px; height: 19px; }
 .workspace-icon {
   display: flex;
   align-items: center;

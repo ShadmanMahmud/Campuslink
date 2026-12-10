@@ -343,7 +343,8 @@
 .listing-specs dd { margin: 0; font-weight: 640; }
 
 .listing-form-panel { display: grid; gap: var(--cl-space-4); width: min(100%, 55rem); margin-inline: auto; }
-.listing-form, .listing-editor-section { display: grid; gap: var(--cl-space-3); }
+.listing-form, .listing-editor-section { display: grid; gap: var(--cl-space-3); min-width: 0; }
+.listing-form :is(input, select, textarea):focus-visible { outline: 2px solid var(--cl-focus); outline-offset: 2px; }
 .listing-editor-section { min-width: 0; margin: 0; padding: var(--cl-space-4); }
 .listing-editor-section legend { padding-inline: var(--cl-space-2); font-weight: 690; font-size: var(--cl-type-card); }
 .listing-editor-section legend svg { margin-inline-end: var(--cl-space-2); color: var(--cl-link); vertical-align: -.2em; }

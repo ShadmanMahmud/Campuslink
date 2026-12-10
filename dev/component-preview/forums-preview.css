@@ -49,8 +49,8 @@
 .forum-art { position: absolute; right: 0; inset-block: 0; width: min(42%, 400px); height: 100%; color: var(--cl-editorial-art); }
 
 .forum-preview .forum-tabs {
-  margin: 8px 0 20px;
-  border-bottom: 1px solid var(--cl-border);
+  margin: 8px 0 14px;
+  border-bottom: 0;
   padding: 0;
   gap: 14px;
 }
@@ -151,7 +151,7 @@
 .forum-thread-notice { display: block; color: var(--cl-success); font-size: 13px; }
 .forum-thread-notice:not(:empty) { margin-top: 12px; }
 
-.forum-reply { scroll-margin-top: calc(var(--cl-header-height) + 12px); }
+.forum-reply { scroll-margin-top: calc(var(--cl-header-height) + 12px); border-color: transparent; }
 .forum-reply[data-highlight] { outline: 2px solid var(--cl-focus); }
 .forum-reply .forum-identity { margin-block: 6px; }
 

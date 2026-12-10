@@ -8,7 +8,17 @@ export default defineConfig(({ command, mode }) => {
   if (command !== 'serve' || mode !== 'component-preview') throw Error('Use Vite serve with --mode component-preview.')
   return {
     root,
-    plugins: [react()],
+    plugins: [react(), {
+      name: 'preview-approved-brand',
+      configureServer(server) {
+        server.middlewares.use((request, _response, next) => {
+          if (request.url && /^\/brand\/(symbol-(light|dark)|favicon)\.svg(?:\?|$)/.test(request.url)) {
+            request.url = request.url.replace('/brand/', '/brand/a/')
+          }
+          next()
+        })
+      },
+    }],
     resolve: {
       alias: [
         { find: /^\.\/marketplaceApi$/, replacement: fileURLToPath(new URL('./dev/component-preview/marketplaceFixture.ts', import.meta.url)) },

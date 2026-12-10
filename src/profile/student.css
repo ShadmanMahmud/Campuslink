@@ -65,7 +65,7 @@
   margin: 0;
 }
 .student-profile-fields > div { padding-block: var(--cl-space-2); }
-.student-profile-fields > div + div { border-top: 1px solid var(--cl-border); }
+.student-profile-fields > div + div { padding-block-start: var(--cl-space-3); }
 .student-profile-fields dt, .student-profile-locked {
   display: flex;
   align-items: center;

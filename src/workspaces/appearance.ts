@@ -9,8 +9,9 @@ export function parseAppearance(value: string | null): Appearance {
   return value === 'light' || value === 'dark' ? value : 'system'
 }
 
-export function useAppearance() {
+export function useAppearance(initialAppearance?: Appearance) {
   const [appearance, setAppearance] = useState<Appearance>(() => {
+    if (initialAppearance) return initialAppearance
     try { return parseAppearance(window.localStorage.getItem(appearanceKey)) }
     catch { return 'system' }
   })

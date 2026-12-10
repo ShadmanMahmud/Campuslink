@@ -16,6 +16,6 @@ function ClubNavigation({ clubId, management, home, compact }: { clubId: string;
   const focus = useClubRefresh()
   const read = useAsyncLoad(load, 'Club unavailable.', focus.revision)
   const breadcrumb = <nav className="club-breadcrumb" aria-label="Breadcrumb"><Link to="/clubs">Clubs &amp; Societies</Link>{!home && <><span aria-hidden="true"> / </span><Link to={`/clubs/${clubId}`}>{read?.data?.name ?? 'Club'}</Link></>}</nav>
-  const tabs = <nav className={`clubs-nav club-home-tabs${!management || home ? ' student-club-nav' : ''}`} aria-label="Club sections"><Link aria-current={!management ? 'page' : undefined} to={`/clubs/${clubId}`}>Club Home</Link><Link aria-current={management ? 'page' : undefined} to={`/clubs/${clubId}/about`}>About &amp; Management</Link></nav>
+  const tabs = <nav className={`clubs-nav club-home-tabs${!management || home ? ' student-club-nav' : ''}`} aria-label="Club sections"><Link aria-current={!management ? 'page' : undefined} to={`/clubs/${clubId}`}>Club Home</Link><Link aria-current={management ? 'page' : undefined} to={`/clubs/${clubId}/about`}>Club information</Link></nav>
   return compact ? <header className="student-club-context">{breadcrumb}{tabs}</header> : <>{breadcrumb}{tabs}</>
 }

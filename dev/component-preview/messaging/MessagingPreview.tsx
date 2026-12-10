@@ -1,5 +1,6 @@
+import { CampusBrand } from '../../../src/ui/CampusBrand'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowLeft, GraduationCap, MessageCircle, MessageSquareText, Plus, ShieldCheck } from 'lucide-react'
+import { ArrowLeft, MessageCircle, Plus, ShieldCheck } from 'lucide-react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { CompactSearch } from '../../../src/ui/CompactControls'
 import { ResultState, TabNavigation } from '../../../src/ui/InteractionControls'
@@ -27,7 +28,7 @@ function PreviewFrame({ actor, adminMode, thread, state, children }: {
   return <div className="workspace-shell msg-shell" data-workspace={adminMode ? 'administrator' : 'student'}
     data-sidebar={adminMode ? 'hidden' : 'expanded'} data-chat={thread || undefined}>
     <header className="workspace-header">
-      <Link to={adminMode ? adminInbox : inbox} className="wordmark"><span className="workspace-mark"><GraduationCap aria-hidden="true" /></span>CampusLink</Link>
+      <Link to={adminMode ? adminInbox : inbox} className="wordmark"><CampusBrand /></Link>
       <AccountMenu studentWorkspace={false} pathname={pathname} verifiedStudent={false} profileName={person(state, actor)?.name}
         mode={adminMode ? 'administrator' : 'student'} onWorkspaceChange={mode => void navigate(mode === 'administrator' ? adminInbox : inbox)}>{null}</AccountMenu>
     </header>
@@ -42,22 +43,11 @@ function PreviewFrame({ actor, adminMode, thread, state, children }: {
 }
 
 function InboxHeader({ adminMode }: { adminMode: boolean }) {
-  if (adminMode) return <header className="msg-admin-heading"><ShieldCheck size={18} aria-hidden="true" /><h1 tabIndex={-1}>University messages</h1></header>
-  return <>
-    <div className="msg-preview-label">{adminMode ? 'Administrator design preview' : 'Design preview'} · Fictional data</div>
-    <header className="msg-banner">
-      <div className="msg-banner-copy">
-        {adminMode ? <ShieldCheck size={19} aria-hidden="true" /> : <MessageSquareText size={19} aria-hidden="true" />}
-        <h1 tabIndex={-1}>{adminMode ? 'University messages' : 'Messages'}</h1>
-        <p>{adminMode ? 'Official communication and moderation' : 'University, clubs and Marketplace'}</p>
-      </div>
-      <svg className="msg-banner-art" viewBox="0 0 220 144" aria-hidden="true" focusable="false">
-        <circle cx="155" cy="80" r="77" fill="currentColor" opacity=".13" />
-        <path d="M57 41h106a13 13 0 0 1 13 13v39a13 13 0 0 1-13 13h-31l-22 16v-16H57a13 13 0 0 1-13-13V54a13 13 0 0 1 13-13z" fill="none" stroke="currentColor" strokeWidth="1.3" />
-        <path d="M79 67h64M79 83h45M190 34v19m-10-9h19M41 109v12m-6-6h12" stroke="currentColor" strokeWidth="1.3" />
-      </svg>
-    </header>
-  </>
+  return <header className="msg-admin-heading">
+    {adminMode && <ShieldCheck size={18} aria-hidden="true" />}
+    <div><h1 tabIndex={-1}>{adminMode ? 'University messages' : 'Messages'}</h1>
+      {!adminMode && <p className="msg-preview-label">Design preview · Fictional data</p>}</div>
+  </header>
 }
 
 function InboxList({ state, actor, base, selected, fixture, retry }: {
@@ -90,11 +80,14 @@ function InboxList({ state, actor, base, selected, fixture, retry }: {
   </>
 }
 
-function InboxTabs({ adminMode, area, base }: { adminMode: boolean; area: string; base: string }) {
+function InboxTabs({ adminMode, area, base, embedded }: { adminMode: boolean; area: string; base: string; embedded: boolean }) {
   return <TabNavigation className="msg-tabs" aria-label="Messaging sections">
     <Link to={base} aria-current={!area || area === 'chat' ? 'page' : undefined}>Chats</Link>
     {adminMode ? <>
-      <NavLink to={base + '/new'}>New Message</NavLink><NavLink to={base + '/moderation'}>Group moderation</NavLink><NavLink to={base + '/reports'}>Reports</NavLink>
+      <NavLink to={base + '/new'}>New Message</NavLink>
+      {embedded ? <Link to="/clubs/admin/announcements">Moderation</Link> : <>
+        <NavLink to={base + '/moderation'}>Group moderation</NavLink><NavLink to={base + '/reports'}>Reports</NavLink>
+      </>}
     </> : <>
       <Link to={base + '/clubs'} aria-current={area === 'clubs' || area === 'club' ? 'page' : undefined}>Clubs</Link>
       <Link to={base + '/marketplace'} aria-current={area === 'marketplace' || area === 'listing' ? 'page' : undefined}>Marketplace</Link>
@@ -140,7 +133,7 @@ export function MessagingPreview({ fixture, adminBase = adminInbox, embedded = f
     <div className="msg-workspace" data-open={area === 'chat' || undefined}>
       <aside className="msg-inbox">
         <InboxHeader adminMode={adminMode} />
-        <InboxTabs adminMode={adminMode} area={area} base={base} />
+        <InboxTabs adminMode={adminMode} area={area} base={base} embedded={embedded} />
         <InboxList state={state} actor={actor} base={base} selected={thread?.id} fixture={result} retry={() => setResult(null)} />
       </aside>
       <div className="msg-content">

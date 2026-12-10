@@ -1186,3 +1186,9 @@ The remaining UI stages are 12B Application-wide UI Refinement, 12C Motion and L
 | 17 | Outstanding Club and Administrator Features |
 | 18 | Complete System and Security Testing |
 | 19 | Production Deployment |
+
+## Stage 12B · Application refinement and Open Curve integration
+
+Candidate A is the production brand mark. The shared shell, authentication surfaces, favicon and application metadata use the approved assets. UI refinements preserve the established route, data and access boundaries. The interactive authentication proposal covers OTP verification, mandatory profile completion and password recovery with local state. [Refinement report](stage-12b-ui-refinement.md) · [Authentication requirements](authentication-onboarding-requirements.md)
+
+Validation includes production build, lint, both TypeScript projects, 68 automated tests, and Edge coverage in Light and Dark at 1440, 1280, 768, 390 and 360px. The review inventory records 1440px and 390px synthetic captures, source commit, fixture and reproduction steps. Hosted Auth and permissions require separate verification. [Independent review evidence](https://github.com/ShadmanMahmud/campuslink_ui_review/tree/main/stage-12b-ui-refinement)

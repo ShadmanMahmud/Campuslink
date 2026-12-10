@@ -54,7 +54,8 @@ function PersonalList({ userId, kind, refreshTarget }: { userId: string; kind: K
           {row.can_withdraw && <button type="button" className="clubs-secondary" disabled={action.busy || action.needsReload} onClick={() => void action.run(row.event.event_id, { kind: 'withdraw', registration: row.registration_id })}>Withdraw registration</button>}
         </StudentEventCard>
         return <article className="section-card clubs-card student-event-invitation" key={row.invitation_id}>
-          <div className="clubs-card-heading"><h3><Link to={eventLink(row.event)}>{row.event.title}</Link></h3><span className="clubs-status" data-status={row.status}>{row.status}</span></div>
+          <div className="clubs-card-heading"><h3><Link to={eventLink(row.event)}>{row.event.title}</Link></h3>
+            <StatusBadge state={row.status} tone={row.status === 'pending' ? 'warning' : row.status === 'accepted' ? 'success' : 'neutral'}>{row.status}</StatusBadge></div>
           <p className="student-club-meta">{row.event.club_name} · Expires <ClubDateTime value={row.expires_at} /></p>
           <details className="club-details"><summary>Invitation details</summary>
             <EssentialEventSummary event={row.event} compact />

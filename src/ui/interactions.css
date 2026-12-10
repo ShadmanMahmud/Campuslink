@@ -84,7 +84,7 @@
 .cl-state-bars span { display: block; width: 72%; max-width: 460px; height: 12px; background: var(--cl-surface-secondary); border-radius: var(--cl-radius-control); }
 .cl-state-bars span:first-child { width: 38%; height: 18px; }
 .cl-field { display: grid; gap: var(--cl-space-1); }
-.cl-field textarea { width: 100%; min-height: 80px; padding: 8px; border: 1px solid var(--cl-border-control); border-radius: var(--cl-radius-control); font: inherit; }
+.cl-field textarea { width: 100%; min-height: 80px; padding: 8px; border: 1px solid var(--cl-border-control); border-radius: var(--cl-radius-control); color: var(--cl-text); background: var(--cl-background); font: inherit; resize: vertical; }
 .cl-field [aria-invalid="true"] { border-color: var(--cl-error); }
 .cl-field-error { color: var(--cl-error); }
 @media (max-width: 40rem) {

@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { ArrowRight, BadgeCheck, CircleAlert, Eye, EyeOff, MailCheck } from 'lucide-react'
 import type { AuthError, SignInWithPasswordCredentials, SignUpWithPasswordCredentials } from '@supabase/supabase-js'
 import { ActionButton } from '../ui/InteractionControls'
+import { CampusBrand } from '../ui/CampusBrand'
 import { AuthCampusIllustration } from './AuthCampusIllustration'
 import { isStudentEmail, studentEmailHint } from './studentEmail'
 import './auth.css'
@@ -142,7 +143,8 @@ export function StudentAuth({ mode, auth }: { mode: AuthMode; auth: StudentAuthT
     <div className="student-auth-layout">
       <div className="student-auth-editorial">
         <div className="student-auth-story">
-          <p className="student-auth-headline">Campus life,<br />connected.</p>
+          <CampusBrand onNavy />
+          <p className="student-auth-headline">Your campus.<br />Connected.</p>
           <p className="student-auth-summary">Discover campus events, find your people, and buy and sell with fellow students.</p>
         </div>
         <AuthCampusIllustration />

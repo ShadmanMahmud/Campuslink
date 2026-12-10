@@ -56,7 +56,7 @@ function MemberGroup({ clubId, role, label, latest, selectedId, revision, busy, 
     [clubId, role, latest, page, selectedId])
   const result = useAsyncLoad(load, 'Could not load this directory section. Check your membership and the officer interface database update.', revision + retry)
   return (
-    <section className="clubs-management" aria-label={label}>
+    <section className="clubs-management club-member-group" aria-label={label}>
       <h3>{label}</h3>
       {!result && <p role="status">Loading members…</p>}
       {result?.error && <ClubLoadError message={result.error} retry={() => setRetry((value) => value + 1)} />}

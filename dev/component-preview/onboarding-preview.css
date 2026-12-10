@@ -1,0 +1,21 @@
+.onboarding-preview { max-width: 42rem; padding-block: 1.5rem 3rem; }
+.onboarding-preview > header { display: grid; gap: .75rem; margin-block-end: 1rem; }
+.onboarding-preview p, .onboarding-preview h1, .onboarding-preview dl { margin: 0; }
+.onboarding-card { display: grid; gap: 1rem; padding: clamp(1rem, 4vw, 2rem); border: 1px solid var(--cl-border); border-radius: var(--cl-editorial-radius); background: var(--cl-surface); }
+.onboarding-card h1 { font-size: var(--cl-editorial-display); letter-spacing: -.04em; }
+.onboarding-card form { display: grid; gap: .75rem; }
+.onboarding-card form button[data-variant="ghost"] { justify-self: start; }
+.onboarding-preview label { display: grid; gap: .25rem; font-weight: 620; min-width: 0; font-size: .875rem; }
+.onboarding-preview :is(input, select) { background: var(--cl-background); color: var(--cl-text); border: 1px solid var(--cl-border-control); border-radius: var(--cl-radius-control); padding: .5rem .65rem; min-height: 44px; font: inherit; }
+.onboarding-password { position: relative; display: block; }
+.onboarding-password input { width: 100%; padding-inline-end: 48px; }
+.onboarding-password button { position: absolute; inset: 0 0 0 auto; min-width: 44px; display: grid; place-items: center; background: none; color: var(--cl-text); border: 0; }
+.onboarding-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem .75rem; }
+.onboarding-card dl { display: grid; gap: .45rem; background: var(--cl-surface-secondary); padding: .75rem; border-radius: var(--cl-radius-control); }
+.onboarding-card dl div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: .5rem; }
+.onboarding-card dd { margin: 0; overflow-wrap: anywhere; }
+.onboarding-card dt { color: var(--cl-text-secondary); }
+.onboarding-card :is(input, select, button):focus-visible { outline: 2px solid var(--cl-focus); outline-offset: 2px; }
+@media (max-width: 40rem) {
+  .onboarding-card .cl-button { min-height: var(--cl-touch-target); }
+}

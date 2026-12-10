@@ -13,7 +13,7 @@ let queueSubscriptionId = 0
 
 export default function ClubsAdmin({ recheckAccess }: { recheckAccess: () => void }) {
   const location = useLocation()
-  const tabs = [['pending-applications', 'Pending Applications'], ['manage-clubs', 'Club Directory'], ['application-history', 'Application History']] as const
+  const tabs = [['pending-applications', 'Pending Applications', 'Pending'], ['manage-clubs', 'Club Directory', 'Directory'], ['application-history', 'Application History', 'History']] as const
   const params = new URLSearchParams(location.search)
   const requested = params.get('tab')
   const tab = tabs.find(([value]) => value === requested)?.[0] ?? (location.hash === '#manage-clubs' ? 'manage-clubs' : 'pending-applications')
@@ -23,7 +23,7 @@ export default function ClubsAdmin({ recheckAccess }: { recheckAccess: () => voi
   }
   return <section aria-label="Club Administration">
     <h1>Club Administration</h1>
-    <TabNavigation className="clubs-nav club-admin-tabs" aria-label="Club Administration categories">{tabs.map(([value, label]) => <Link key={value} to={destination(value)} aria-current={tab === value ? 'page' : undefined}>{label}</Link>)}</TabNavigation>
+    <TabNavigation className="clubs-nav club-admin-tabs" aria-label="Club Administration categories">{tabs.map(([value, label, short]) => <Link key={value} to={destination(value)} data-compact-label={short} aria-label={label} aria-current={tab === value ? 'page' : undefined}><span>{label}</span></Link>)}</TabNavigation>
     {tab === 'pending-applications' ? <PendingApplications key={params.get('application') ?? ''} applicationId={params.get('application')} recheckAccess={recheckAccess} /> :
      tab === 'manage-clubs' ? <ManageClubs key={params.get('club') ?? ''} clubId={params.get('club')} recheckAccess={recheckAccess} /> : <ClubApplicationHistory recheckAccess={recheckAccess} />}
   </section>

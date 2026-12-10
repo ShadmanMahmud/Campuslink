@@ -154,9 +154,11 @@ Use the operational forms and confirms inside the workspace. Use compact role-gr
 
 Use native 16px checkbox artwork within a compact label row. On mobile the label provides a 44px interaction area. Group Event permission flags by planning, participants and invitations, and operations. Read-only dependency states retain visible labels. Keep search for confirmed roster management inside its list. Attendance and walk-in lookup use distinct authorized queries with shared visual controls, selectable result rows and explicit status.
 
-### Brand identity candidates
+### CampusLink brand identity
 
-The Stage 12A showcase compares three CL monograms and their wordmarks, icons, headers and static launch treatments. The mark and administrator shield remain independent. The candidate brand palette is scoped to the showcase and its assets. The existing semantic tokens continue to govern production interfaces. [Brand specifications and usage](campuslink-branding.md)
+Open Curve is the production wordmark and favicon from Stage 12B. Use `CampusBrand` for the named logo and `CampusMark` for decorative contexts such as route loading. The mark and administrator shield remain independent. The existing semantic tokens continue to govern application controls and states. Alternate concepts remain in the isolated Stage 12A showcase. [Brand specifications and usage](campuslink-branding.md)
+
+Use compact content-width lifecycle badges, with separate registration and review status text. For access failures, pair a shared result state with a descriptive recovery link or recheck action. Secondary administrator record actions use the shared context menu. Preserve complete keyboard focus and mobile touch targets even when dense workspaces use less visual padding.
 
 ### University Administration
 

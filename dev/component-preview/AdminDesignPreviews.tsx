@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { ArrowLeft, ArrowUpRight, Megaphone, ShieldCheck } from 'lucide-react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { CompactPages, CompactSearch, CompactToolbar } from '../../src/ui/CompactControls'
-import { ResultState, StatusBadge } from '../../src/ui/InteractionControls'
+import { ActionButton, ResultState, StatusBadge } from '../../src/ui/InteractionControls'
 import { VisualAvatar } from '../../src/ui/VisualMedia'
 import { useConfirmation } from '../../src/ui/useConfirmation'
 import { admin, messagingFixture } from './messaging/fixtures'
@@ -133,8 +133,8 @@ export function AnnouncementEditorPreview() {
     }}>
       <h2>{current ? 'Edit announcement' : 'New announcement'}</h2>
       <label>Title<input name="title" required maxLength={160} defaultValue={current?.title} /></label>
-      <label>Announcement<textarea name="body" required maxLength={6000} defaultValue={current?.body} rows={6} /></label>
-      <div className="admin-quick"><button className="auth-button">Review publication <ArrowUpRight size={15} /></button><button type="button" className="clubs-secondary" onClick={() => setEditing(null)}>Cancel</button></div>
+      <label className="cl-field">Announcement<textarea name="body" required maxLength={6000} defaultValue={current?.body} rows={6} /></label>
+      <div className="admin-quick"><ActionButton type="submit" variant="primary">Review publication <ArrowUpRight size={15} aria-hidden="true" /></ActionButton><ActionButton variant="ghost" onClick={() => setEditing(null)}>Cancel</ActionButton></div>
     </form>}{confirm.dialog}
   </section>
 }

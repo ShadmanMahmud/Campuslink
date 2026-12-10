@@ -2,6 +2,7 @@ import { useCallback, useState, type FormEvent } from 'react'
 import useAsyncLoad from '../lib/useAsyncLoad'
 import { Link } from 'react-router-dom'
 import { CompactSearch, CompactToolbar } from '../ui/CompactControls'
+import { ContextMenu, type ContextAction } from '../ui/ContextMenu'
 import { ClubDateTime, ClubLoadError, ClubPageControls } from './ClubComponents'
 import { LeadershipNominations, LeadershipHistory } from './ClubLeadership'
 import { changeClubStatus, clubsPageSize, getClubStatusHistory, getManagedClubs, isMissingClubRpc, type Club, type ManagedClub } from './clubsApi'
@@ -122,6 +123,39 @@ export default function ManageClubs({ clubId, recheckAccess }: { clubId?: string
     }
   }
 
+  function clubActions(club: ManagedClub): Array<ContextAction & { expanded?: boolean; controls?: string }> {
+    const menu: Array<ContextAction & { expanded?: boolean; controls?: string }> = actions[club.status].map(status => ({
+      label: actionLabels[status], disabled: saving, destructive: status !== 'active',
+      run: () => {
+        setError('')
+        setNotice('')
+        setLeaderClubId(undefined)
+        setPending({ club, status })
+      },
+    }))
+    menu.push({
+      label: historyId === club.id ? 'Hide status history' : 'View status history',
+      expanded: historyId === club.id, controls: 'club-history-' + club.id,
+      run: () => setHistoryId(historyId === club.id ? '' : club.id),
+    })
+    if (club.leadership_revision) menu.push({
+      label: leaderClubId === club.id ? 'Hide nominations' : club.status === 'active' ? 'Nominate Leader' : 'Leadership nominations',
+      disabled: saving, expanded: leaderClubId === club.id, controls: 'nominate-leader-' + club.id,
+      run: () => {
+        setError('')
+        setNotice('')
+        setPending(undefined)
+        setLeaderClubId(leaderClubId === club.id ? undefined : club.id)
+      },
+    })
+    menu.push({
+      label: leadershipHistoryId === club.id ? 'Hide Leadership History' : 'Leadership History',
+      expanded: leadershipHistoryId === club.id, controls: 'leadership-history-' + club.id,
+      run: () => setLeadershipHistoryId(leadershipHistoryId === club.id ? '' : club.id),
+    })
+    return menu
+  }
+
   return (
     <section id="manage-clubs" aria-label="Existing clubs">
       <div className="clubs-card-heading">
@@ -151,59 +185,12 @@ export default function ManageClubs({ clubId, recheckAccess }: { clubId?: string
                   <p>{club.leader_id ? <>Club leader <strong>{club.leaderName ?? 'Name unavailable'}</strong></> : <strong>Leadership Vacant</strong>}</p>
                   {!clubId && <Link to={`?tab=manage-clubs&club=${club.id}`}>Inspect club</Link>}
                   {!club.leadership_revision && <p>Leadership nominations will be available after the database update.</p>}
-                  <div className="clubs-actions">
-                    {actions[club.status].map((status) => (
-                      <button
-                        className="clubs-secondary"
-                        type="button"
-                        key={status}
-                        disabled={saving}
-                        onClick={() => {
-                          setError('')
-                          setNotice('')
-                          setLeaderClubId(undefined)
-                          setPending({ club, status })
-                        }}
-                      >
-                        {actionLabels[status]}
-                      </button>
-                    ))}
-                    <button
-                      className="clubs-secondary"
-                      type="button"
-                      aria-expanded={historyId === club.id}
-                      aria-controls={historyId === club.id ? `club-history-${club.id}` : undefined}
-                      onClick={() => setHistoryId(historyId === club.id ? '' : club.id)}
-                    >
-                      {historyId === club.id ? 'Hide status history' : 'View status history'}
-                    </button>
-                    {club.leadership_revision && (
-                      <button
-                        className="clubs-secondary"
-                        type="button"
-                        disabled={saving}
-                        aria-expanded={leaderClubId === club.id}
-                        aria-controls={leaderClubId === club.id ? `nominate-leader-${club.id}` : undefined}
-                        onClick={() => {
-                          setError('')
-                          setNotice('')
-                          setPending(undefined)
-                          setLeaderClubId(leaderClubId === club.id ? undefined : club.id)
-                        }}
-                      >
-                        {leaderClubId === club.id ? 'Hide nominations' : club.status === 'active' ? 'Nominate Leader' : 'Leadership nominations'}
-                      </button>
-                    )}
-                    <button
-                      className="clubs-secondary"
-                      type="button"
-                      aria-expanded={leadershipHistoryId === club.id}
-                      aria-controls={leadershipHistoryId === club.id ? `leadership-history-${club.id}` : undefined}
-                      onClick={() => setLeadershipHistoryId(leadershipHistoryId === club.id ? '' : club.id)}
-                    >
-                      {leadershipHistoryId === club.id ? 'Hide Leadership History' : 'Leadership History'}
-                    </button>
-                  </div>
+                  {clubId ? <ContextMenu label={`Actions for ${club.name}`} actions={clubActions(club)} /> :
+                    <div className="clubs-actions">{clubActions(club).map(action =>
+                      <button key={action.label} className="clubs-secondary" type="button" disabled={action.disabled}
+                        aria-expanded={action.expanded} aria-controls={action.expanded ? action.controls : undefined}
+                        onClick={action.run}>{action.label}</button>
+                    )}</div>}
                   {leaderClubId === club.id && club.leadership_revision && (
                     <LeadershipNominations
                       club={club}

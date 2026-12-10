@@ -12,10 +12,11 @@ export function TabNavigation({ className = '', ...props }: HTMLAttributes<HTMLE
   return <nav {...props} className={'cl-tabs ' + className} />
 }
 
-export function ResultState({ kind, children, retry, className }: {
+export function ResultState({ kind, children, retry, retryLabel = 'Retry', className }: {
   kind: 'loading' | 'empty' | 'error'
   children: ReactNode
   retry?: () => void
+  retryLabel?: string
   className?: string
 }) {
   return <div className={className ? `cl-state ${className}` : 'cl-state'} data-kind={kind}>
@@ -23,7 +24,7 @@ export function ResultState({ kind, children, retry, className }: {
     {kind === 'error' && <CircleAlert size={18} aria-hidden="true" />}
     <p role={kind === 'error' ? 'alert' : kind === 'loading' ? 'status' : undefined}>{children}</p>
     {kind === 'loading' && <div className="cl-state-bars" aria-hidden="true"><span /><span /></div>}
-    {retry && <ActionButton onClick={retry}>Retry</ActionButton>}
+    {retry && <ActionButton onClick={retry}>{retryLabel}</ActionButton>}
   </div>
 }
 

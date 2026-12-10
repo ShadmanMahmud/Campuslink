@@ -1,6 +1,6 @@
+import { CampusBrand } from '../../src/ui/CampusBrand'
 import { useState } from 'react'
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
-import { GraduationCap } from 'lucide-react'
 import { StudentAuth, type StudentAuthTransport } from '../../src/auth/StudentAuth'
 import AccountMenu from '../../src/workspaces/AccountMenu'
 import '../../src/workspaces/workspace.css'
@@ -25,7 +25,7 @@ export function AuthPreview({ fixture }: { fixture: string | null }) {
   }
   return <>
     <header className="workspace-header">
-      <Link className="wordmark" to="/login"><span className="workspace-mark"><GraduationCap aria-hidden="true" /></span>CampusLink</Link>
+      <Link className="wordmark" to="/login"><CampusBrand /></Link>
       <AccountMenu studentWorkspace={false} verifiedStudent={false} pathname={pathname} onWorkspaceChange={() => {}}>
         <div className="workspace-account-links"><Link to="/login">Log in</Link><Link to="/signup">Sign up</Link></div>
       </AccountMenu>

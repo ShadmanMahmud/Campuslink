@@ -13,6 +13,7 @@ import { VisualAvatar } from '../../src/ui/VisualMedia'
 import { ProfilePreview } from './ProfilePreview'
 import { AuthPreview } from './AuthPreview'
 import { BrandShowcase } from './BrandShowcase'
+import { OnboardingPreview } from './OnboardingPreview'
 import { MarketplacePreview } from './MarketplacePreview'
 import { ClubsPreview } from './ClubsPreview'
 import { ForumsPreview } from './ForumsPreview'
@@ -140,7 +141,8 @@ if (import.meta.env.DEV && import.meta.env.MODE === 'component-preview' && locat
           view === 'administrator' ? <AdministratorPreview fixture={fixture} /> :
           view === 'forums' ? <ForumsPreview fixture={fixture} /> :
             view === 'messages' ? <MessagingPreview fixture={fixture} /> :
-              view === 'brand' ? <BrandShowcase params={params} /> : <Preview />}
+              view === 'brand' ? <BrandShowcase params={params} /> :
+                view === 'onboarding' ? <OnboardingPreview params={params} /> : <Preview />}
     </MemoryRouter>,
   )
 }

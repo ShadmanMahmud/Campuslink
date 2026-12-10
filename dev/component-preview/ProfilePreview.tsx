@@ -1,6 +1,6 @@
+import { CampusBrand } from '../../src/ui/CampusBrand'
 import { useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import { GraduationCap } from 'lucide-react'
 import { StudentProfileView } from '../../src/profile/StudentProfileView'
 import { CompactToolbar } from '../../src/ui/CompactControls'
 import AccountMenu from '../../src/workspaces/AccountMenu'
@@ -20,7 +20,7 @@ export function ProfilePreview() {
 
   return <>
     <header className="workspace-header">
-      <div className="wordmark"><span className="workspace-mark"><GraduationCap aria-hidden="true" /></span>CampusLink</div>
+      <div className="wordmark"><CampusBrand /></div>
       <AccountMenu studentWorkspace={mode === 'student'} pathname={pathname} verifiedStudent profileName={profile.full_name}
         mode={mode} onWorkspaceChange={setMode}>
         <button type="button" className="nav-logout" disabled>Log out</button>

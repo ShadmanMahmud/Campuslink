@@ -1,6 +1,8 @@
 # Authentication and mandatory onboarding requirements
 
-Stage 12B includes isolated UI designs for the flows below. Stage 13 owns production enforcement, Auth configuration and any database changes. These requirements are recorded in Stage 12A without changing current authentication.
+Stage 12B provides a localhost-only design for these flows. Run `npm run dev:components` and open `http://localhost:5188/?view=onboarding`. Select registration, incorrect and expired codes, resend limit, delivery failure, the existing incomplete-profile account, profile save failure, password recovery, recovery expiry, or reset failure. The preview code is displayed on the code screen. All state is local to the preview and resets on reload.
+
+Stage 13 owns production enforcement, Auth configuration and any database changes. Current login, confirmation links, session handling and verified-student guards keep their existing behavior. The preview does not send email or store passwords. Its blocked Campus Home action demonstrates the UI consequence while Stage 13 must enforce direct-route and backend access.
 
 ## Complete a student profile before entry
 

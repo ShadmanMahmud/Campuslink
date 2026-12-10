@@ -85,7 +85,7 @@ export default function EventExecution({ userId, event, tab, leader, canInvite }
         <button className="clubs-secondary" disabled={busy} onClick={() => void run(() => controlExecution(event, data.version, 'settings', null, !data.attendance_open))}>{data.attendance_open ? 'Pause Attendance' : 'Enable Attendance'}</button>
       </div>}
       {data.invitation_only && (canInvite || leader) && <p>For a walk-in, send an authorized invitation and ask the student to accept it. Any fees are arranged outside CampusLink.</p>}
-      {data.can_walk_in && <details className="event-management-disclosure"><summary>Register Walk-in Participant</summary><ExecutionSearch key={`walk-in:${refresh.revision}`} {...{userId,event,busy,data,run}} walkIn /></details>}
+      {data.can_walk_in && <ExecutionSearch key={`walk-in:${refresh.revision}`} {...{userId,event,busy,data,run}} walkIn />}
       {data.can_search_attendance && data.attendance_tracked && <ExecutionSearch key={`attendance:${refresh.revision}`} {...{userId,event,busy,data,run}} />}
       {!leader && data.can_search_attendance && <details className="event-management-disclosure"><summary>Attendance history</summary><ExecutionHistory {...{userId,event}} revision={refresh.revision} /></details>}
     </>}

@@ -1,5 +1,6 @@
+import { CampusBrand } from '../../src/ui/CampusBrand'
 import { createContext, useContext, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { Archive as ArchiveIcon, ArrowLeft, ArrowUpRight, BookOpen, CornerDownRight, GraduationCap, MessageCircle, PenLine, Plus, ShieldCheck } from 'lucide-react'
+import { Archive as ArchiveIcon, ArrowLeft, ArrowUpRight, BookOpen, CornerDownRight, MessageCircle, PenLine, Plus, ShieldCheck } from 'lucide-react'
 import { Link, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { CompactSearch, CompactToolbar } from '../../src/ui/CompactControls'
 import { ContextMenu } from '../../src/ui/ContextMenu'
@@ -390,7 +391,7 @@ function PreviewFrame({ children }: { children: ReactNode }) {
 
   return <div className="workspace-shell" data-workspace={admin ? 'administrator' : 'student'} data-sidebar={admin ? 'hidden' : 'expanded'}>
     <header className="workspace-header">
-      <Link className="wordmark" to={admin ? adminForumPath : forumPath}><span className="workspace-mark"><GraduationCap aria-hidden="true" /></span>CampusLink</Link>
+      <Link className="wordmark" to={admin ? adminForumPath : forumPath}><CampusBrand /></Link>
       <AccountMenu studentWorkspace={false} pathname={pathname} verifiedStudent={false} profileName={admin ? forumAdmin.name : forumStudent.name}
         mode={admin ? 'administrator' : 'student'} onWorkspaceChange={mode => void navigate(mode === 'administrator' ? adminForumPath : forumPath)}>{null}</AccountMenu>
     </header>

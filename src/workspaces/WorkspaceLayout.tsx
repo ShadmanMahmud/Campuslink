@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { GraduationCap, PanelLeftClose, PanelLeftOpen, ShieldCheck } from 'lucide-react'
+import { PanelLeftClose, PanelLeftOpen, ShieldCheck } from 'lucide-react'
+import { CampusBrand } from '../ui/CampusBrand'
+import { ActionButton, ResultState } from '../ui/InteractionControls'
 import AccountMenu from './AccountMenu'
 import './workspace.css'
 import { loadStudentProfileName } from '../profile/studentProfile'
@@ -85,7 +87,7 @@ function Workspace({ userId, authRevision, profileRevision, accountControls, chi
       <a className="workspace-skip" href="#workspace-content">Skip to content</a>
       <header className="site-header workspace-header">
         <div className="workspace-brand">
-          <Link className="wordmark" to={adminWorkspace ? '/clubs/admin' : '/'}><span className="workspace-mark"><GraduationCap aria-hidden="true" /></span>CampusLink</Link>
+          <Link className="wordmark" to={adminWorkspace ? '/clubs/admin' : '/'}><CampusBrand /></Link>
           {managementPath && <span className="workspace-management-label">Club Management</span>}
           {adminWorkspace && <span className="workspace-admin-identity"><ShieldCheck size={17} aria-hidden="true" /><span>University Administration</span></span>}
           {showNavigation && <button className="workspace-icon workspace-sidebar-toggle" type="button" aria-expanded={!collapsed} aria-controls="workspace-navigation"
@@ -108,10 +110,15 @@ function Workspace({ userId, authRevision, profileRevision, accountControls, chi
         </Link>)}
       </nav>}
       <div className="workspace-content" id="workspace-content" tabIndex={-1}>
-    {adminWorkspace && access?.error && <p className="container" role="alert">Could not refresh administrator verification. Actions still require a fresh check. <button onClick={retry}>Retry access check</button></p>}
+    {adminWorkspace && access?.error && <div className="container" role="alert">Could not refresh administrator verification. Actions still require a fresh check. <ActionButton onClick={retry}>Retry access check</ActionButton></div>}
     {userId && adminPath && !authorized ? <main className="container workspace-access" aria-live="polite">
-      {!access ? <p role="status">Checking administrator access…</p> : access.error ? <><h1>Administrator access unavailable</h1><p role="alert">{access.error}</p><button onClick={retry}>Retry access check</button></> : blocked ? <><h1>Recheck administrator access</h1><p role="alert">Verify your access to reopen this workspace.</p><button onClick={retry}>Recheck access</button></> : <><h1>Administrator access required</h1><p role="alert">This workspace is available only to CampusLink administrators.</p><button onClick={retry}>Recheck access</button></>}
-      <Link to="/">Return to Student Mode</Link>
+      {!access ? <ResultState kind="loading">Checking administrator access…</ResultState> : <>
+        <h1>{access.error ? 'Administrator access unavailable' : blocked ? 'Recheck administrator access' : 'Administrator access required'}</h1>
+        <ResultState kind="error" retry={retry} retryLabel={access.error ? 'Retry access check' : 'Recheck access'}>
+          {access.error ? 'Could not verify administrator access. Try again.' : blocked ? 'Verify your access to reopen this workspace.' : 'This workspace is available only to CampusLink administrators.'}
+        </ResultState>
+      </>}
+      <Link className="cl-button" data-variant="ghost" to="/">Return to Student Mode</Link>
     </main> : children}
     {userId && !adminPath && (access?.error || blocked) && <p className="container workspace-access-note" role="status">Administrator workspace access could not be confirmed. <button onClick={retry}>Recheck workspace access</button></p>}
       </div>

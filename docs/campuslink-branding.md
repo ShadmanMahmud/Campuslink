@@ -1,6 +1,8 @@
-# CampusLink brand candidates
+# CampusLink brand identity
 
-Stage 12A explores the approved minimal C and L concept. All three candidates are available for review. The production header, favicon, sign-in screens and administrator shield retain their current artwork.
+Candidate A, Open Curve, is the approved production mark. Stage 12B uses the exact reviewed SVG geometry and colors for the shared student, Club Management, and University Administration headers, authentication and its existing email confirmation states, and the browser favicon. The official administrator shield and academic-purpose graduation cap icons remain distinct. Use “Your campus. Connected.” in the authentication editorial panel.
+
+The production SVGs live in `public/brand/` and the reusable wordmark and symbol live in `src/ui/CampusBrand.tsx`. The favicon has a Midnight Navy tile and the standalone marks switch between the approved Light and Dark artwork. The light and dark variants ship unchanged from Candidate A.
 
 | Variation | Geometry |
 | --- | --- |
@@ -16,6 +18,6 @@ Use Midnight Navy `#101B35` as the brand ground. On light surfaces the mark uses
 
 Run `npm run dev:components` and open `http://localhost:5188/?view=brand`. Select a candidate and use the application selector to switch among workspace headers, login and registration, and icons and launch. Direct links accept `variation=a|b|c`, `surface=headers|auth|icons`, and `theme=light|dark`. The default preview uses the system color scheme. Workspace and authentication samples are static compositions. The administrator shield remains separate from the mark.
 
-Candidate files are in `dev/component-preview/public/brand/{a,b,c}/`. Each variation includes themed symbol and wordmark SVGs, a Navy monochrome SVG, favicon SVG, app icon SVG, 192/512/1024px PNG icons, and a static launch SVG. The compact mark uses the standalone symbol at the intended navigation size. The app icon has an opaque square background and an inset mark for platform masking. Review mask behavior on actual devices before platform release. SVG wordmarks use live text so the exact lettering depends on font availability.
+Archive files are in `dev/component-preview/public/brand/{a,b,c}/`. Each variation includes themed symbol and wordmark SVGs, a Navy monochrome SVG, favicon SVG, app icon SVG, 192/512/1024px PNG icons, and a static launch SVG. The compact mark uses the standalone symbol at navigation size. The app icon has an opaque square background and an inset mark for platform masking. Review mask behavior on actual devices before platform release. SVG wordmarks use live text, so the exact lettering depends on font availability.
 
-The SVGs identify the C and L as `letter-c` and `letter-l`, ready for independent animation work in Stage 12C. The shared-baseline mark should be evaluated for continuity when the two paths animate independently. No candidate has been selected for production.
+The approved SVG identifies the C and L as `letter-c` and `letter-l` for independent animation work in Stage 12C. Production continues to use static assets.

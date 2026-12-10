@@ -18,7 +18,7 @@ for(const suffix of ['','/about','/events','/posts','/event-proposals','/officer
  await act(async()=>root.render(React.createElement(MemoryRouter,{initialEntries:[`/clubs/${club}${suffix}`]},React.createElement(Navigation))))
  await act(async()=>{await new Promise(r=>setImmediate(r))})
  const links=[...host.querySelectorAll('nav[aria-label="Club sections"] a')]
- assert.deepEqual(links.map(a=>a.textContent),['Club Home','About & Management'])
+ assert.deepEqual(links.map(a=>a.textContent),['Club Home','Club information'])
  assert.deepEqual(links.map(a=>a.getAttribute('href')),[`/clubs/${club}`,`/clubs/${club}/about`])
  assert.equal(host.querySelector('nav[aria-label="Breadcrumb"]').textContent.includes('Science Club'),suffix !== '' && suffix !== '/about')
  assert.ok(!host.textContent.includes('Event Proposal'))

@@ -30,22 +30,6 @@
 .msg-inbox, .msg-content { min-width: 0; }
 .msg-inbox { display: flex; flex-direction: column; gap: 11px; }
 .msg-preview-label { font-size: 12px; color: var(--cl-text-secondary); }
-.msg-banner {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  min-height: 128px;
-  display: grid;
-  align-items: center;
-  border-radius: var(--cl-editorial-radius);
-  background: var(--cl-editorial-banner);
-  color: var(--cl-editorial-banner-text);
-}
-.msg-banner-copy { display: grid; gap: 7px; padding: 16px; z-index: 1; }
-.msg-banner-copy > svg { color: var(--cl-editorial-art-accent); }
-.msg-banner h1 { font-size: clamp(23px, 2.3vw, 31px); }
-.msg-banner p { color: var(--cl-editorial-banner-meta); font-size: 12px; }
-.msg-banner-art { position: absolute; top: 0; right: -18px; width: 145px; height: 100%; color: var(--cl-editorial-art); opacity: .43; }
 .msg-preview .msg-tabs { gap: 5px; padding: 0; flex-wrap: wrap; border: 0; }
 .msg-preview .msg-tabs a { min-height: 33px; padding: 5px 9px; border: 0; border-radius: 7px; font-size: 12px; }
 .msg-preview .msg-tabs a[aria-current='page'] { box-shadow: none; background: var(--cl-selected); color: var(--cl-link); font-weight: 650; }
@@ -193,6 +177,9 @@
 .msg-time .msg-sent { display: inline-flex; align-items: center; gap: 3px; }
 .msg-bubble-line { display: flex; align-items: start; gap: 3px; min-width: 0; }
 .msg-bubble-line .cl-context { flex: none; }
+@media (hover: hover) and (pointer: fine) {
+  .msg-row:not(:hover):not(:focus-within) .cl-context:not([open]) summary { opacity: 0; }
+}
 .msg-row[data-own] .msg-bubble-line .cl-context { order: -1; }
 .msg-bubble {
   min-width: 0;
@@ -242,8 +229,6 @@
   .msg-workspace[data-open] .msg-inbox, .msg-panel[data-landing] { display: none; }
   .msg-workspace:has(.msg-panel:not([data-landing])) .msg-inbox { gap: 7px; }
   .msg-workspace:has(.msg-panel:not([data-landing])) .msg-inbox :is(.msg-inbox-rows,.msg-section-head,.cl-state) { display: none; }
-  .msg-banner { min-height: 104px; }
-  .msg-banner-copy { padding: 12px; }
   .msg-preview .msg-back { width: 44px; }
   .msg-conversation { height: calc(100dvh - var(--cl-header-height) - 24px); min-height: 400px; }
   .msg-row-content { max-width: 91%; }
