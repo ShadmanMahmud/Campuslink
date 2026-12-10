@@ -56,6 +56,14 @@ The menu uses the browser top layer where supported and positions itself against
 
 Marketplace and invitation search share keyboard option traversal. Each workflow still owns its input threshold, debounce, response invalidation and authorization. Keep simple filters as native selects and use visible labels for ambiguous choices.
 
+Use compact Lucide controls for recognizable actions across all three workspaces. Typical actions are search, refresh, opening filters or sorting, history, edit, back, and close. Reuse the shared controls and keep the visible glyph around 16–18px. An icon-only control needs a descriptive accessible name, a tooltip available on hover and keyboard focus, and a visible focus indicator. Keep its mobile hit area at least 44×44px without enlarging the artwork or adding heavy padding and borders. When a filter or sort control displays a selected value, keep that value legible.
+
+Place multiple secondary actions for the same record in the shared three-dot contextual menu. Keep concise visible labels for important, ambiguous, and destructive actions, including destructive entries inside menus. Existing confirmation and authorization behavior continue to govern those actions.
+
+### Review evidence
+
+Verify changes through the normal production components and routes. Use existing synthetic adapters when safe fixtures are needed. Publish one or two representative PNGs per affected page to the private review repository, covering desktop and mobile where relevant. Add screenshots only when they demonstrate a material functional or permission difference. Keep broader viewport and theme validation in the test summary and record source, dimensions, theme and reproduction routes in the inventory.
+
 ### Local component preview
 
 From the repository root, run `npm run dev:components` and open [the local preview](http://localhost:5188/). Try Light and Dark, the contextual menu, the reason-required confirmation, feedback, tabs, search and paging. The preview is served under its own Vite configuration with fictional state and no application authentication or backend requests. Its entry point is separate from the production application.
