@@ -29,9 +29,9 @@ type CardEvent = Pick<EventDetails, 'event_id' | 'club_id' | 'title' | 'club_nam
   starts_at?: string; ends_at?: string; location?: string; fee_myr?: number
 }
 
-export function StudentEventCard({ event, status, waiting, venueReclaimed, photo = true, secondary, children }: {
+export function StudentEventCard({ event, status, waiting, venueReclaimed, photo = true, hideUpcoming = false, secondary, children }: {
   event: CardEvent; status: LifecycleState; waiting?: boolean; venueReclaimed?: boolean
-  photo?: boolean; secondary?: ReactNode; children?: ReactNode
+  photo?: boolean; hideUpcoming?: boolean; secondary?: ReactNode; children?: ReactNode
 }) {
   return <article className="student-event-card">
     <div className="student-event-card-cover">
@@ -45,10 +45,13 @@ export function StudentEventCard({ event, status, waiting, venueReclaimed, photo
         <h3><Link to={eventLink(event)}>{event.title}</Link></h3>
         <p>{event.club_name}</p>
       </div>
-      <div className="student-event-badges"><EventStatus status={status} waiting={waiting} venueReclaimed={venueReclaimed} />{secondary}</div>
+      <div className="student-event-badges">
+        {(!hideUpcoming || status !== 'active' || waiting) && <EventStatus status={status} waiting={waiting} venueReclaimed={venueReclaimed} />}
+        {secondary}
+      </div>
       <div className="student-event-card-facts">
         {event.starts_at && event.ends_at && <EventTiming starts={event.starts_at} ends={event.ends_at} />}
-        {event.location && <p><MapPin size={15} aria-hidden="true" /><span>{event.location}</span></p>}
+        {event.location && <p className="student-event-venue"><MapPin size={15} aria-hidden="true" /><span>{event.location}</span></p>}
         {event.fee_myr !== undefined && <p className="student-event-admission"><span>Admission</span><strong>{eventFee(event.fee_myr)}</strong></p>}
       </div>
       {children && <div className="student-event-card-extra">{children}</div>}

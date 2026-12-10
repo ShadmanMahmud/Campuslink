@@ -96,7 +96,18 @@
 .student-event-card-extra details p { margin-block: 4px; }
 .student-event-card-extra summary { min-height: 32px; align-content: center; }
 .club-personal-events .student-event-card-extra > button { min-height: 34px; }
+@supports (grid-template-rows: subgrid) {
+  .student-event-grid-aligned { row-gap: 6px; }
+  .student-event-grid-aligned .student-event-card { grid-row: span 8; grid-template-rows: subgrid; }
+  .student-event-grid-aligned .student-event-card-body { display: grid; grid-row: 2 / span 7; grid-template-rows: subgrid; row-gap: 6px; }
+  .student-event-grid-aligned .student-event-badges { grid-row: 2; }
+  .student-event-grid-aligned .student-event-card-facts { grid-row: 3 / span 4; grid-template-rows: subgrid; margin-top: 0; row-gap: 4px; }
+  .student-event-grid-aligned .student-event-venue { grid-row: 3; }
+  .student-event-grid-aligned .student-event-admission { grid-row: 4; }
+  .student-event-grid-aligned .student-event-card-extra { grid-row: 7; align-self: start; }
+}
 
+.event-student-page.student-event-details { gap: var(--cl-space-2); }
 .student-event-detail-tools { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .student-event-detail-tools a { display: inline-flex; align-items: center; gap: 5px; font-size: var(--cl-type-body); }
 .student-event-identity, .student-event-panel {
@@ -106,11 +117,22 @@
   min-width: 0;
 }
 .student-event-identity { display: grid; overflow: hidden; }
+.student-event-registration { border: 0; border-top: 1px solid var(--cl-border); border-radius: 0; }
+.student-event-hold {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: var(--cl-space-2); border-radius: var(--cl-radius-control);
+  background: var(--cl-editorial-amber-surface); color: var(--cl-editorial-amber-ink);
+  font-size: var(--cl-type-body);
+}
+.student-event-hold svg { flex: none; }
+.student-event-hold strong { display: block; }
 .student-event-identity .student-event-gallery-image { aspect-ratio: 16 / 9; max-height: 20rem; }
 .student-event-identity .student-event-gallery-image .event-photo { object-fit: contain; }
 .student-event-photo-picker { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 5px; padding: 6px; background: var(--cl-surface); }
-.student-event-identity .student-event-photo-picker button { min-width: 34px; min-height: 34px; background: var(--cl-surface-secondary); color: var(--cl-text); border: 0; border-radius: var(--cl-radius-control); cursor: pointer; }
-.student-event-photo-picker button[aria-pressed="true"] { background: var(--cl-selected); color: var(--cl-link); }
+.student-event-identity .student-event-photo-picker button { width: 34px; min-width: 34px; height: 34px; min-height: 34px; color: var(--cl-link); border: 0; }
+.student-event-photo-indicators { display: flex; align-items: center; gap: 5px; }
+.student-event-photo-indicators span { width: 6px; height: 6px; border-radius: 6px; background: var(--cl-border-control); }
+.student-event-photo-indicators span[data-current] { width: 15px; background: var(--cl-link); }
 .student-event-identity-copy, .student-event-panel { display: grid; gap: var(--cl-space-2); align-content: start; padding: clamp(.85rem, 2vw, 1.4rem); }
 .student-event-identity-copy > .cl-status { justify-self: start; }
 .student-event-identity-copy h2 { margin: 0; font-size: var(--cl-editorial-display); line-height: 1.1; letter-spacing: -.04em; }
@@ -118,25 +140,24 @@
 .student-event-detail-facts { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: .65rem; border-top: 1px solid var(--cl-border); padding-top: 8px; margin: 3px 0 0; }
 .student-event-detail-facts dt, .student-event-footnote { color: var(--cl-text-secondary); font-size: var(--cl-type-meta); }
 .student-event-detail-facts dd { margin: 0; font-weight: 650; }
-.student-event-registration-link { display: inline-flex; justify-self: start; align-items: center; min-height: 32px; color: var(--cl-link); font-size: var(--cl-type-body); font-weight: 650; }
-#my-event-registration { scroll-margin-top: 5rem; }
-.student-event-bento { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--cl-space-3); }
 .student-event-panel .clubs-actions { margin: 0; }
 .student-event-panel h3 { font-size: var(--cl-type-card); }
 .student-event-manage { justify-self: start; }
 .student-event-invitations .student-event-invitation { border-radius: var(--cl-editorial-radius); }
 .student-event-invitation .club-details { margin-block: 4px; }
+.student-event-invitation-actions { gap: 6px; }
 @media (min-width: 56rem) {
-  .student-event-identity[data-media] { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+  .student-event-identity[data-media] { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); grid-template-rows: auto 1fr; }
+  .student-event-identity[data-media] > .student-event-gallery { grid-column: 1; grid-row: 1 / span 2; background: var(--cl-surface-secondary); }
+  .student-event-identity[data-media] > :is(.student-event-identity-copy,.student-event-registration) { grid-column: 2; }
 }
 @media (max-width: 48rem), (any-pointer: coarse) {
   .student-activity .student-activity-nav a, .student-event-identity .student-event-photo-picker button, .club-personal-events .student-event-card-extra > button,
-  .student-event-detail-tools a, .student-event-card-extra summary, .student-event-registration-link { min-height: var(--cl-touch-target); }
-  .student-event-identity .student-event-photo-picker button { min-width: var(--cl-touch-target); }
+  .student-event-detail-tools a, .student-event-card-extra summary { min-height: var(--cl-touch-target); }
+  .student-event-identity .student-event-photo-picker button { width: var(--cl-touch-target); min-width: var(--cl-touch-target); height: var(--cl-touch-target); }
   .event-student-page .student-event-toolbar { --student-event-control: var(--cl-touch-target); }
 }
 @media (max-width: 40rem) {
-  .student-event-bento { grid-template-columns: minmax(0, 1fr); }
   .student-event-toolbar .cl-search:has([aria-expanded="true"]) { flex: 1 0 100%; }
   .event-student-page .student-event-toolbar .cl-search input { width: 100%; min-width: 0; height: 40px; font-size: 16px; }
 }

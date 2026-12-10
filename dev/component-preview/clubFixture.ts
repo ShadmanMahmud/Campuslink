@@ -14,6 +14,10 @@ const pages = new Map([
   ['club-events', restrictedClub + '/events'],
   ['event-detail', restrictedClub + '/events/' + eventFixtureId(1)],
   ['frozen-event', restrictedClub + '/events/' + eventFixtureId(5)],
+  ['closed-event', restrictedClub + '/events/' + eventFixtureId(3)],
+  ['cancelled-event', restrictedClub + '/events/' + fixtureId(81)],
+  ['completed-event', previewClub + '/events/' + eventFixtureId(4)],
+  ['paid-event', previewClub + '/events/' + eventFixtureId(2)],
   ['mine', 'mine'], ['invitations', 'invitations'], ['applications', 'applications'],
   ['event-invitations', 'invitations#event-invitations'], ['officer-invitations', 'invitations#officer-invitations'],
   ['leadership-invitations', 'invitations#leadership-invitations'],
@@ -72,6 +76,7 @@ const eventUpdates = [
 ]
 const sentOffers: Row[] = []
 const previewEvents = eventFixture(restrictedClub, previewClub, event, stamp)
+const discoveryScenario = new URLSearchParams(location.search).get('scenario')
 
 function query(read: () => unknown, error: { code: string } | null = null) {
   const filters: ((row: Row) => boolean)[] = []
@@ -125,8 +130,14 @@ export const supabase = {
   }),
   rpc: (name: string, a: Row = {}) => name === 'get_club_event_proposals'
     ? query(() => null, { code: '42501' })
+    : name === 'discover_club_events' && discoveryScenario === 'error' ? query(() => null, { code: 'PREVIEW_CONNECTION' })
+    : name === 'discover_club_events' && discoveryScenario === 'loading' ? {
+      abortSignal() { return this },
+      then() { return new Promise(() => {}) },
+    }
     : query(() => {
     switch (name) {
+      case 'discover_club_events': return discoveryScenario === 'empty' ? [] : previewEvents.discover_club_events(a)
       case 'get_my_clubs_admin_status': case 'get_my_club_post_tools': case 'has_club_post_image_cleanup': return false
       case 'get_club_leader_names': return (a.p_club_ids as string[]).map(club_id => ({ club_id, leader_name: post.author_name }))
       case 'get_my_club_officer_permissions': return [{ manage_members: manager, manage_invitations: manager, can_post: manager }]

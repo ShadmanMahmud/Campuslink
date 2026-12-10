@@ -1,4 +1,4 @@
-import { ArrowLeft, RefreshCw } from 'lucide-react'
+import { ArrowLeft, PauseCircle, RefreshCw } from 'lucide-react'
 import { IconButton } from '../../ui/CompactControls'
 import { ResultState, StatusBadge } from '../../ui/InteractionControls'
 import { EventPhotos } from './EventPhotos'
@@ -40,26 +40,27 @@ function Details({ userId, event, club }: { userId: string; event: EventId; club
     {result?.error && <ResultState kind="error" retry={() => void action.reload(load)}>{result.error}</ResultState>}
     {current && <>
       <article className="student-event-identity" data-media={!current.details.essential_only || undefined}>
-        {!current.details.essential_only && <EventPhotos eventId={event} editorial />}
         <div className="student-event-identity-copy">
           <EventStatus status={current.caps.effective_status} venueReclaimed={current.details.venue_reclaimed} waiting={current.caps.waiting_to_start} />
           <h2 id="event-details-title">{current.details.title}</h2>
           <p><Link to={`/clubs/${club}`}>{current.details.club_name}</Link></p>
+          {current.caps.effective_status === 'frozen' && <div className="student-event-hold" role="status">
+            <PauseCircle size={18} aria-hidden="true" />
+            <p><strong>This Event is temporarily on hold.</strong> Wait for further updates before making plans to attend.</p>
+          </div>}
           {current.details.historical_details_unavailable ? <p>Historical arrangements are unavailable for your current access.</p> : <>
             <div className="student-event-card-facts"><EventTiming starts={current.details.starts_at} ends={current.details.ends_at} /></div>
             <dl className="student-event-detail-facts"><div><dt>Venue</dt><dd>{current.details.location}</dd></div><div><dt>Admission</dt><dd>{eventFee(current.details.fee_myr)}</dd></div></dl>
             {current.details.club_status !== 'active' && <p>Club activity is {current.details.club_status}.</p>}
-            {(allowed('can_register') || allowed('can_respond')) && <a className="student-event-registration-link" href="#my-event-registration">Go to registration</a>}
           </>}
         </div>
-      </article>
-      <div className="student-event-bento">
-        <section id="my-event-registration" tabIndex={-1} className="student-event-panel" aria-label="My Registration"><h3>My Registration</h3>
+        <section className="student-event-panel student-event-registration" aria-label="My Registration"><h3>My Registration</h3>
           <div className="student-event-badges">
             {current.caps.registration_open !== undefined && <StatusBadge state={current.caps.registration_open ? 'open' : 'closed'} tone={current.caps.registration_open ? 'success' : 'neutral'}>Registration {current.caps.registration_open ? 'open' : 'closed'}</StatusBadge>}
             {current.caps.registration_status && <StatusBadge state={current.caps.registration_status}>Registration record: {current.caps.registration_status}</StatusBadge>}
           </div>
           {current.caps.effective_status === 'cancelled' ? <p role="status">This Event is cancelled. Registration history is retained.</p> :
+          current.caps.effective_status !== 'frozen' &&
             <p>{allowed('can_respond') ? 'You have a valid reserved invitation.' : allowed('can_register') ? 'Open registration is currently available to you.' : 'New open registration is not currently available to you.'}</p>}
           {current.caps.waiting_to_start && <p role="status">{awaitingCommencement}</p>}
           <PersonalAttendance status={current.caps.attendance} />
@@ -74,6 +75,8 @@ function Details({ userId, event, club }: { userId: string; event: EventId; club
           </div>
           {!current.details.historical_details_unavailable && current.details.fee_myr > 0 && <p className="student-event-footnote">{paymentExplanation}</p>}
         </section>
+        {!current.details.essential_only && <EventPhotos eventId={event} editorial />}
+      </article>
         {current.details.essential_only || current.details.historical_details_unavailable ? <section className="student-event-panel"><h3>Event information</h3><p>Only essential attendance or historical information is available.</p></section> :
           <section className="student-event-panel"><h3>About this Event</h3>
             {current.details.description && <RichPostText text={current.details.description} />}
@@ -83,7 +86,6 @@ function Details({ userId, event, club }: { userId: string; event: EventId; club
               <p>Capacity: {current.details.capacity} · Occupied: {current.details.occupied}. Availability is checked when you register.</p>
             </details>
           </section>}
-      </div>
       {(current.caps.is_current_organizer || current.caps.can_view_invitations || current.caps.can_view_participants || current.caps.is_current_leader) && <Link className="clubs-secondary student-event-manage" to={`/clubs/${club}/events/${event}/manage`}>Manage Event</Link>}
     </>}
   </section>

@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 import { RefreshCw, X } from 'lucide-react'
 import { CompactSearch, CompactPages, IconButton, CompactToolbar } from '../ActivityControls'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { ResultState } from '../../ui/InteractionControls'
 import { splitPage } from './eventRpc'
 import { discoverEvents, type DiscoveryFilters } from './eventParticipationApi'
@@ -10,7 +10,7 @@ import { StudentEventCard } from './StudentEventCard'
 import useEventRead from './useEventRead'
 import { useStudentEventRefresh } from './useStudentEvents'
 
-function Discovery({ userId, clubId, embedded = false, hideHeading = false }: { userId: string; clubId?: string; embedded?: boolean; hideHeading?: boolean }) {
+function Discovery({ userId, clubId, hideHeading = false }: { userId: string; clubId?: string; hideHeading?: boolean }) {
   const [search, setSearch] = useState('')
   const [period, setPeriod] = useState<NonNullable<DiscoveryFilters['period']>>('upcoming')
   const [sort, setSort] = useState<NonNullable<DiscoveryFilters['sort']>>('soonest')
@@ -20,7 +20,6 @@ function Discovery({ userId, clubId, embedded = false, hideHeading = false }: { 
   const result = useEventRead(userId, load, refresh.revision, 275)
   const data = result?.data ? splitPage(result.data, eventPageSize) : null
   return <section className={`event-student-page activity-browse${clubId ? ' student-club-events' : ''}`} aria-labelledby="club-events-title">
-    {clubId && !embedded && <Link to={`/clubs/${encodeURIComponent(clubId)}`}>Back to club</Link>}
     <h2 id="club-events-title" className={hideHeading ? 'activity-sr-only' : undefined}>Club Events</h2>
     <CompactToolbar className="student-event-toolbar" aria-label="Event filters">
       <CompactSearch label="Search Event titles" value={search} change={value => { setSearch(value); setPage(0) }} />
@@ -36,13 +35,14 @@ function Discovery({ userId, clubId, embedded = false, hideHeading = false }: { 
       {!data.items.length && <ResultState kind="empty">{page ? 'No more accessible Events on this page.' : search.trim() ? 'No accessible Events match your search.' : `No ${period} events available.`}</ResultState>}
       {data.items.length > 0 && <div className="student-event-grid">{data.items.map(event =>
         <StudentEventCard key={event.event_id} event={event} status={event.effective_status}
+          hideUpcoming={period === 'upcoming'}
           waiting={event.effective_status === 'active' && Date.parse(event.starts_at) <= Date.parse(event.server_now)}
           secondary={event.effective_status === 'active' && event.registration_mode !== 'open' ? <span className="student-event-admission-mode">Invitation only</span> : undefined} />)}</div>}
     </>}
     <CompactPages page={page} more={data?.hasMore ?? false} busy={!result} change={setPage} label="Event page navigation" />
   </section>
 }
-export default function EventDiscoveryPage({ userId, embedded = false, hideHeading = false }: { userId: string; embedded?: boolean; hideHeading?: boolean }) {
+export default function EventDiscoveryPage({ userId, hideHeading = false }: { userId: string; hideHeading?: boolean }) {
   const { clubId } = useParams()
-  return <Discovery key={`${userId}:${clubId ?? 'global'}`} userId={userId} clubId={clubId} embedded={embedded} hideHeading={hideHeading} />
+  return <Discovery key={`${userId}:${clubId ?? 'global'}`} userId={userId} clubId={clubId} hideHeading={hideHeading} />
 }

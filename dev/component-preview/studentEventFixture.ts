@@ -12,7 +12,7 @@ export function eventFixture(hiking: string, makers: string, history: EssentialE
   const entries = [
     { id: 1, title: 'Trail Skills Workshop', club: hiking, clubName: 'Campus Hiking Club', venue: 'Student Centre', days: 4, fee: 0, status: 'active' },
     { id: 2, title: 'Print and Zine Studio', club: makers, clubName: 'Design & Makers Society', venue: 'Design Studio 2', days: 7, fee: 12, status: 'active' },
-    { id: 3, title: 'Campus Nature Walk', club: hiking, clubName: 'Campus Hiking Club', venue: 'Lakeside Promenade', days: 9, fee: 0, status: 'active' },
+    { id: 3, title: 'Campus Nature Walk and Student Wildlife Observation Workshop', club: hiking, clubName: 'Campus Hiking Club', venue: 'Lakeside Promenade, North Entrance and Outdoor Learning Pavilion', days: 9, fee: 0, status: 'active' },
     { id: 4, title: 'Prototyping Open House', club: makers, clubName: 'Design & Makers Society', venue: 'Workshop Atrium', days: -1, fee: 0, status: 'completed' },
     { id: 5, title: 'Evening Trail Briefing', club: hiking, clubName: 'Campus Hiking Club', venue: 'Student Centre', days: 3, fee: 0, status: 'frozen' },
     { id: 6, title: 'Sketchbook Exchange', club: makers, clubName: 'Design & Makers Society', venue: 'Library Studio', days: 0, fee: 0, status: 'started' },
@@ -33,6 +33,12 @@ export function eventFixture(hiking: string, makers: string, history: EssentialE
   let invitationStatus = 'pending'
   let registrationStatus: string | null = null
   const artistEvent = entries[1]
+  const previousInvitations = [
+    { event: entries[5], status: 'accepted' },
+    { event: entries[2], status: 'declined' },
+    { event: entries[3], status: 'expired' },
+  ].map((row, index) => ({ ...row, invitation_id: eventFixtureId(36 + index), issuer_name: 'Nadia Lim',
+    issued_at: issued, expires_at: at(-2), offered_fee_myr: row.event.fee_myr, can_respond: false }))
 
   return {
     discover_club_events: (args: Args) => {
@@ -54,7 +60,8 @@ export function eventFixture(hiking: string, makers: string, history: EssentialE
         confirmed_registration_id: mine === 'confirmed' ? registrationId : null,
         pending_invitation_id: pending ? inviteId : null, pending_invitation_expires_at: pending ? at(2) : null,
         invitation_milliseconds_remaining: pending ? 172800000 : null,
-        is_current_leader: false, is_current_organizer: false, registration_open: event?.status === 'active',
+        is_current_leader: false, is_current_organizer: false,
+        registration_open: event?.status === 'active' && event !== entries[2],
         can_register: event === entries[0] && mine !== 'confirmed', can_respond: pending, can_withdraw: mine === 'confirmed',
         can_invite: false, can_view_participants: false, can_view_invitations: false, can_manage_participants: false,
         can_cancel_invitations: false, can_edit_arrangements: false, can_cancel_event: false,
@@ -65,13 +72,16 @@ export function eventFixture(hiking: string, makers: string, history: EssentialE
         event: { ...history, starts_at: at(-1), ends_at: at(-1, 2), status: 'cancelled' }, can_withdraw: false },
       { registration_id: eventFixtureId(34), registration_status: 'confirmed', confirmed_at: issued, ended_at: null,
         event: entries[3], can_withdraw: false, attendance: 'attended' },
+      { registration_id: eventFixtureId(39), registration_status: 'confirmed', confirmed_at: issued, ended_at: null,
+        event: entries[2], can_withdraw: false },
       ...(registrationStatus ? [{ registration_id: registrationId, registration_status: registrationStatus, confirmed_at: at(0),
         ended_at: null, event: entries[0], can_withdraw: registrationStatus === 'confirmed' }] : []),
       ...(invitationStatus === 'accepted' ? [{ registration_id: invitedRegistrationId, registration_status: 'confirmed', confirmed_at: at(0),
         ended_at: null, event: artistEvent, can_withdraw: false }] : []),
     ],
     get_my_club_event_invitations: () => [{ invitation_id: inviteId, event: artistEvent, status: invitationStatus,
-      issuer_name: 'Nadia Lim', issued_at: issued, expires_at: at(2), offered_fee_myr: artistEvent.fee_myr, can_respond: invitationStatus === 'pending' }],
+      issuer_name: 'Nadia Lim', issued_at: issued, expires_at: at(2), offered_fee_myr: artistEvent.fee_myr, can_respond: invitationStatus === 'pending' },
+      ...previousInvitations],
     register_for_club_event: () => { registrationStatus = 'confirmed'; return { status: 'confirmed', registration_id: registrationId } },
     cancel_club_event_registration: () => { registrationStatus = 'cancelled'; return { status: 'cancelled', registration_id: registrationId } },
     respond_to_club_event_invitation: (args: Args) => {

@@ -15,7 +15,7 @@ import { MyInvitations, PendingInvitations } from './ClubInvitations'
 import { getClubsAdminStatus } from './clubsApi'
 import ClubActivityNavigation from './ClubActivityNavigation'
 import ClubsDrawer from './ClubsDrawer'
-import { individualClubId } from './clubRoute'
+import { hasCompactClubContext, individualClubId } from './clubRoute'
 import useClubRefresh from './useClubRefresh'
 import { temporaryAdminFailure } from './events/eventErrors'
 import { adminEventRoutes, eventRoutes } from './events/eventRoutes'
@@ -43,7 +43,8 @@ function ClubsContent({ userId }: { userId: string }) {
   const { pathname, hash } = useLocation()
   const individual = individualClubId(pathname)
   const route = workspacePathname(pathname)
-  const coverPage = route === '/clubs' || (individual && [`/clubs/${individual}`, `/clubs/${individual}/about`].includes(route))
+  const compactContext = individual && hasCompactClubContext(route.slice(`/clubs/${individual}`.length).replace(/^\//, ''))
+  const coverPage = route === '/clubs' || compactContext
   const adminWorkspace = isAdministratorPath(pathname)
   const workspaceAccess = useWorkspaceAccess()
   const [revision, setRevision] = useState(0)
@@ -66,7 +67,7 @@ function ClubsContent({ userId }: { userId: string }) {
   }
 
   return (
-    <main className={adminWorkspace ? 'container clubs' : 'container clubs clubs-student-shell'}>
+    <main className={adminWorkspace ? 'container clubs' : `container clubs clubs-student-shell${compactContext ? ' clubs-compact-context' : ''}`}>
       {route !== '/clubs/admin/clubs' && <h1 className={coverPage ? 'activity-sr-only' : undefined}>{adminWorkspace ? 'University Administration' : 'Clubs & Societies'}</h1>}
       {!individual && !adminWorkspace && <ClubsDrawer />}
       {!adminWorkspace && <ClubActivityNavigation />}

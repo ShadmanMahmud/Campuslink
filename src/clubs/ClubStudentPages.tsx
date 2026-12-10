@@ -152,7 +152,7 @@ function ClubDetailsContent({ userId, about }: { userId: string; about: boolean 
         {about && <ClubMembership club={club} userId={userId} isLeader={isLeader} />}
         {!about && <div data-wide className="student-club-activity">
           <ClubHomeEventActions clubId={club.id} leaderId={club.leader_id} active={club.status === 'active'} userId={userId} />
-          <EventDiscoveryPage userId={userId} embedded />
+          <EventDiscoveryPage userId={userId} />
           <section aria-label="Recent Club Announcements"><PostsFeed embedded /></section>
         </div>}
       </BentoGrid>

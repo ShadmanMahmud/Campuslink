@@ -1,4 +1,4 @@
-import {ArrowUp, ArrowDown, Trash2, Star} from 'lucide-react'
+import { ArrowUp, ArrowDown, ChevronLeft, ChevronRight, Trash2, Star } from 'lucide-react'
 import {IconButton} from '../../ui/CompactControls'
 import { useCallback, useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type RefObject } from 'react'
 import { useAdminEventRead } from './useAdminEvent'
@@ -56,14 +56,23 @@ export function EventPhotos({ eventId, planId, coverOnly = false, editorial = fa
 function EventPhotoGallery({ photos, coverOnly }: { photos: Photo[]; coverOnly: boolean }) {
   const [choice, setChoice] = useState(0)
   const visible = photos.slice(0, coverOnly ? 1 : 5)
-  const selected = visible[choice] ?? visible[0]
-  return <div className="student-event-gallery">
+  const index = choice < visible.length ? choice : 0
+  const selected = visible[index]
+  const step = (delta: number) => setChoice((index + delta + visible.length) % visible.length)
+  return <div className="student-event-gallery" onKeyDown={event => {
+    if (visible.length < 2 || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return
+    event.preventDefault()
+    step(event.key === 'ArrowLeft' ? -1 : 1)
+  }}>
     <div className="student-event-gallery-image">
-      {selected ? <EventImage key={selected.image_id} path={selected.path} editorial alt={coverOnly ? '' : `Event photograph ${choice + 1} of ${visible.length}`} /> : <EventArtwork />}
+      {selected ? <EventImage key={selected.image_id} path={selected.path} editorial alt={coverOnly ? '' : `Event photograph ${index + 1} of ${visible.length}`} /> : <EventArtwork />}
     </div>
     {visible.length > 1 && <div className="student-event-photo-picker" role="group" aria-label="Event photographs">
-      {visible.map((photo, index) => <button key={photo.image_id} type="button" aria-label={`Show photograph ${index + 1}`}
-        aria-pressed={choice === index} onClick={() => setChoice(index)}>{index + 1}</button>)}
+      <IconButton label="Previous photograph" onClick={() => step(-1)}><ChevronLeft size={16} aria-hidden="true" /></IconButton>
+      <div className="student-event-photo-indicators" aria-hidden="true">{visible.map((photo, position) =>
+        <span key={photo.image_id} data-current={position === index || undefined} />)}</div>
+      <span className="activity-sr-only" role="status">Photograph {index + 1} of {visible.length}</span>
+      <IconButton label="Next photograph" onClick={() => step(1)}><ChevronRight size={16} aria-hidden="true" /></IconButton>
     </div>}
   </div>
 }

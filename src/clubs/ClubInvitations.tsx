@@ -317,6 +317,7 @@ function InvitationCategories({ userId }: { userId: string }) {
   const navigate = useNavigate()
   const prefix = useId()
   const buttons = useRef<(HTMLButtonElement | null)[]>([])
+  const [eventRefresh, setEventRefresh] = useState<HTMLDivElement | null>(null)
   const categories = [
     { name: 'Club Invitations', hash: '#club-invitations' },
     { name: 'Event Invitations', hash: '#event-invitations' },
@@ -333,6 +334,7 @@ function InvitationCategories({ userId }: { userId: string }) {
   }
   return <section className="event-student-page club-invitation-page" aria-label="My Invitations">
     <h2>My Invitations</h2>
+    <div className="club-invitation-category-bar" data-event={selected === 1 || undefined}>
     <nav className="clubs-nav invitation-tabs student-invitation-tabs" role="tablist" aria-label="Invitation categories">
       {categories.map((category, index) => <button key={category.hash} ref={element => { buttons.current[index] = element }}
         type="button" role="tab" id={prefix + '-tab-' + index} aria-controls={prefix + '-panel-' + index}
@@ -347,10 +349,12 @@ function InvitationCategories({ userId }: { userId: string }) {
           event.preventDefault(); select(next, true)
         }}>{category.name}</button>)}
     </nav>
+    {selected === 1 && <div ref={setEventRefresh} />}
+    </div>
     {categories.map((category, index) => <div key={category.hash} role="tabpanel" id={prefix + '-panel-' + index}
       aria-labelledby={prefix + '-tab-' + index} hidden={selected !== index} tabIndex={0}>
       {selected === index && (index === 0 ? <ClubMembershipInbox userId={userId} />
-        : index === 1 ? <Suspense fallback={<p role="status">Loading Event invitations…</p>}><EventInvitations userId={userId} /></Suspense>
+        : index === 1 ? <Suspense fallback={<p role="status">Loading Event invitations…</p>}><EventInvitations userId={userId} refreshTarget={eventRefresh} /></Suspense>
           : index === 2 ? <OfficerInbox /> : <MyLeadershipInvitations />)}
     </div>)}
   </section>

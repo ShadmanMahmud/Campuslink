@@ -58,10 +58,10 @@ export function StudentClubCard({ club, led }: { club: Club; led: boolean }) {
         <p className="club-directory-preview">{club.description}</p>
       </div>
     </Link>
-    <div className="student-club-card-status">
+    {(led || club.status !== 'active') && <div className="student-club-card-status">
       {led && <StudentClubStatus status="leader" label="Club Leader" />}
       <StudentClubStatus status={club.status} />
-    </div>
+    </div>}
   </article>
 }
 
