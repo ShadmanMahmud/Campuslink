@@ -1168,3 +1168,21 @@ The shared shell adds a verified administrator identity, collapsible sidebar, mo
 Students, Marketplace administration, Academic Forums, official messaging, university announcements and consolidated audit records use isolated synthetic previews. The [administrator audit](administrator-workspace.md) lists each operational contract and future dependency. The [private review report](https://github.com/ShadmanMahmud/campuslink_ui_review/blob/main/stage-11-university-administration/administrative-review.md) records perspective coverage, response states and screenshot reproduction routes. Local fixtures and regression tests do not verify hosted Supabase authorization.
 
 Production build, lint, application and preview TypeScript, and all 67 automated tests passed. Headless Edge verified 44 views and result states at 1440, 1280, 768, 390 and 360px in both themes. Interaction checks covered the collapsible rail, drawer focus and dismissal, student lookup, workspace switching and revocation, Club application rejection, Event rejection, lifecycle filters, venue search, reasoned Club post archive, group access logging and private report evidence. The local preview made no outbound requests. The review repository contains 217 individual synthetic PNGs.
+
+## Stage 12A · CampusLink brand identity and logo
+
+Three independently selectable CL candidates share the Midnight Blue palette. The localhost brand showcase compares small-size marks, workspace headers, static login and registration, favicons, app icons and launch screens. The existing production branding and the administrator shield remain in use. [Candidate specifications and preview](campuslink-branding.md)
+
+Production build, lint, application and preview TypeScript, and all 67 automated tests passed. Headless Edge checked 36 combinations at 1440×1000 and 390×1200 in Light and Dark, with no page-level overflow or outbound requests from the preview. Keyboard candidate selection, appearance switching, favicon updates and the seven symbol sizes from 16 to 128px were verified. The independent review will determine the final mark. [Synthetic screenshot set](https://github.com/ShadmanMahmud/campuslink_ui_review/tree/main/stage-12a-brand-identity/current)
+
+The remaining UI stages are 12B Application-wide UI Refinement, 12C Motion and Launch Animation Showcase, 12D Animation Integration and 12E Final Comprehensive Quality Review. Stage 12B includes the isolated authentication and onboarding designs. Production changes to authentication, profile enforcement and related database rules are deferred to Stage 13. [Authentication and mandatory onboarding requirements](authentication-onboarding-requirements.md)
+
+| Stage | Approved roadmap |
+| --- | --- |
+| 13 | Authentication and Mandatory Onboarding |
+| 14 | Profile Photos and Club Branding |
+| 15 | Academic Forums Backend |
+| 16 | Messaging Backend |
+| 17 | Outstanding Club and Administrator Features |
+| 18 | Complete System and Security Testing |
+| 19 | Production Deployment |

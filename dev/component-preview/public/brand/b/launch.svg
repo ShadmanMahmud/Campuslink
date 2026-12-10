@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 420">
+<rect width="360" height="420" fill="#101B35"/>
+<g transform="translate(122 113) scale(1.16)">
+<g fill="none" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+  <path id="letter-c" stroke="#FFFFFF" d="M70 22H32l-12 12v32l12 12h38"/>
+  <path id="letter-l" stroke="#609AFF" d="M46 40v18h34"/>
+</g>
+</g>
+<g text-anchor="middle" font-family="Inter, system-ui, sans-serif">
+  <text x="180" y="263" fill="#FFFFFF" font-size="32" font-weight="750" letter-spacing="-.9">CampusLink</text>
+  <text x="180" y="294" fill="#C5D7F1" font-size="15">Your campus. Connected.</text>
+</g>
+</svg>

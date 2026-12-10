@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 255 64">
+<g transform="scale(.64)">
+<g fill="none" stroke-width="11" stroke-linecap="round" stroke-linejoin="round">
+  <path id="letter-c" stroke="#101B35" d="M68 22H37a15 15 0 0 0-15 15v26a15 15 0 0 0 15 15h31"/>
+  <path id="letter-l" stroke="#2563EB" d="M49 41v18h32"/>
+</g>
+</g>
+<text x="68" y="43" fill="#101B35" font-family="Inter, system-ui, sans-serif" font-size="32" font-weight="750" letter-spacing="-.9">CampusLink</text>
+</svg>

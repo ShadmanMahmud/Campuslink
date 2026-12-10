@@ -12,6 +12,7 @@ import { StudentHomeView } from '../../src/profile/StudentHomeView'
 import { VisualAvatar } from '../../src/ui/VisualMedia'
 import { ProfilePreview } from './ProfilePreview'
 import { AuthPreview } from './AuthPreview'
+import { BrandShowcase } from './BrandShowcase'
 import { MarketplacePreview } from './MarketplacePreview'
 import { ClubsPreview } from './ClubsPreview'
 import { ForumsPreview } from './ForumsPreview'
@@ -138,7 +139,8 @@ if (import.meta.env.DEV && import.meta.env.MODE === 'component-preview' && locat
           view === 'management' ? <ClubsPreview management /> :
           view === 'administrator' ? <AdministratorPreview fixture={fixture} /> :
           view === 'forums' ? <ForumsPreview fixture={fixture} /> :
-            view === 'messages' ? <MessagingPreview fixture={fixture} /> : <Preview />}
+            view === 'messages' ? <MessagingPreview fixture={fixture} /> :
+              view === 'brand' ? <BrandShowcase params={params} /> : <Preview />}
     </MemoryRouter>,
   )
 }

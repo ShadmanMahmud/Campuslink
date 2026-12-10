@@ -154,6 +154,10 @@ Use the operational forms and confirms inside the workspace. Use compact role-gr
 
 Use native 16px checkbox artwork within a compact label row. On mobile the label provides a 44px interaction area. Group Event permission flags by planning, participants and invitations, and operations. Read-only dependency states retain visible labels. Keep search for confirmed roster management inside its list. Attendance and walk-in lookup use distinct authorized queries with shared visual controls, selectable result rows and explicit status.
 
+### Brand identity candidates
+
+The Stage 12A showcase compares three CL monograms and their wordmarks, icons, headers and static launch treatments. The mark and administrator shield remain independent. The candidate brand palette is scoped to the showcase and its assets. The existing semantic tokens continue to govern production interfaces. [Brand specifications and usage](campuslink-branding.md)
+
 ### University Administration
 
 Use the shared application header with an administrator shield tied to verified administrator access. The desktop rail collapses, while the mobile dialog closes on navigation and returns focus on Escape. Group the existing Event workflows under one destination and keep operational links and synthetic preview entries distinct. Use a compact task overview and show a total only when the authorized read returns its complete result. Use record-level statuses and preserve the exact values, confirmation requirements and decision histories in existing forms. See the [administrator inventory](administrator-workspace.md).
