@@ -128,6 +128,8 @@ await act(async()=>account().querySelector('a[href="/profile"]').click());await 
 assert.equal(account().open,false)
 assert.equal(document.activeElement,account().querySelector('summary'))
 await visit('/academic-forums');assert.ok(heading('Academic Forums'))
+assert.match(document.querySelector('main').textContent,/Coming soon/)
+assert.doesNotMatch(document.querySelector('main').textContent,/Create discussion|Design preview/)
 assert.equal(studentNav().querySelector('[aria-current=page]').getAttribute('href'),'/academic-forums')
 await openAccount()
 await act(async()=>account().querySelector('a[href="/messages"]').click());await settle()
