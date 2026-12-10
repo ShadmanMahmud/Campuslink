@@ -1,6 +1,7 @@
 import { GraduationCap } from 'lucide-react'
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import Clubs from '../../src/clubs/Clubs'
+import ActivityHub from '../../src/clubs/events/ActivityHub'
 import AccountMenu from '../../src/workspaces/AccountMenu'
 import { studentDestinations } from '../../src/workspaces/workspaceNavigation'
 import { previewStudent } from './clubFixture'
@@ -17,7 +18,10 @@ export function ClubsPreview() {
         data-short={mobileLabel} aria-label={label}><Icon aria-hidden="true" /><span className="workspace-nav-label">{label}</span></NavLink>)}
     </nav>
     <div className="workspace-content">
-      <Routes><Route path="/clubs/*" element={<Clubs userId={previewStudent} />} /></Routes>
+      <Routes>
+        <Route path="/clubs/*" element={<Clubs userId={previewStudent} />} />
+        <Route path="/events/*" element={<ActivityHub userId={previewStudent} />} />
+      </Routes>
     </div>
   </div>
 }

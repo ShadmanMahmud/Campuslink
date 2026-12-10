@@ -1,12 +1,16 @@
-.event-update-card { padding:14px; border:1px solid var(--cl-border); border-radius:var(--cl-radius-card); box-shadow:none; }
+.event-update-card { padding:clamp(.85rem, 2vw, 1.25rem); border:1px solid var(--cl-border); border-radius:var(--cl-editorial-radius); box-shadow:none; }
 .event-update-card .event-update-type { display:flex; flex-wrap:wrap; align-items:center; gap:8px; color:var(--cl-text-secondary); font-size:12px; }
+.event-update-icon { display:inline-grid; place-items:center; flex:none; width:32px; height:32px; border-radius:var(--cl-radius-control); background:var(--cl-editorial-blue-surface); color:var(--cl-editorial-blue-ink); }
+.event-update-card:is([data-kind="frozen"],[data-kind="venue_reclaimed"],[data-kind="club_paused"]) .event-update-icon { background:var(--cl-editorial-amber-surface); color:var(--cl-editorial-amber-ink); }
+.event-update-card:is([data-kind="completed"],[data-kind="resumed"],[data-kind="club_resumed"]) .event-update-icon { background:var(--cl-editorial-sage-surface); color:var(--cl-editorial-sage-ink); }
+.event-update-card[data-kind="cancelled"] .event-update-icon { background:var(--cl-error-bg); color:var(--cl-error); }
 .event-update-type strong { color:var(--cl-text); font-size:13px; }
 .event-update-type time { margin-left:auto; font-size:12px; }
-.event-update-card h3 { margin:10px 0 4px; font-size:16px; }
+.event-update-card h3 { margin:10px 0 4px; font-size:var(--cl-type-card); }
 .event-update-card h3 a { text-decoration:none; }
 .event-update-card h3 a:hover { text-decoration:underline; }
 .event-update-card .event-update-club { margin:0 0 8px; color:var(--cl-text-secondary); font-size:12px; }
 .event-update-card .event-update-notice { margin:8px 0; white-space:pre-wrap; }
 .event-update-card .event-update-current { display:flex; flex-wrap:wrap; gap:8px; align-items:center; font-size:12px; color:var(--cl-text-secondary); border-top:1px solid var(--cl-border); padding-top:8px; margin-top:10px; }
 .event-update-card a:focus-visible { outline:2px solid var(--cl-focus); outline-offset:3px; }
-@media(max-width:40rem) { .event-update-type time { margin-left:26px; width:100%; } }
+@media(max-width:26rem) { .event-update-type time { margin-left:40px; width:100%; } }

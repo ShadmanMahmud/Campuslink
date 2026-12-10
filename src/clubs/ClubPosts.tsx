@@ -22,7 +22,7 @@ const date = (value: string) => new Intl.DateTimeFormat('en-MY', { dateStyle: 'm
 function Pages({ page, more, change }: { page: number; more: boolean; change: (page: number) => void }) {
   return <div className="clubs-actions"><button className="clubs-secondary" disabled={!page} onClick={() => change(page - 1)}>Previous</button><span>Page {page + 1}</span><button className="clubs-secondary" disabled={!more} onClick={() => change(page + 1)}>Next</button></div>
 }
-export function PostsFeed({ events = false, embedded = false }: { events?: boolean; embedded?: boolean }) {
+export function PostsFeed({ events = false, embedded = false, editorial = false }: { events?: boolean; embedded?: boolean; editorial?: boolean }) {
   const { clubId } = useParams()
   const [page, setPage] = useState(0)
   const [editing, setEditing] = useState(false)
@@ -54,7 +54,8 @@ export function PostsFeed({ events = false, embedded = false }: { events?: boole
   const result = useAsyncLoad(load, 'Could not load posts. Refresh to try again; the discovery database update may be required.', refresh.revision, 275, undefined, true, false)
   if (editing && accessData?.publish && clubId) return <section className="post-editor-panel" aria-label="Create announcement"><PostEditor clubId={clubId} cancel={() => setEditing(false)} done={warning => { setEditing(false); setPublished(warning || 'Post published.'); setPage(0); refresh.refresh() }} /></section>
   const studentClub = !events && Boolean(clubId)
-  return <section className={events && !embedded ? 'container clubs posts-feed activity-browse' : `posts-feed activity-browse${studentClub ? ' student-club-posts' : ''}`}>
+  const studentVisuals = studentClub || editorial
+  return <section className={events && !embedded ? 'container clubs posts-feed activity-browse' : `posts-feed activity-browse${studentVisuals ? ' student-club-posts' : ''}${editorial ? ' student-activity-announcements' : ''}`}>
     {!events && !embedded && <Link to={`/clubs/${clubId}`}>Back to club</Link>}
     <CompactToolbar className="post-feed-heading" aria-label="Announcement controls"><h2 className={events && embedded ? 'activity-sr-only' : undefined}>{events ? 'Club Announcements' : 'Announcements'}</h2><IconButton label="Refresh posts" disabled={!result} onClick={refresh.refresh}><RefreshCw size={18} aria-hidden="true" /></IconButton></CompactToolbar>
 
@@ -77,10 +78,10 @@ export function PostsFeed({ events = false, embedded = false }: { events?: boole
     </CompactToolbar>}
     {!events && clubId && accessData?.tools && ownPosts && <AuthoredPosts clubId={clubId} refreshFeed={refresh.refresh} report={setPublished} />}
     {!events && clubId && <PostImageCleanupButton clubId={clubId} revision={refresh.revision} report={setPublished} />}
-    {!result && (studentClub ? <ResultState kind="loading">Loading posts…</ResultState> : <p role="status">Loading posts…</p>)}
-    {result?.error && (studentClub ? <ResultState kind="error" retry={refresh.refresh}>{result.error}</ResultState> : <p role="alert">{result.error}</p>)}
-    {result?.data && <>{!result.data.posts.length && (studentClub ? <ResultState kind="empty">{search || author ? 'No accessible posts match these filters.' : 'No posts available on this page.'}</ResultState> : <p>{search || author ? 'No accessible posts match these filters.' : 'No posts available on this page.'}</p>)}
-      {result.data.posts.slice(0, pageSize).map(post => <PostCard key={post.post_id} post={post} showClub={events} student={studentClub} interactive actions={result.data!.actions.find(action => action.post_id === post.post_id)} changed={message => { setPublished(message); refresh.refresh() }} />)}
+    {!result && (studentVisuals ? <ResultState kind="loading">Loading posts…</ResultState> : <p role="status">Loading posts…</p>)}
+    {result?.error && (studentVisuals ? <ResultState kind="error" retry={refresh.refresh}>{result.error}</ResultState> : <p role="alert">{result.error}</p>)}
+    {result?.data && <>{!result.data.posts.length && (studentVisuals ? <ResultState kind="empty">{search || author ? 'No accessible posts match these filters.' : 'No posts available on this page.'}</ResultState> : <p>{search || author ? 'No accessible posts match these filters.' : 'No posts available on this page.'}</p>)}
+      {result.data.posts.slice(0, pageSize).map(post => <PostCard key={post.post_id} post={post} showClub={events} student={studentVisuals} interactive actions={result.data!.actions.find(action => action.post_id === post.post_id)} changed={message => { setPublished(message); refresh.refresh() }} />)}
       <CompactPages page={page} more={result.data.posts.length > pageSize} change={setPage} />
     </>}
   </section>

@@ -121,3 +121,11 @@ Run `npm run dev:components` and open the [Clubs preview](http://localhost:5188/
 Use the Clubs drawer for the seven student destinations. Its dialog places navigation over the workspace and returns focus to the trigger on dismissal. Individual club pages keep their own navigation. Club Home gives leadership the full Bento row and links to the club’s membership panel in About.
 
 Member rows use initials, name, role and a shared three-dot menu. The club-scoped details route shows authorized dates and permissions. Invitation management pairs compact lookup controls with a duration and fee summary. Payment instructions appear for paid offers. The four student invitation categories mount independently, use one refresh control each and keep secondary details in disclosures.
+
+### Campus Activity and Events
+
+Campus Activity uses a compact Midnight Blue header and two labeled destinations. Club Events use cover-first cards and a Malaysia-local date tile. Announcements use a reading column with author, timestamp and audience metadata. The shared Event cards show schedule, venue, admission and status. Use authenticated Event photos where available and decorative vector art for the fallback. Keep searchable period and sort controls compact, with a 16px collapsed search glyph and larger touch targets on smaller screens.
+
+Event Details pairs the gallery with the Event identity, current arrangements and a link to the registration panel when applicable. Participation and Event information sit in responsive panels. Audience and capacity use a disclosure. My Events uses separate Event and registration badges, with attendance and authorized withdrawal visible. Event Updates uses icons and text for notice types and retains the latest-per-Event display. Event invitations remain in the existing four-category inbox.
+
+The [isolated Activity preview](http://localhost:5188/?view=clubs&surface=activity) also supports `announcements`, `event-detail`, `club-events`, `frozen-event`, `events`, `updates`, and `event-invitations`. Preview media is fictional.

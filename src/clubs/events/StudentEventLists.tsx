@@ -1,7 +1,8 @@
 import EventUpdateCard from './EventUpdateCard'
 import { RefreshCw } from 'lucide-react'
 import { IconButton, CompactPages } from '../../ui/CompactControls'
-import { EventPhotos } from './EventPhotos'
+import { ResultState, StatusBadge } from '../../ui/InteractionControls'
+import { StudentEventCard } from './StudentEventCard'
 import { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ClubDateTime, ClubLoadError } from '../ClubComponents'
@@ -30,34 +31,36 @@ function PersonalList({ userId, kind }: { userId: string; kind: Kind }) {
   return <section className="event-student-page club-personal-events" id={kind === 'invitations' ? 'event-invitations' : undefined} aria-label={title}>
     <header className={kind === 'registrations' ? 'club-list-heading' : 'club-inbox-tools'}>{kind === 'registrations' && <h2>{title}</h2>}<IconButton label="Reload current state" disabled={action.busy} onClick={() => void action.reload(load)}><RefreshCw size={18} aria-hidden="true" /></IconButton></header>
     <EventFeedback action={action} />
-    {!result && <p role="status">Loading {title.toLowerCase()}…</p>}
+    {!result && <ResultState kind="loading">Loading {title.toLowerCase()}…</ResultState>}
     {result?.error && <ClubLoadError message={result.error} retry={() => void action.reload(load)} />}
     {data && <>
-      {!data.items.length && <p>{page ? 'No more records on this page.' : kind === 'registrations' ? 'You have no Event registrations yet.' : 'No Event invitations yet.'}</p>}
-      <div className="clubs-list">{data.items.map(row => {
-        const key = 'invitation_id' in row ? row.invitation_id : row.registration_id
-        return <article className="section-card clubs-card" key={key}>
-          {'registration_id' in row && <EssentialEventSummary event={row.event} />}
-          {'registration_id' in row && !row.event.essential_only && <EventPhotos eventId={row.event.event_id} coverOnly />}
-          {'invitation_id' in row && <>
-            <div className="clubs-card-heading"><h3><Link to={eventLink(row.event)}>{row.event.title}</Link></h3><span className="clubs-status" data-status={row.status}>{row.status}</span></div>
-            <p className="student-club-meta">{row.event.club_name} · Expires <ClubDateTime value={row.expires_at} /></p>
-            <details className="club-details"><summary>Invitation details</summary>
-              <EssentialEventSummary event={row.event} compact />
-              <p>Sent by {row.issuer_name} · Issued <ClubDateTime value={row.issued_at} /> (Malaysia time)</p>
-              <p>Offered admission fee: {eventFee(row.offered_fee_myr)}.{Number(row.offered_fee_myr) > 0 && ' Payments are arranged outside CampusLink and are not verified here.'}</p>
-            </details>
-            {row.can_respond ? <div className="clubs-actions">
-              <button type="button" className="auth-button" disabled={action.busy || action.needsReload || row.can_accept === false} onClick={() => void action.run(row.event.event_id, { kind: 'accept', invitation: row.invitation_id })}>Accept Event Invitation</button>
-              <button type="button" className="clubs-secondary" disabled={action.busy || action.needsReload} onClick={() => void action.run(row.event.event_id, { kind: 'decline', invitation: row.invitation_id })}>Decline Event Invitation</button>
-            </div> : null}
-          </>}
-          {'registration_id' in row && <>
-            <p>Registration: <span className="clubs-status" data-status={row.registration_status}>{row.registration_status}</span> · Recorded <ClubDateTime value={row.confirmed_at} /></p>
-            <PersonalAttendance status={row.attendance} />
+      {!data.items.length && <ResultState kind="empty">{page ? 'No more records on this page.' : kind === 'registrations' ? 'You have no Event registrations yet.' : 'No Event invitations yet.'}</ResultState>}
+      <div className={kind === 'registrations' ? 'student-event-grid' : 'clubs-list student-event-invitations'}>{data.items.map(row => {
+        if ('registration_id' in row) return <StudentEventCard key={row.registration_id} event={row.event}
+          status={row.event.status} venueReclaimed={row.event.venue_reclaimed} photo={!row.event.essential_only}
+          secondary={<StatusBadge state={row.registration_status} tone={row.registration_status === 'confirmed' ? 'success' : 'neutral'}>
+            Registration: {row.registration_status}
+          </StatusBadge>}>
+          <PersonalAttendance status={row.attendance} />
+          <details className="club-details"><summary>Registration details</summary>
+            <p>Recorded <ClubDateTime value={row.confirmed_at} /></p>
             {row.ended_at && <p>Ended <ClubDateTime value={row.ended_at} /></p>}
-            {row.can_withdraw && <button type="button" className="clubs-secondary" disabled={action.busy || action.needsReload} onClick={() => void action.run(row.event.event_id, { kind: 'withdraw', registration: row.registration_id })}>Withdraw registration</button>}
-          </>}
+            {row.event.historical_details_unavailable && <p>Historical arrangements are unavailable for your current access.</p>}
+          </details>
+          {row.can_withdraw && <button type="button" className="clubs-secondary" disabled={action.busy || action.needsReload} onClick={() => void action.run(row.event.event_id, { kind: 'withdraw', registration: row.registration_id })}>Withdraw registration</button>}
+        </StudentEventCard>
+        return <article className="section-card clubs-card student-event-invitation" key={row.invitation_id}>
+          <div className="clubs-card-heading"><h3><Link to={eventLink(row.event)}>{row.event.title}</Link></h3><span className="clubs-status" data-status={row.status}>{row.status}</span></div>
+          <p className="student-club-meta">{row.event.club_name} · Expires <ClubDateTime value={row.expires_at} /></p>
+          <details className="club-details"><summary>Invitation details</summary>
+            <EssentialEventSummary event={row.event} compact />
+            <p>Sent by {row.issuer_name} · Issued <ClubDateTime value={row.issued_at} /> (Malaysia time)</p>
+            <p>Offered admission fee: {eventFee(row.offered_fee_myr)}.{Number(row.offered_fee_myr) > 0 && ' Payments are arranged outside CampusLink and are not verified here.'}</p>
+          </details>
+          {row.can_respond ? <div className="clubs-actions">
+            <button type="button" className="auth-button" disabled={action.busy || action.needsReload || row.can_accept === false} onClick={() => void action.run(row.event.event_id, { kind: 'accept', invitation: row.invitation_id })}>Accept Event Invitation</button>
+            <button type="button" className="clubs-secondary" disabled={action.busy || action.needsReload} onClick={() => void action.run(row.event.event_id, { kind: 'decline', invitation: row.invitation_id })}>Decline Event Invitation</button>
+          </div> : null}
         </article>
       })}</div>
     </>}
@@ -75,10 +78,10 @@ function LatestUpdates({ userId }: { userId: string }) {
   const reload = () => { setPage(0); refresh() }
   return <section className="event-student-page club-personal-events" aria-label="Event Updates">
     <header className="club-list-heading"><h2>Event Updates</h2><IconButton label="Refresh Event updates" onClick={reload}><RefreshCw size={18} aria-hidden="true" /></IconButton></header>
-    {!result && <p role="status">Loading Event updates…</p>}
+    {!result && <ResultState kind="loading">Loading Event updates…</ResultState>}
     {result?.error && <ClubLoadError message={result.error} retry={reload} />}
     {updates && <div className="clubs-list">
-      {!updates.length && <p>{page ? 'No more records on this page.' : 'No Event updates yet.'}</p>}
+      {!updates.length && <ResultState kind="empty">{page ? 'No more records on this page.' : 'No Event updates yet.'}</ResultState>}
       {updates.map(notification => <EventUpdateCard key={notification.notification_id} notification={notification} />)}
     </div>}
     <CompactPages label="Event page navigation" page={page} more={(result?.data?.length ?? 0) > start + eventPageSize}

@@ -1,3 +1,4 @@
+import { eventFixture, eventFixtureId } from './studentEventFixture'
 type Row = Record<string, unknown>
 const fixtureId = (n: number) => '11700000-0000-4000-8000-' + String(n).padStart(12, '0')
 export const previewStudent = fixtureId(1)
@@ -10,11 +11,15 @@ const pages = new Map([
   ['member', restrictedClub + '/members/' + fixtureId(3)],
   ['manage', restrictedClub + '/invitations'], ['pending', restrictedClub + '/invitations/pending'],
   ['events', 'my-events'], ['updates', 'event-updates'],
+  ['club-events', restrictedClub + '/events'],
+  ['event-detail', restrictedClub + '/events/' + eventFixtureId(1)],
+  ['frozen-event', restrictedClub + '/events/' + eventFixtureId(5)],
   ['mine', 'mine'], ['invitations', 'invitations'], ['applications', 'applications'],
   ['event-invitations', 'invitations#event-invitations'], ['officer-invitations', 'invitations#officer-invitations'],
   ['leadership-invitations', 'invitations#leadership-invitations'],
 ])
-export const clubPreviewPath = (surface: string | null) => '/clubs' + (surface && pages.has(surface) ? '/' + pages.get(surface) : '')
+export const clubPreviewPath = (surface: string | null) => surface === 'activity' ? '/events'
+  : surface === 'announcements' ? '/events/announcements' : '/clubs' + (surface && pages.has(surface) ? '/' + pages.get(surface) : '')
 const leader = fixtureId(2)
 const stamp = '2026-11-20T04:00:00Z'
 const until = () => new Date(Date.now() + 30 * 86400000).toISOString()
@@ -66,6 +71,7 @@ const eventUpdates = [
   { notification_id: fixtureId(86), event_id: fixtureId(85), status: 'arrangements_changed', notice: 'Meet at the Student Centre for the updated session.', effective_at: '2026-11-22T04:00:00Z', event: { ...event, event_id: fixtureId(85), title: 'Campus Nature Walk' } },
 ]
 const sentOffers: Row[] = []
+const previewEvents = eventFixture(restrictedClub, previewClub, event, stamp)
 
 function query(read: () => unknown, error: { code: string } | null = null) {
   const filters: ((row: Row) => boolean)[] = []
@@ -98,6 +104,7 @@ const tables: Record<string, Row[]> = {
 }
 const postResponses: Record<string, () => unknown> = {
   get_club_post_actions: () => [{ post_id: previewPost, can_edit: false, can_delete: false, can_engage: true }],
+  get_public_club_posts: () => [post],
   get_club_post: () => [post],
   get_club_post_authors: () => [{ author_id: leader, full_name: post.author_name, position_label: 'Club Leader' }],
   get_club_post_images: () => [{ image_id: fixtureId(61), post_id: previewPost, path: 'preview-studio' }],
@@ -140,9 +147,7 @@ export const supabase = {
         return null
       }
       case 'get_club_pending_invitation_offers_with_issuer': return manager ? sentOffers : []
-      case 'get_my_club_events': return [{ registration_id: fixtureId(82), registration_status: 'confirmed', confirmed_at: stamp, ended_at: null, event: { ...event, status: 'cancelled' }, can_withdraw: false }]
       case 'get_my_club_event_notifications': return eventUpdates.slice(Number(a.p_offset), Number(a.p_offset) + Number(a.p_limit))
-      case 'get_my_club_event_invitations': return [{ invitation_id: fixtureId(87), event, status: 'pending', issuer_name: 'Nadia Lim', issued_at: stamp, expires_at: until(), offered_fee_myr: 0, can_respond: true }]
       case 'get_my_club_officer_appointments': return [{ appointment_id: fixtureId(88), club_id: restrictedClub, club_name: clubs[1].name, title: 'Treasurer', status: 'pending', manage_members: false, manage_invitations: false, appointed_at: stamp }]
       case 'get_my_club_leadership_invitations': return [{ invitation_id: fixtureId(89), club_id: previewClub, club_name: clubs[0].name, status: 'pending', issued_at: stamp, expires_at: until() }]
       case 'search_club_posts_feed': return a.p_club_id === previewClub && post.title.toLowerCase().includes(String(a.p_search ?? '').toLowerCase()) ? [post] : []
@@ -171,13 +176,15 @@ export const supabase = {
         } else if (application) application.applicant_dismissed_at = new Date().toISOString()
         return null
       }
-      default: return postResponses[name]?.() ?? []
+      default: return previewEvents[name]?.(a) ?? postResponses[name]?.() ?? []
     }
   }),
   storage: { from: () => ({
-    async download() {
+    async download(path: string) {
       const image = new Image()
-      image.src = 'data:image/svg+xml,' + encodeURIComponent(art)
+      const artwork = path === 'event-preview-two' ? art.replace('#efe1c8', '#d7e1e8').replace('#a86a46', '#344e68')
+        : path === 'event-preview-three' ? art.replace('#efe1c8', '#e8ded2').replace('#a86a46', '#816862') : art
+      image.src = 'data:image/svg+xml,' + encodeURIComponent(artwork)
       await image.decode()
       const canvas = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height })
       canvas.getContext('2d')?.drawImage(image, 0, 0)

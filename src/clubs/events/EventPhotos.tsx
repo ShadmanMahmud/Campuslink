@@ -11,16 +11,17 @@ import { LocalImagePreview } from '../PostImages'
 import { validatePostImages } from '../postImagesApi'
 import useClubRefresh from '../useClubRefresh'
 import { array, id, integer, object, oneOf, text } from './contracts'
+import EventArtwork from './EventArtwork'
 
 const schema = array(object({ image_id: id('image'), path: text, mime_type: oneOf('image/jpeg', 'image/png', 'image/webp'), position: integer }))
 type Photo = ReturnType<typeof schema>[number]
 const bucket = () => supabase.storage.from('club-event-images')
 const missing = (e: unknown) => !!e && typeof e === 'object' && 'code' in e && ['42883', 'PGRST202'].includes(String(e.code))
-function EventImage({ path }: { path: string }) {
+function EventImage({ path, editorial = false, alt = 'Event photograph' }: { path: string; editorial?: boolean; alt?: string }) {
   const focus = useClubRefresh()
-  return <EventImageRequest key={`${path}:${focus.revision}`} path={path} />
+  return <EventImageRequest key={`${path}:${focus.revision}`} path={path} editorial={editorial} alt={alt} />
 }
-function EventImageRequest({ path }: { path: string }) {
+function EventImageRequest({ path, editorial, alt }: { path: string; editorial: boolean; alt: string }) {
   const [url, setUrl] = useState(''), [error, setError] = useState('')
   useEffect(() => {
     const controller = new AbortController(); let local = ''
@@ -34,17 +35,37 @@ function EventImageRequest({ path }: { path: string }) {
     return () => { controller.abort(); if (local) URL.revokeObjectURL(local) }
   }, [path])
   // Key the DOM by refresh revision so an old URL cannot survive revalidation.
-  return error ? <p>{error}</p> : url ? <img className="event-photo" src={url} alt="Event photograph" loading="lazy" /> : <p role="status">Loading Event image…</p>
+  if (editorial) return url ? <img className="event-photo" src={url} alt={alt} decoding="async" /> : <EventArtwork />
+  return error ? <p>{error}</p> : url ? <img className="event-photo" src={url} alt={alt} loading="lazy" /> : <p role="status">Loading Event image…</p>
 }
 type PhotoSource = { eventId: string; planId?: never } | { planId: string; eventId?: never }
-export function EventPhotos({ eventId, planId, coverOnly = false }: PhotoSource & { coverOnly?: boolean }) {
+export function EventPhotos({ eventId, planId, coverOnly = false, editorial = false, allowPhoto = true }: PhotoSource & {
+  coverOnly?: boolean; editorial?: boolean; allowPhoto?: boolean
+}) {
   const focus = useClubRefresh()
   const load = useCallback(async (signal: AbortSignal) => {
+    if (!allowPhoto) return []
     try { return schema(await rpc('get_club_event_images', { p_event_id: eventId ?? null, p_plan_id: planId ?? null }, signal)) }
     catch (e) { if (missing(e)) return []; throw e }
-  }, [eventId, planId])
+  }, [allowPhoto, eventId, planId])
   const read = useAsyncLoad(load, 'Event photos unavailable.', focus.revision)
+  if (editorial) return <EventPhotoGallery key={`${eventId}:${focus.revision}`} photos={read?.data ?? []} coverOnly={coverOnly} />
   return <div className={coverOnly ? 'event-cover' : 'event-photo-gallery'}>{read?.data?.slice(0, coverOnly ? 1 : 5).map(p => <EventImage key={`${p.image_id}:${focus.revision}`} path={p.path} />)}</div>
+}
+
+function EventPhotoGallery({ photos, coverOnly }: { photos: Photo[]; coverOnly: boolean }) {
+  const [choice, setChoice] = useState(0)
+  const visible = photos.slice(0, coverOnly ? 1 : 5)
+  const selected = visible[choice] ?? visible[0]
+  return <div className="student-event-gallery">
+    <div className="student-event-gallery-image">
+      {selected ? <EventImage key={selected.image_id} path={selected.path} editorial alt={coverOnly ? '' : `Event photograph ${choice + 1} of ${visible.length}`} /> : <EventArtwork />}
+    </div>
+    {visible.length > 1 && <div className="student-event-photo-picker" role="group" aria-label="Event photographs">
+      {visible.map((photo, index) => <button key={photo.image_id} type="button" aria-label={`Show photograph ${index + 1}`}
+        aria-pressed={choice === index} onClick={() => setChoice(index)}>{index + 1}</button>)}
+    </div>}
+  </div>
 }
 
 export function AdminRevisionPhotos({ userId, revisionId, initiallyOpen = false, presentation = 'gallery' }: { userId: string; revisionId: string; initiallyOpen?: boolean; presentation?: 'gallery' | 'review' }) {
