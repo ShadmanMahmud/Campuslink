@@ -41,10 +41,10 @@ export function EventSchedule({ startsAt, endsAt }: { startsAt: string; endsAt: 
   return <p>Starts <ClubDateTime value={startsAt} /> · Ends <ClubDateTime value={endsAt} /><small className="event-time-zone">Malaysia time (Asia/Kuala_Lumpur)</small></p>
 }
 
-export function EssentialEventSummary({ event }: { event: EventDetails }) {
+export function EssentialEventSummary({ event, compact = false }: { event: EventDetails; compact?: boolean }) {
   return <>
-    <div className="clubs-card-heading"><h3><Link to={eventLink(event)}>{event.title}</Link></h3><EventStatus status={event.status} venueReclaimed={event.venue_reclaimed} /></div>
-    <p>{event.club_name}</p>
+    <div className="clubs-card-heading">{!compact && <h3><Link to={eventLink(event)}>{event.title}</Link></h3>}<EventStatus status={event.status} venueReclaimed={event.venue_reclaimed} /></div>
+    {!compact && <p>{event.club_name}</p>}
     {event.historical_details_unavailable ? <p>Historical arrangements are unavailable for your current access.</p> : <>
       <EventSchedule startsAt={event.starts_at} endsAt={event.ends_at} />
       <p>Location: {event.location} · Admission: {eventFee(event.fee_myr)}</p>

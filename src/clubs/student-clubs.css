@@ -102,7 +102,7 @@
   gap: var(--cl-space-2);
 }
 .student-club-section-heading { justify-content: space-between; }
-.student-club-text-link, .student-club-shortcuts a {
+.student-club-text-link {
   display: inline-flex;
   align-items: center;
   gap: var(--cl-space-1);
@@ -112,8 +112,7 @@
   color: var(--cl-link);
   text-decoration: none;
 }
-.student-club-text-link:hover, .student-club-shortcuts a:hover { text-decoration: underline; }
-.student-club-shortcuts { display: flex; flex-wrap: wrap; gap: var(--cl-space-1) var(--cl-space-4); }
+.student-club-text-link:hover { text-decoration: underline; }
 .student-club-nav a[aria-current="page"] { color: var(--cl-link); background: var(--cl-selected); }
 .clubs .student-club-nav a { min-height: var(--cl-control-height); border-color: transparent; }
 .student-club-search .cl-icon-button {
@@ -225,10 +224,91 @@
 .student-club-post .post-images:empty { margin: 0; }
 .student-club-post .post-interactions { border-top: 1px solid var(--cl-border); }
 
+.clubs-drawer-launch { display: flex; align-items: center; gap: var(--cl-space-2); color: var(--cl-text-secondary); font-size: var(--cl-type-body); }
+.clubs-drawer {
+  position: fixed;
+  inset: 0 auto 0 0;
+  margin: 0;
+  width: min(18rem, calc(100vw - 2rem));
+  height: 100dvh;
+  max-height: none;
+  padding: var(--cl-space-4);
+  box-sizing: border-box;
+  border: 1px solid var(--cl-border);
+  border-radius: 0 var(--cl-editorial-radius) var(--cl-editorial-radius) 0;
+  background: var(--cl-surface);
+  color: var(--cl-text);
+  overscroll-behavior: contain;
+}
+.clubs-drawer[open] { animation: clubs-drawer-enter 160ms ease-out; }
+.clubs-drawer::backdrop { background: rgb(12 22 42 / .45); }
+.clubs-drawer header { display: flex; align-items: center; justify-content: space-between; gap: var(--cl-space-2); margin-bottom: var(--cl-space-3); }
+.clubs-drawer header h2 { font-size: var(--cl-type-card); margin: 0; }
+.clubs-drawer nav { display: grid; gap: 4px; }
+.clubs-drawer nav a {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--cl-space-2);
+  min-height: 36px;
+  padding: 0 var(--cl-space-2);
+  border-radius: var(--cl-radius-control);
+  text-decoration: none;
+  color: var(--cl-text);
+  font-size: var(--cl-type-body);
+}
+.clubs-drawer nav a:is(:hover, [aria-current="page"]) { background: var(--cl-selected); color: var(--cl-link); }
+@keyframes clubs-drawer-enter { from { transform: translateX(-100%); } }
+@media (prefers-reduced-motion: reduce) { .clubs-drawer[open] { animation: none; } }
+
+.clubs .club-invitation-management, .clubs .student-club-members { width: min(100%, 54rem); box-sizing: border-box; margin-inline: auto; }
+.club-invitation-management .clubs-management, .club-member-details { min-width: 0; }
+.club-invitation-management .club-invitation-lookup, .club-member-search .clubs-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--cl-space-2);
+}
+.club-invitation-lookup label:has(input), .club-member-search label:has(input) { flex: 1 1 11rem; min-width: 0; }
+.club-invitation-management .auth-form { max-width: 40rem; }
+.club-invitation-management input[type="number"] { width: 8rem; }
+.club-invitation-terms { display: flex; flex-wrap: wrap; gap: var(--cl-space-4); margin: 0; padding: var(--cl-space-3); border-radius: var(--cl-radius-card); background: var(--cl-editorial-feature); }
+.club-invitation-terms dt, .club-member-details dt { font-size: var(--cl-type-meta); color: var(--cl-text-secondary); }
+.club-invitation-terms dd, .club-member-details dd { margin: 0; font-weight: 650; }
+.club-invitation-nav [aria-current="page"], .student-club-members button[aria-pressed="true"] { color: var(--cl-link); background: var(--cl-selected); border-color: transparent; }
+
+.club-directory-toolbar, .club-member-search { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--cl-space-2); min-width: 0; }
+.club-member-search:has([aria-expanded="true"]) { flex: 1 1 24rem; }
+.club-member-search > div[id] { flex: 1 1 14rem; min-width: 0; }
+.club-member-filter { align-self: center; font-size: var(--cl-type-meta); }
+.club-member-filter button { color: var(--cl-link); border: 0; background: none; text-decoration: underline; min-height: 30px; }
+.student-club-members .clubs-member-row { padding: 4px 6px 4px 8px; }
+.student-club-members .clubs-member-row .student-club-identity-row { align-items: center; }
+.student-club-members .clubs-member-row .cl-visual-avatar { width: 2rem; height: 2rem; font-size: 12px; }
+.student-club-members .clubs-member-identity { overflow-wrap: anywhere; }
+.club-member-details { display: grid; gap: var(--cl-space-3); }
+.club-member-details :is(h3,p,dl) { margin: 0; }
+.club-member-details dl { display: grid; gap: 4px; }
+.club-member-details dd + dt { margin-top: var(--cl-space-2); }
+.clubs .club-management-surface:is(.club-invitation-management,.student-club-members) :is(input,select,.clubs-secondary,.auth-button,.cl-icon-button) {
+  min-height: 32px;
+  font-size: 13px;
+}
+.club-directory-toolbar select, .club-member-search select { width: auto; max-width: 100%; }
+.club-inbox-tools { display: flex; justify-content: flex-end; }
+.club-invitation-page .clubs-card h3 { margin: 0; }
+.club-invitation-page .student-club-inbox { padding: var(--cl-space-3); }
+.club-invitation-page .club-details summary { min-height: 32px; display: list-item; align-content: center; }
+
 @media (max-width: 48rem), (any-pointer: coarse) {
   .student-club-search .cl-icon-button { --student-club-search-size: var(--cl-touch-target); }
   .student-club-search .cl-search input { height: var(--cl-touch-target); min-height: var(--cl-touch-target); font-size: 16px; }
-  .clubs .student-club-nav a, .student-club-text-link, .student-club-shortcuts a { min-height: var(--cl-touch-target); }
+  .clubs .student-club-nav a, .student-club-text-link { min-height: var(--cl-touch-target); }
+  .clubs-drawer nav a, .club-member-filter button, .club-invitation-page .club-details summary,
+  .clubs .club-management-surface:is(.club-invitation-management,.student-club-members) :is(input,select,.clubs-secondary,.auth-button,.cl-icon-button) {
+    min-height: var(--cl-touch-target);
+  }
+  .clubs .club-management-surface:is(.club-invitation-management,.student-club-members) input { font-size: 16px; }
 }
 @media (max-width: 26rem) {
   .student-club-discovery .student-club-cover { opacity: .32; }

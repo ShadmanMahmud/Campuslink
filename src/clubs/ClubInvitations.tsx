@@ -11,6 +11,8 @@ import { OfficerInbox } from './ClubOfficers'
 import { ResultState } from '../ui/InteractionControls'
 import { VisualAvatar } from '../ui/VisualMedia'
 import { StudentClubStatus } from './StudentClubVisuals'
+import { RefreshCw } from 'lucide-react'
+import { IconButton } from '../ui/CompactControls'
 const EventInvitations = lazy(() => import('./events/StudentEventLists'))
 
 function invitationError(error: unknown, fallback: string) {
@@ -49,17 +51,14 @@ function InvitationFeedback({ feedback }: { feedback?: { message: string; error:
 }
 
 export function ManageInvitations({ clubId, duration, fee }: { clubId: string; duration: number; fee: number }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(true)
   const [revision, setRevision] = useState(0)
   const action = useInvitationAction()
 
   return (
     <section className="clubs-management" aria-label="Manage Invitations">
       <InvitationFeedback feedback={action.feedback} />
-      <div className="clubs-actions">
-        {!open && <button type="button" className="clubs-secondary" onClick={() => { action.clear(); setOpen(true) }}>Send Invitation</button>}
-        <Link className="clubs-secondary" to={`/clubs/${clubId}/invitations/pending`}>View Pending Invitations</Link>
-      </div>
+      <InvitationManagementNav clubId={clubId} onInvite={() => { action.clear(); setOpen(true) }} />
       {open && (
         <InvitationForm clubId={clubId} duration={duration} fee={fee} busy={action.busy} membershipRevision={revision}
           onClose={() => { setOpen(false); action.clear() }}
@@ -72,6 +71,15 @@ export function ManageInvitations({ clubId, duration, fee }: { clubId: string; d
       )}
     </section>
   )
+}
+
+function InvitationManagementNav({ clubId, onInvite }: { clubId: string; onInvite?: () => void }) {
+  const path = `/clubs/${clubId}/invitations`
+  return <nav className="clubs-actions club-invitation-nav" aria-label="Invitation management">
+    {onInvite ? <button className="clubs-secondary" type="button" aria-current="page" onClick={onInvite}>Invite Student</button> :
+      <Link className="clubs-secondary" to={path}>Invite Student</Link>}
+    <Link className="clubs-secondary" aria-current={onInvite ? undefined : 'page'} to={path + '/pending'}>Pending Invitations</Link>
+  </nav>
 }
 
 export function PendingInvitations() {
@@ -87,7 +95,7 @@ export function PendingInvitations() {
     if (!club || !permissions.manage_invitations || club.status !== 'active') return null
     const started = performance.now()
     const rows = await getPendingInvitations(clubId, page, signal)
-    return { clubName: club.name, rows, started }
+    return { rows, started }
   }, [clubId, page])
   const pending = useAsyncLoad(load, 'Could not load pending invitations. Invitation management permission is required in an active Restricted club.', revision)
   const data = pending?.data
@@ -104,15 +112,14 @@ export function PendingInvitations() {
   }, [data, refresh])
 
   return (
-    <section className="section-card clubs-card club-management-surface" aria-label="Pending Invitations">
-      <Link to={`/clubs/${clubId}`}>Back to club details</Link>
-      <h2>Pending Invitations</h2>
+    <section className="section-card clubs-card club-management-surface club-invitation-management" aria-label="Pending Invitations">
+      <h2>Manage Invitations</h2>
       <InvitationFeedback feedback={action.feedback} />
       {!pending && <p role="status">Loading pending invitations…</p>}
       {pending?.error && <ClubLoadError message={pending.error} retry={refresh} />}
       {data === null && <p>Invitation management is unavailable for this club or account.</p>}
       {data && <>
-        <p>{data.clubName}</p>
+        <InvitationManagementNav clubId={clubId} />
         {data.rows.length === 0 && <p>{page ? 'No pending invitations on this page.' : 'No pending invitations.'}</p>}
         <ul className="clubs-member-list">
           {data.rows.slice(0, clubsPageSize).map((row) => (
@@ -195,11 +202,8 @@ function MyLeadershipInvitations() {
   }
 
   return (
-    <section className="clubs-management" aria-label="Club Leadership Invitations">
-      <div className="clubs-card-heading">
-        <h3>Club Leadership Invitations</h3>
-        <button type="button" className="clubs-secondary" disabled={action.busy} onClick={refresh}>Refresh</button>
-      </div>
+    <section className="clubs-management" aria-label="Leadership Invitations">
+      <div className="club-inbox-tools"><IconButton label="Refresh leadership invitations" disabled={action.busy} onClick={refresh}><RefreshCw size={18} aria-hidden="true" /></IconButton></div>
       <InvitationFeedback feedback={action.feedback} />
       {!result && <p role="status">Loading leadership invitations…</p>}
       {result?.error && <ClubLoadError message={result.error} retry={refresh} />}
@@ -209,12 +213,11 @@ function MyLeadershipInvitations() {
           {result.data.slice(0, clubsPageSize).map((invitation) => (
             <article className="section-card clubs-card" key={invitation.invitation_id}>
               <div className="clubs-card-heading">
-                <h4>{invitation.club_name}</h4>
+                <h3>{invitation.club_name}</h3>
                 <StudentClubStatus status={invitation.status} label={leadershipStatusLabels[invitation.status]} />
               </div>
-              <p>Expires <ClubDateTime value={invitation.expires_at} /></p>
+              <p className="student-club-meta">Leadership nomination · Expires <ClubDateTime value={invitation.expires_at} /></p>
               {invitation.status === 'pending' && <>
-                <p>Accepting makes you responsible for leading the club and managing its membership.</p>
                 <div className="clubs-actions">
                   <button type="button" className="auth-button" disabled={action.busy}
                     onClick={() => respond(invitation.invitation_id, invitation.club_name, 'accept')}>Accept Leadership</button>
@@ -248,7 +251,8 @@ function ClubMembershipInbox({ userId }: { userId: string }) {
   function respond(invitation: Invitation, response: 'accept' | 'decline') {
     if (response === 'accept' && !window.confirm(
       'Accept this ' + (invitation.purpose === 'renew' ? 'renewal' : 'membership') + ' invitation?\n\nOffered terms: ' +
-      offeredTerms(invitation.duration_months, invitation.fee_myr) + '. Any payment arrangements take place outside CampusLink.',
+      offeredTerms(invitation.duration_months, invitation.fee_myr) + '.' +
+      (Number(invitation.fee_myr) > 0 ? ' Any payment arrangements take place outside CampusLink.' : ''),
     )) return
     void action.run(async () => {
       const outcome = await respondToInvitation(invitation.id, response)
@@ -262,10 +266,7 @@ function ClubMembershipInbox({ userId }: { userId: string }) {
 
   return (
     <section className="section-card clubs-card student-club-inbox" aria-label="Club Membership Invitations">
-      <div className="clubs-card-heading">
-        <h3>Club Invitations</h3>
-        <button type="button" className="clubs-secondary" disabled={action.busy || !result} onClick={refresh}>Refresh</button>
-      </div>
+      <div className="club-inbox-tools"><IconButton label="Refresh club invitations" disabled={action.busy || !result} onClick={refresh}><RefreshCw size={18} aria-hidden="true" /></IconButton></div>
       <InvitationFeedback feedback={action.feedback} />
       {!result && <ResultState kind="loading">Loading invitations…</ResultState>}
       {result?.error && <ClubLoadError message={result.error} retry={refresh} />}
@@ -280,13 +281,16 @@ function ClubMembershipInbox({ userId }: { userId: string }) {
               <article className="section-card clubs-card" key={invitation.id}>
                 <div className="student-club-identity-row">
                   <VisualAvatar name={invitation.clubs?.name} />
-                  <div><h4>{invitation.clubs?.name ?? 'Club unavailable'}</h4><StudentClubStatus status={status} /></div>
+                  <div><h3>{invitation.clubs?.name ?? 'Club unavailable'}</h3><StudentClubStatus status={status} /></div>
                 </div>
                 <p className="student-membership-terms">{invitation.purpose === 'renew' ? 'Renew Membership' : 'New Membership'} · {offeredTerms(invitation.duration_months, invitation.fee_myr)}</p>
-                <p className="student-club-meta">Issued <ClubDateTime value={invitation.issued_at} /> · Expires <ClubDateTime value={invitation.expires_at} /></p>
-                {term && <p>{Date.parse(term.started_at) > data.asOf ? 'Scheduled start' : 'Term started'} <ClubDateTime value={term.started_at} />{term.expires_at && <> · Term expires <ClubDateTime value={term.expires_at} /></>}</p>}
+                <p className="student-club-meta">Expires <ClubDateTime value={invitation.expires_at} /></p>
+                <details className="club-details"><summary>Invitation details</summary>
+                  <p>Issued <ClubDateTime value={invitation.issued_at} /></p>
+                  {term && <p>{Date.parse(term.started_at) > data.asOf ? 'Scheduled start' : 'Term started'} <ClubDateTime value={term.started_at} />{term.expires_at && <> · Term expires <ClubDateTime value={term.expires_at} /></>}</p>}
+                  {Number(invitation.fee_myr) > 0 && <p>Payment arrangements are handled outside CampusLink.</p>}
+                </details>
                 {status === 'pending' && <>
-                  <p>Any payment arrangements take place outside CampusLink.</p>
                   <div className="clubs-actions">
                     <button type="button" className="auth-button" disabled={action.busy || invitation.clubs?.status !== 'active'} onClick={() => respond(invitation, 'accept')}>Accept</button>
                     <button type="button" className="clubs-secondary" disabled={action.busy} onClick={() => respond(invitation, 'decline')}>Decline</button>
@@ -313,15 +317,16 @@ function InvitationCategories({ userId }: { userId: string }) {
   const navigate = useNavigate()
   const prefix = useId()
   const buttons = useRef<(HTMLButtonElement | null)[]>([])
-  const [leadershipOpen, setLeadershipOpen] = useState(false)
   const categories = [
     { name: 'Club Invitations', hash: '#club-invitations' },
     { name: 'Event Invitations', hash: '#event-invitations' },
     { name: 'Officer Invitations', hash: '#officer-invitations' },
+    { name: 'Leadership Invitations', hash: '#leadership-invitations' },
   ]
   // Existing APIs are paginated and return no authoritative aggregate counts.
   // Honor explicit Event deep links; otherwise default to Club Invitations.
-  const selected = Math.max(0, categories.findIndex(category => category.hash === location.hash))
+  const hash = location.hash === '#leadership-nominations' ? '#leadership-invitations' : location.hash
+  const selected = Math.max(0, categories.findIndex(category => category.hash === hash))
   function select(index: number, focus = false) {
     navigate({ pathname: location.pathname, search: location.search, hash: categories[index].hash }, { replace: true })
     if (focus) buttons.current[index]?.focus()
@@ -346,12 +351,7 @@ function InvitationCategories({ userId }: { userId: string }) {
       aria-labelledby={prefix + '-tab-' + index} hidden={selected !== index} tabIndex={0}>
       {selected === index && (index === 0 ? <ClubMembershipInbox userId={userId} />
         : index === 1 ? <Suspense fallback={<p role="status">Loading Event invitations…</p>}><EventInvitations userId={userId} /></Suspense>
-          : <OfficerInbox />)}
+          : index === 2 ? <OfficerInbox /> : <MyLeadershipInvitations />)}
     </div>)}
-    <details className="clubs-management" onToggle={event => setLeadershipOpen(event.currentTarget.open)}>
-      <summary>Club leadership nominations</summary>
-      <p>Leadership nominations are separate from regular membership, Event participation and appointed Officer positions.</p>
-      {leadershipOpen && <MyLeadershipInvitations />}
-    </details>
   </section>
 }

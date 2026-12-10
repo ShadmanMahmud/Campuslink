@@ -1,5 +1,5 @@
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { isAdministratorPath, workspacePathname } from '../workspaces/workspacePreference'
 import { useWorkspaceAccess } from '../workspaces/workspaceAccess'
 import AdminOverview from './AdminOverview'
@@ -14,6 +14,7 @@ import ClubManagementPage from './ClubManagementPages'
 import { MyInvitations, PendingInvitations } from './ClubInvitations'
 import { getClubsAdminStatus } from './clubsApi'
 import ClubActivityNavigation from './ClubActivityNavigation'
+import ClubsDrawer from './ClubsDrawer'
 import { individualClubId } from './clubRoute'
 import useClubRefresh from './useClubRefresh'
 import { temporaryAdminFailure } from './events/eventErrors'
@@ -40,8 +41,6 @@ const EventUpdatesPage = lazy(() => import('./events/StudentEventLists').then(mo
 
 function ClubsContent({ userId }: { userId: string }) {
   const { pathname, hash } = useLocation()
-  const studentNavigation = useRef<HTMLElement>(null)
-  useEffect(() => { studentNavigation.current?.querySelector<HTMLElement>('[aria-current=page]')?.scrollIntoView?.({ block:'nearest', inline:'nearest' }) }, [pathname])
   const individual = individualClubId(pathname)
   const route = workspacePathname(pathname)
   const coverPage = route === '/clubs' || (individual && [`/clubs/${individual}`, `/clubs/${individual}/about`].includes(route))
@@ -69,15 +68,7 @@ function ClubsContent({ userId }: { userId: string }) {
   return (
     <main className={adminWorkspace ? 'container clubs' : 'container clubs clubs-student-shell'}>
       {route !== '/clubs/admin/clubs' && <h1 className={coverPage ? 'activity-sr-only' : undefined}>{adminWorkspace ? 'University Administration' : 'Clubs & Societies'}</h1>}
-      {!individual && !adminWorkspace && <nav ref={studentNavigation} className="clubs-nav clubs-primary-nav student-club-nav" aria-label="Clubs and Societies">
-        <NavLink end to="/clubs">Explore Clubs</NavLink>
-        <NavLink to="/clubs/mine">My Clubs</NavLink>
-        <NavLink to="/clubs/events">Club Events</NavLink>
-        <NavLink to="/clubs/my-events">My Events</NavLink>
-        <NavLink to="/clubs/event-updates">Event Updates</NavLink>
-        <NavLink to="/clubs/invitations">My Invitations</NavLink>
-        <NavLink to="/clubs/applications">My Applications</NavLink>
-      </nav>}
+      {!individual && !adminWorkspace && <ClubsDrawer />}
       {!adminWorkspace && <ClubActivityNavigation />}
       <Routes>
         <Route index element={<ExploreClubs />} />
@@ -110,6 +101,7 @@ function ClubsContent({ userId }: { userId: string }) {
         <Route path=":clubId" element={<ClubDetails userId={userId} />} />
         <Route path=":clubId/about" element={<ClubDetails userId={userId} about />} />
         <Route path=":clubId/members" element={<ClubMembers userId={userId} />} />
+        <Route path=":clubId/members/:memberId" element={<ClubMembers userId={userId} />} />
         <Route path=":clubId/posts" element={<PostsFeed />} />
         <Route path=":clubId/posts/:postId" element={<PostDetails />} />
         <Route path=":clubId/officers" element={<ClubOfficerPage userId={userId} />} />

@@ -11,6 +11,7 @@ import { clubsPageSize, getClub } from './clubsApi'
 import { Feedback } from './ClubMembership'
 import { appointOfficer, dismissOfficer, getManagedOfficers, getOfficerAppointments, officerReadError, permissionDescription, respondToOfficer, searchOfficerCandidates, updateOfficer, type ManagedOfficer, type OfficerCandidate } from './officersApi'
 import useClubRefresh from './useClubRefresh'
+import { StudentClubStatus } from './StudentClubVisuals'
 import useMembershipAction from './useMembershipAction'
 
 function PermissionFields({ invites, members, busy, onInvites, onMembers }: {
@@ -251,22 +252,21 @@ export function OfficerInbox() {
   const result = useAsyncLoad(load, 'Could not load officer appointment invitations.', action.revision + focus.revision)
   return (
     <section className="clubs-management" aria-label="Officer Appointment Invitations">
-      <div className="clubs-card-heading">
-        <h3>Officer Appointment Invitations</h3>
-        <button type="button" className="clubs-secondary" disabled={action.busy} onClick={focus.refresh}>Refresh appointments</button>
-      </div>
+      <div className="club-inbox-tools"><IconButton label="Refresh officer invitations" disabled={action.busy} onClick={focus.refresh}><RefreshCw size={18} aria-hidden="true" /></IconButton></div>
       <Feedback {...action.feedback} />
       {!result && <p role="status">Loading officer appointments…</p>}
       {result?.error && <ClubLoadError message={result.error} retry={focus.refresh} />}
       {result?.data && <>
         {!result.data.length && <p>No officer appointments on this page.</p>}
         {result.data.slice(0, clubsPageSize).map((appointment) => (
-          <article className="clubs-management" key={appointment.appointment_id}>
-            <h4>{appointment.club_name} · {appointment.title}</h4>
-            <p>Offered <ClubDateTime value={appointment.appointed_at} /></p>
-            <p>{appointment.status === 'pending' ? 'Awaiting your response' : appointment.status}</p>
-            <p>{permissionDescription(appointment.manage_invitations, appointment.manage_members)}</p>
-            <p>Permissions become effective after acceptance while your membership and the club remain eligible.</p>
+          <article className="section-card clubs-card" key={appointment.appointment_id}>
+            <div className="clubs-card-heading"><h3>{appointment.club_name}</h3><StudentClubStatus status={appointment.status}
+              label={appointment.status === 'pending' ? 'Awaiting your response' : undefined} /></div>
+            <p className="student-club-meta">{appointment.title} · Offered <ClubDateTime value={appointment.appointed_at} /></p>
+            <details className="club-details"><summary>Appointment permissions</summary>
+              <p>{permissionDescription(appointment.manage_invitations, appointment.manage_members)}</p>
+              <p>Permissions take effect after acceptance while your membership and the club remain eligible.</p>
+            </details>
             {appointment.status === 'pending' && <div className="clubs-actions">
               <button type="button" className="auth-button" disabled={action.busy} onClick={() => {
                 if (!window.confirm(`Accept the ${appointment.title} position at ${appointment.club_name}?`)) return

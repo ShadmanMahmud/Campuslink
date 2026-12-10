@@ -1,7 +1,7 @@
 import { CompactSearch, CompactToolbar } from '../ui/CompactControls'
 import { ResultState } from '../ui/InteractionControls'
 import { BentoGrid, VisualCard } from '../ui/EditorialLayout'
-import { Landmark, UsersRound } from 'lucide-react'
+import { Landmark } from 'lucide-react'
 import { ManagementPages } from './ClubManagementControls'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
@@ -144,18 +144,12 @@ function ClubDetailsContent({ userId, about }: { userId: string; about: boolean 
         />
       )}
       <BentoGrid>
-        <VisualCard title="Club leadership" icon={<Landmark size={18} aria-hidden="true" />}>
+        <VisualCard title="Club leadership" wide={!about} icon={<Landmark size={18} aria-hidden="true" />}>
           <p className="student-club-leader">{club.leader_id ? club.leaderName ?? 'Name unavailable' : 'Leadership vacant'}</p>
           <p className="student-club-meta">Club founded <time dateTime={club.created_at}>{clubDate.format(new Date(club.created_at))}</time></p>
           {about && !club.leader_id && <p>A pending nomination grants leadership only after acceptance. Existing memberships keep their terms.</p>}
         </VisualCard>
-        {about ? <ClubMembership club={club} userId={userId} isLeader={isLeader} /> :
-          <VisualCard title="Membership" icon={<UsersRound size={18} aria-hidden="true" />}>
-            <div className="student-club-shortcuts">
-              <Link to="/clubs/mine">My Clubs</Link>
-              <Link to="/clubs/invitations">Club Invitations</Link>
-            </div>
-          </VisualCard>}
+        {about && <ClubMembership club={club} userId={userId} isLeader={isLeader} />}
         {!about && <div data-wide className="student-club-activity">
           <ClubHomeEventActions clubId={club.id} leaderId={club.leader_id} active={club.status === 'active'} userId={userId} />
           <EventDiscoveryPage userId={userId} embedded />

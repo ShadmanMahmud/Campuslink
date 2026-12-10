@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import useAsyncLoad from '../lib/useAsyncLoad'
 import { ClubLoadError } from './ClubComponents'
-import { getInvitationEligibility, offeredTerms, searchInviteCandidates, type InviteCandidate, type InviteMode, type InvitePurpose } from './invitationsApi'
+import { getInvitationEligibility, searchInviteCandidates, type InviteCandidate, type InviteMode, type InvitePurpose } from './invitationsApi'
 
 const labels = { name: 'Student Name', student_id: 'Student ID' }
 const membershipLabels = {
@@ -55,7 +55,7 @@ export default function InvitationForm({ clubId, duration, fee, busy, membership
 
   return (
     <div className="clubs-management">
-      <form className="auth-form clubs-form" onSubmit={(event) => {
+      <form className="auth-form clubs-form club-invitation-lookup" onSubmit={(event) => {
         event.preventDefault()
         if (busy || mode === 'name' || !validExact) return
         setSelected(undefined)
@@ -137,8 +137,11 @@ export default function InvitationForm({ clubId, duration, fee, busy, membership
             <small>Enter a whole number from 1 to {maxDuration}.</small>
           </label>
         )}
-        {validDuration && <p>Offered terms {offeredTerms(offeredDuration, fee)}.</p>}
-        <p>Arrange and verify any payments outside CampusLink before sending.</p>
+        {validDuration && <dl className="club-invitation-terms" aria-label="Offered terms">
+          <div><dt>Membership duration</dt><dd>{offeredDuration} {offeredDuration === 1 ? 'month' : 'months'}</dd></div>
+          <div><dt>Fee</dt><dd>{Number(fee) > 0 ? `RM ${Number(fee).toFixed(2)}` : 'Free'}</dd></div>
+        </dl>}
+        {Number(fee) > 0 && <p>Arrange and verify payment outside CampusLink before sending.</p>}
         <div className="clubs-actions">
           <button type="submit" className="auth-button" disabled={!selected || !purpose || !validDuration || busy}>{busy ? 'Please wait…' : 'Send Invitation'}</button>
           <button type="button" className="clubs-secondary" disabled={busy} onClick={onClose}>Cancel</button>

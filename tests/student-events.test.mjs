@@ -223,7 +223,25 @@ await mount(EventUpdatesPage)
 assert.ok(host.textContent.includes('Historical reclamation notice'))
 assert.ok(!host.textContent.includes('Current Event status'))
 assert.ok(!host.querySelector('.event-update-card a'))
-notificationRecords=Array.from({length:13},(_,i)=>({notification_id:`88888888-8888-4888-8888-${String(i).padStart(12,'0')}`,event_id:event,status:'frozen',notice:'Ordered fixture notice '+i,effective_at:issued,event:detail()}));await mount(EventUpdatesPage);assert.ok(host.textContent.includes('Ordered fixture notice 0'));assert.ok(!host.textContent.includes('Ordered fixture notice 10'));await act(async()=>host.querySelector('button[aria-label="Next"]').click());await settle();assert.equal(calls.filter(c=>c.name==='get_my_club_event_notifications').at(-1).args.p_offset,10);assert.ok(host.textContent.includes('Ordered fixture notice 10'));assert.ok(!host.textContent.includes('Ordered fixture notice 0'));notificationRecords=[];await mount(EventUpdatesPage);assert.ok(host.textContent.includes('No Event updates yet.'));notificationRecords=null;await mount(EventUpdatesPage);
+const noticeId = n => '88888888-8888-4888-8888-' + String(n).padStart(12,'0')
+const otherEventId = n => '99999999-9999-4999-8999-' + String(n).padStart(12,'0')
+const notice = (notification_id,event_id,status,effective_at,body) => ({notification_id,event_id,status,notice:body,effective_at,event:{...detail(),event_id}})
+notificationRecords=[
+  ...Array.from({length:51},(_,i)=>notice(noticeId(100+i),event,'frozen',issued,'Old freeze '+i)),
+  notice(noticeId(1),event,'arrangements_changed','2026-11-26T08:30:01.000001Z','Rescheduled notice'),
+  notice(noticeId(2),event,'cancelled','2026-11-26T08:30:01.000002Z','Latest cancellation'),
+  ...Array.from({length:11},(_,i)=>notice(noticeId(i+20),otherEventId(i),'completed',issued,'Separate event '+i)),
+]
+await mount(EventUpdatesPage)
+assert.ok(host.textContent.includes('Latest cancellation'))
+assert.ok(!host.textContent.includes('Old freeze'))
+assert.ok(!host.textContent.includes('Rescheduled notice'))
+assert.equal(host.querySelectorAll('.event-update-card').length,10)
+assert.deepEqual(calls.filter(c=>c.name==='get_my_club_event_notifications').slice(-2).map(c=>c.args.p_offset),[0,49])
+await click(button('Next'))
+assert.equal(host.querySelectorAll('.event-update-card').length,2)
+assert.ok(!host.textContent.includes('Latest cancellation'))
+notificationRecords=[];await mount(EventUpdatesPage);assert.ok(host.textContent.includes('No Event updates yet.'));notificationRecords=null;await mount(EventUpdatesPage);
 assert.ok(host.querySelector(`a[href="/clubs/${club}/events/${event}"]`))
 
 // A historical transition is separate from current Event status; one title/link per notice.

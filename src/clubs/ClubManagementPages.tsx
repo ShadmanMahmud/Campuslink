@@ -23,7 +23,8 @@ export default function ClubManagementPage({ userId, kind }: { userId: string; k
     ])
     return { club, settings: membership.settings, permissions }
   }, [clubId, userId])
-  const result = useAsyncLoad(load, 'Could not load club management access.', focus.revision + action.revision)
+  const result = useAsyncLoad(load, 'Could not load club management access.', focus.revision + action.revision,
+    0, undefined, kind === 'invitations', false)
   if (!result) return <p role="status">Checking club access…</p>
   if (result.error) return <ClubLoadError message={result.error} retry={focus.refresh} />
   const { club, settings, permissions } = result.data!
@@ -32,10 +33,10 @@ export default function ClubManagementPage({ userId, kind }: { userId: string; k
     : permissions.manage_invitations && settings?.mode === 'restricted')
   if (!allowed || !club) return <p role="alert">This management page is unavailable for this club or account. <Link to={'/clubs/' + clubId}>Back to club</Link></p>
   return (
-    <section className="section-card clubs-card club-management-surface">
-      <Link to={'/clubs/' + clubId}>Back to club details</Link>
+    <section className={`section-card clubs-card club-management-surface${kind === 'invitations' ? ' club-invitation-management' : ''}`}>
+      {kind === 'settings' && <Link to={'/clubs/' + clubId}>Back to club details</Link>}
       <h2>{kind === 'settings' ? 'Membership Settings' : 'Manage Invitations'}</h2>
-      <p>{club.name}</p>
+      {kind === 'settings' && <p>{club.name}</p>}
       {confirmation.dialog}
       <Feedback {...action.feedback} />
       {kind === 'settings' ? (

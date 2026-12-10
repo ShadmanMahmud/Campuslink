@@ -9,6 +9,36 @@ export const getRevisionHistory = (event: EventId | null, page?: Page, signal?: 
 export const getPendingRevisions = (club: string | null = null, page?: Page, signal?: AbortSignal) => eventRpc('get_pending_club_event_revisions', { p_club_id: club, ...pageArgs(page) }, array(pendingRevisionSchema), signal)
 export const getEventStatusHistory = (event: EventId, page?: Page, signal?: AbortSignal) => eventRpc('get_club_event_status_history', { p_event_id: event, ...pageArgs(page) }, array(statusNoticeSchema), signal)
 export const getEventNotifications = (page?: Page, signal?: AbortSignal) => eventRpc('get_my_club_event_notifications', pageArgs(page), array(notificationSchema), signal)
+
+type EventNotification = Awaited<ReturnType<typeof getEventNotifications>>[number]
+
+function compareNotification(a: EventNotification, b: EventNotification) {
+  const fraction = (value: string) => value.match(/\.(\d+)/)?.[1].padEnd(6, '0') ?? '000000'
+  return Date.parse(b.effective_at) - Date.parse(a.effective_at) ||
+    fraction(b.effective_at).localeCompare(fraction(a.effective_at)) ||
+    b.notification_id.localeCompare(a.notification_id)
+}
+
+export async function getLatestEventNotifications(signal: AbortSignal) {
+  const limit = 50
+  // The recipient RPC orders deliveries, not effective times. Group only after
+  // reading the history, and detect shifted offset boundaries before using it.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const latest = new Map<string, EventNotification>()
+    let anchor: string | undefined
+    for (let offset = 0; offset <= 1_000_000; offset += limit - 1) {
+      const rows = await getEventNotifications({ limit, offset }, signal)
+      if (anchor && rows[0]?.notification_id !== anchor) break
+      for (const row of rows) {
+        const previous = latest.get(row.event_id)
+        if (!previous || compareNotification(row, previous) < 0) latest.set(row.event_id, row)
+      }
+      if (rows.length < limit) return [...latest.values()].sort(compareNotification)
+      anchor = rows.at(-1)?.notification_id
+    }
+  }
+  throw Error('The Event update history could not be read consistently. Refresh to try again.')
+}
 export const getCancellationSnapshot = (event: EventId, page?: Page, signal?: AbortSignal) => eventRpc('get_club_event_cancellation_snapshot', { p_event_id: event, ...pageArgs(page) }, array(cancellationSchema), signal)
 const reviseWithMedia = async (args: Record<string, unknown>) => {
  try { return await eventRpc('revise_published_club_event_media', args, revisionResultSchema) } catch (cause) { throw photoSaveFailure(cause) }

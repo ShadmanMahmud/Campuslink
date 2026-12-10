@@ -117,3 +117,7 @@ The directory pairs a compact Midnight Blue banner with a cover-first grid. Club
 Club Home and About share a cover and identity header. Leadership, membership and existing activity fall into Bento sections. Keep status badges readable as text in both themes. Membership terms display the current joining mode, dates and external fee arrangements where relevant. Application decisions retain their reasons and history. Club posts display author initials, a Malaysia-local timestamp and an audience label. Image previews use the existing authenticated gallery and retain its enlargement controls.
 
 Run `npm run dev:components` and open the [Clubs preview](http://localhost:5188/?view=clubs). The `home`, `about`, `restricted`, `mine`, `invitations`, `applications`, `members` and `post` surfaces use isolated fixtures. Club logo and cover fallbacks use local vector artwork.
+
+Use the Clubs drawer for the seven student destinations. Its dialog places navigation over the workspace and returns focus to the trigger on dismissal. Individual club pages keep their own navigation. Club Home gives leadership the full Bento row and links to the club’s membership panel in About.
+
+Member rows use initials, name, role and a shared three-dot menu. The club-scoped details route shows authorized dates and permissions. Invitation management pairs compact lookup controls with a duration and fee summary. Payment instructions appear for paid offers. The four student invitation categories mount independently, use one refresh control each and keep secondary details in disclosures.
