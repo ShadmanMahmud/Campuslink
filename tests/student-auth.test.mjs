@@ -22,6 +22,7 @@ const compile = frontendLoader({
   '/lib/supabase.ts': 'export const supabase = { auth: globalThis.__studentAuthFixture }',
 })
 const { default: AuthPage } = await import(await compile('src/auth/AuthPage.tsx'))
+const { ForgotPassword, ResetPassword, EmailCode } = await import(await compile('src/auth/AuthRecovery.tsx'))
 const { createRoot } = await import('react-dom/client')
 const host = document.body.appendChild(document.createElement('div'))
 const root = createRoot(host)
@@ -118,8 +119,40 @@ test('Student auth preserves university validation, confirmation and the passwor
     assert.match(document.activeElement.textContent, /Check your student inbox/)
     assert.match(host.querySelector('[role="status"]').textContent, /confirm your account before logging in/)
     await act(async () => host.querySelector('.student-auth-confirmation a').click())
-    assert.equal(host.querySelector('h1').textContent, 'Log in')
+    assert.equal(host.querySelector('h1').textContent, 'Welcome back')
     assert.equal(field('password').value, '')
+
+    const identity = { id:'student-fixture', email:'fixture@sd.taylors.edu.my', email_confirmed_at:'2026-12-11T00:00:00Z' }
+    let verified = null
+    let rejected = true
+    Object.assign(globalThis.__studentAuthFixture,{
+      verifyOtp: async payload=>{ calls.push(['verify',payload]); return rejected ? {data:{},error:{code:'otp_expired'}} :
+        {data:{session:{user:identity},user:identity},error:null} },
+      resetPasswordForEmail: async (email,options)=>{calls.push(['recover',{email,options}]);return {error:null}},
+      getUser: async()=>({data:{user:identity},error:null}),
+      updateUser: async payload=>{calls.push(['update',payload]);return {error:null}},
+    })
+    const mountFlow = (key,element)=>act(async()=>root.render(h(MemoryRouter,{key},element)))
+    await mountFlow('verify',h(EmailCode,{email:identity.email,changeEmail:()=>{},onVerified:id=>{verified=id}}))
+    assert.ok(host.textContent.includes('f•••@sd.taylors.edu.my'))
+    assert.ok(!host.textContent.includes(identity.email))
+    set('code','123456');await submit();assert.match(alarm().textContent,/invalid or expired/)
+    assert.equal(verified,null)
+    rejected=false;await submit()
+    assert.equal(verified,identity.id)
+    assert.equal(calls.at(-1)[1].type,'email')
+    await mountFlow('forgot',h(ForgotPassword,{onVerified:()=>{}}))
+    set('email','student@example.invalid');await submit();assert.ok(alarm())
+    set('email',identity.email);await submit()
+    assert.equal(calls.at(-1)[1].options.redirectTo,'http://localhost/reset-password')
+    await mountFlow('unauthorized-reset',h(ResetPassword,{recoveryUser:null,signedInUser:identity.id,clearRecovery:()=>{}}))
+    assert.equal(host.querySelector('form'),null)
+    await mountFlow('authorized-reset',h(ResetPassword,{recoveryUser:identity.id,signedInUser:identity.id,clearRecovery:()=>{}}))
+    set('password','new fixture password');set('confirmPassword','other');await submit()
+    assert.match(alarm().textContent,/matching passwords/)
+    set('confirmPassword','new fixture password');await submit()
+    assert.deepEqual(calls.at(-1),['update',{password:'new fixture password'}])
+    assert.equal(host.querySelector('h1').textContent,'Password updated')
   } finally {
     await act(async () => root.unmount())
     await window.happyDOM.abort()

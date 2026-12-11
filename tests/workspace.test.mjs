@@ -17,6 +17,7 @@ const admin='11111111-1111-4111-8111-111111111111',student='22222222-2222-4222-8
 const sessionFor=id=>({user:{id,email:'student@sd.taylors.edu.my',email_confirmed_at:'2026-11-28T00:00:00Z'}})
 let session=sessionFor(admin),hold=false,error=false,roles=new Set([admin,otherAdmin]),path,go
 const profileReads=[]
+let incompleteProfile = false
 const names=new Map([[admin,'Maya Chen'],[student,'Aisha Tan'],[otherAdmin,null]])
 const pending=[],calls=[],listeners=new Set(),intervals=new Map();let timer=0
 window.setInterval=fn=>{intervals.set(++timer,fn);return timer};window.clearInterval=id=>intervals.delete(id)
@@ -24,10 +25,10 @@ function auth(next,event='SIGNED_IN'){session=next;for(const listener of listene
 globalThis.__workspaceClient={
  auth:{onAuthStateChange(fn){listeners.add(fn);queueMicrotask(()=>fn('INITIAL_SESSION',session));return{data:{subscription:{unsubscribe(){listeners.delete(fn)}}}}},async signOut(){calls.push('signOut');auth(null,'SIGNED_OUT');return{error:null}}},
  from(table){assert.equal(table,'profiles');return{
-   select(fields){assert.equal(fields,'full_name');return this},
+   select(fields){assert.ok(['full_name','full_name, course'].includes(fields));this.completion=fields.includes(',');return this},
    eq(field,id){assert.equal(field,'id');assert.equal(id,session?.user.id);profileReads.push(id);this.id=id;return this},
    abortSignal(signal){assert.ok(signal);return this},
-   async maybeSingle(){return{data:{full_name:names.get(this.id)},error:null}}
+   async maybeSingle(){return{data:{full_name:this.completion ? names.get(this.id) ?? 'Fixture Student' : names.get(this.id),course:incompleteProfile ? '   ' : 'Computer Science'},error:null}}
  }},
  rpc(name){calls.push(name);const owner=session?.user.id;const run=async()=>{if(hold)await new Promise(resolve=>pending.push(resolve));return{data:error?null:roles.has(owner),error:error?{code:'42501',message:'SECRET SQL DETAILS'}:null}};return{abortSignal(){return this},then(a,b){
    if(name==='get_admin_published_club_events'||name==='get_admin_club_event_review_queue')return Promise.resolve({data:roles.has(owner)?[]:null,error:roles.has(owner)?null:{code:'42501'}}).then(a,b)
@@ -39,6 +40,7 @@ const compile=frontendLoader({
  '/lib/supabase.ts':'export const supabase=globalThis.__workspaceClient',
  '/auth/AuthPage.tsx':`export default function Auth({mode}){return globalThis.__workspaceReact.createElement('h2',null,mode==='login'?'Log in':'Sign up')}`,
  '/profile/StudentHome.tsx': stub('Student Home'), '/profile/ProfilePage.tsx':stub('Profile'),'/marketplace/Marketplace.tsx':stub('Marketplace'),
+ '/profile/CompleteProfile.tsx':stub('Complete your profile'),
  '/clubs/events/ActivityHub.tsx':stub('Campus Activity'),
  '/clubs/ClubsAdmin.tsx':stub('Club Applications & Management'),
  '/clubs/events/AdminEventReviews.tsx':stub('Event Approval Reviews'),
@@ -177,6 +179,12 @@ assert.equal(document.documentElement.dataset.theme,'dark')
 await act(async()=>document.body.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})))
 assert.equal(account().open,false)
 
+incompleteProfile=true
+await mount('/marketplace',sessionFor(student))
+assert.equal(path,'/complete-profile')
+assert.ok(heading('Complete your profile'))
+assert.equal(studentNav(),null)
+assert.equal(host.querySelector('.workspace-messages'),null)
 assert.ok(calls.every(name=>['get_my_clubs_admin_status','get_admin_published_club_events','get_admin_club_event_review_queue','signOut'].includes(name)),'Mode switching performs no role/database mutations')
 await act(async()=>root.unmount());assert.equal(intervals.size,0);assert.equal(listeners.size,0);await window.happyDOM.abort()
 console.log('PASS workspace selection, account-scoped preference, deep links/history, backend guards, logout/revocation, private-state clearing and existing routes (mounted mocked APIs)')

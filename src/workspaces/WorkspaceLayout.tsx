@@ -21,14 +21,14 @@ function activeDestination(path: string, to: string) {
   if (to === '/') return path === ''
   return path === to || path.startsWith(`${to}/`)
 }
-type WorkspaceProps = { userId: string; authRevision: number; profileRevision: number; accountControls: ReactNode; children: ReactNode; administratorPreview?: boolean }
+type WorkspaceProps = { userId: string; authRevision: number; profileRevision: number; accountControls: ReactNode; children: ReactNode; administratorPreview?: boolean; limited?: boolean }
 
 export default function WorkspaceLayout(props: WorkspaceProps) {
   // Clear all workspace-local authorization, pending requests and restoration
   // state when the authenticated account changes (including logout).
   return <Workspace key={props.userId || 'guest'} {...props} />
 }
-function Workspace({ userId, authRevision, profileRevision, accountControls, children, administratorPreview = false }: WorkspaceProps) {
+function Workspace({ userId, authRevision, profileRevision, accountControls, children, administratorPreview = false, limited = false }: WorkspaceProps) {
   const { pathname } = useLocation(), navigate = useNavigate()
   const adminPath = isAdministratorPath(pathname)
   const management = userId ? clubManagementRoute(pathname) : null
@@ -82,7 +82,7 @@ function Workspace({ userId, authRevision, profileRevision, accountControls, chi
   const [collapsed, setCollapsed] = useState(false)
   const [adminCompact, setAdminCompact] = useState(() => window.matchMedia?.('(min-width: 701px) and (max-width: 1010px)')?.matches ?? false)
   const authPath = ['/login', '/signup'].includes(workspacePathname(pathname))
-  const showNavigation = !authPath && !managementPath && !adminPath
+  const showNavigation = !authPath && !managementPath && !adminPath && !limited
   const sidebar = adminWorkspace ? (adminCompact ? 'compact' : 'expanded') : showNavigation ? (collapsed ? 'compact' : 'expanded') : 'hidden'
   const messagesPath = adminWorkspace ? '/clubs/admin/messages' : management ? `/clubs/${management.clubId}/manage/messages` : '/messages'
   return <WorkspaceAccessContext.Provider value={{ recheck, deny }}>
@@ -91,15 +91,15 @@ function Workspace({ userId, authRevision, profileRevision, accountControls, chi
       <header className="site-header workspace-header">
         <div className="workspace-brand">
           <Link className="wordmark" to={adminWorkspace ? '/clubs/admin' : '/'}><CampusBrand /></Link>
-          {userId && (!adminPath || adminWorkspace) && <span className={adminWorkspace ? 'workspace-management-label workspace-admin-identity' : 'workspace-management-label'}>{adminWorkspace ? 'University Administration' : managementPath ? 'Club Management' : 'Student'}</span>}
+          {userId && !limited && (!adminPath || adminWorkspace) && <span className={adminWorkspace ? 'workspace-management-label workspace-admin-identity' : 'workspace-management-label'}>{adminWorkspace ? 'University Administration' : managementPath ? 'Club Management' : 'Student'}</span>}
           {showNavigation && <button className="workspace-icon workspace-sidebar-toggle" type="button" aria-expanded={!collapsed} aria-controls="workspace-navigation"
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} onClick={() => setCollapsed(value => !value)}>
             {collapsed ? <PanelLeftOpen aria-hidden="true" /> : <PanelLeftClose aria-hidden="true" />}
           </button>}
         </div>
         <div className="workspace-controls">
-          {userId && (!adminPath || adminWorkspace) && <HeaderMessages to={messagesPath} />}
-          <AccountMenu pathname={pathname} studentWorkspace={!adminPath} verifiedStudent={!!userId} profileName={profileName}
+          {userId && !limited && (!adminPath || adminWorkspace) && <HeaderMessages to={messagesPath} />}
+          <AccountMenu pathname={pathname} studentWorkspace={!adminPath && !limited} verifiedStudent={!!userId && !limited} profileName={profileName}
             mode={authorized ? (adminPath ? 'administrator' : 'student') : undefined}
             onWorkspaceChange={mode => navigate(mode === 'administrator' ? '/clubs/admin' : '/')}>
             {accountControls}

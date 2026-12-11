@@ -18,6 +18,7 @@ const verified = id => ({ user: { id, email: 'student@sd.taylors.edu.my', email_
 let session = verified(uid); let adminAllowed = false
 const listeners = new Set(); const calls = []
 globalThis.__eventRouteClient = {
+  from() { return { select() { return this }, eq() { return this }, abortSignal() { return this }, async maybeSingle() { return { data: { full_name:'Fixture Student',course:'Computer Science' }, error:null } } } },
   auth: { onAuthStateChange(callback) { listeners.add(callback); queueMicrotask(() => callback('INITIAL_SESSION', session)); return { data: { subscription: { unsubscribe() { listeners.delete(callback) } } } } }, async signOut() { return { error: null } } },
   rpc(name) {
     calls.push(name)

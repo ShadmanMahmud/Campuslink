@@ -5,12 +5,11 @@
 
 .student-auth-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  min-height: 39rem;
-  border: 1px solid var(--cl-border);
-  border-radius: var(--cl-editorial-media-radius);
+  grid-template-columns: minmax(0, 45fr) minmax(0, 55fr);
+  min-height: min(37rem, calc(100dvh - 9rem));
+  border-radius: var(--cl-radius-card);
   background: var(--cl-surface);
-  box-shadow: var(--cl-editorial-shadow);
+  overflow:hidden;
 }
 
 .student-auth-editorial {
@@ -25,10 +24,12 @@
 }
 
 .student-auth-story { padding: clamp(2rem, 5vw, 4.5rem); }
+.student-auth-mobile-brand { display:none; }
+.student-auth-forgot { justify-self:end; color:var(--cl-link); font-size:var(--cl-type-meta); }
 .student-auth-headline {
   margin: 0;
   max-width: 12ch;
-  font-size: clamp(2.5rem, 4.65vw, 4.5rem);
+  font-size: clamp(2rem, 3vw, 3rem);
   font-weight: 710;
   letter-spacing: -.06em;
   line-height: 1;
@@ -62,7 +63,7 @@
 }
 .student-auth-body h1 {
   margin: 0;
-  font-size: var(--cl-editorial-display);
+  font-size: var(--cl-type-page);
   letter-spacing: -.045em;
   font-weight: 720;
   line-height: 1.12;
@@ -92,8 +93,9 @@
 .student-auth-field input {
   width: 100%;
   min-width: 0;
-  min-height: 48px;
-  padding: var(--cl-space-2) var(--cl-space-3);
+  box-sizing:border-box;
+  min-height: 40px;
+  padding: 6px var(--cl-space-3);
   border: 1px solid var(--cl-border-control);
   border-radius: var(--cl-radius-card);
   color: var(--cl-text);
@@ -119,11 +121,11 @@
 .student-auth-password button:not(:disabled):hover { color: var(--cl-text); background: var(--cl-hover); }
 .student-auth-password button:focus-visible { outline-offset: -3px; }
 .student-auth-form .cl-button, .student-auth-confirmation .cl-button {
-  min-height: 48px;
+  min-height: 36px;
   border-radius: var(--cl-radius-card);
   text-decoration: none;
 }
-.student-auth-form .cl-button:not(:disabled) { justify-content: space-between; }
+.student-auth-form .cl-button[type=submit] { width:100%; justify-content:center; }
 .student-auth-notice {
   display: flex;
   align-items: flex-start;
@@ -141,7 +143,6 @@
 .student-auth-switch {
   margin: 0;
   padding-top: var(--cl-space-4);
-  border-top: 1px solid var(--cl-border);
   color: var(--cl-text-secondary);
   font-size: var(--cl-type-body);
 }
@@ -159,22 +160,27 @@
   background: var(--cl-success-bg);
 }
 
+.container.student-onboarding { display:grid; gap:16px; width:min(calc(100% - 32px),30rem); margin:24px auto; padding:16px; border-radius:var(--cl-radius-card); background:var(--cl-surface); }
+.student-onboarding h1,.student-onboarding p { margin:0; }
+.student-onboarding h1 { font-size:var(--cl-type-page); }
+.student-onboarding > .cl-visual-avatar { justify-self:start; width:44px; height:44px; min-width:44px; min-height:44px; }
+.student-onboarding-identity { display:grid; gap:8px; margin:0; color:var(--cl-text-secondary); overflow-wrap:anywhere; }
+.student-onboarding-identity dt { font-size:var(--cl-type-meta); }
+.student-onboarding-identity dd { margin:0; color:var(--cl-text); }
+
 @media (max-width: 55rem) {
   .container.student-auth { max-width: 40rem; padding-block: var(--cl-space-4) var(--cl-space-8); }
   .student-auth-layout { grid-template-columns: minmax(0, 1fr); min-height: 0; }
-  .student-auth-editorial {
-    min-height: 9rem;
-    align-content: center;
-    border-radius: calc(var(--cl-editorial-media-radius) - 1px) calc(var(--cl-editorial-media-radius) - 1px) 0 0;
-  }
-  .student-auth-story { padding: var(--cl-space-5); }
-  .student-auth-headline { font-size: clamp(1.8rem, 4.5vw, 2.6rem); }
-  .student-auth-summary { display: none; }
-  .student-auth-art { inset-inline-start: auto; width: 44%; max-height: 100%; opacity: .75; }
+  .student-auth-editorial { display:none; }
+  .student-auth-mobile-brand { display:block; justify-self:start; margin-block-end:16px; }
+  .student-auth-content { justify-items:center; align-content:start; }
+  .student-auth-field input,.student-auth-form .cl-button,.student-auth-confirmation .cl-button { min-height:44px; }
+  .student-auth-password button { inset-block:0; }
+  .student-auth-forgot { display:inline-flex; align-items:center; min-height:44px; }
+  .student-auth-switch a { display:inline-flex; align-items:center; min-height:44px; }
   .student-auth-body { gap: var(--cl-space-5); }
 }
 
 @media (max-width: 26rem) {
-  .student-auth-editorial { min-height: 7rem; }
   .student-auth-content { padding: var(--cl-space-5) var(--cl-space-4); }
 }

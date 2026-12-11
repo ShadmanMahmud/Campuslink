@@ -9,6 +9,14 @@ type ProfileDetails = {
   course: string | null
 }
 
+export function profileIsComplete(details: ProfileDetails | null | undefined) {
+  return Boolean(details?.full_name?.trim() && details.course?.trim())
+}
+
+export async function loadStudentProfileCompletion(id: string, signal: AbortSignal) {
+  return profileIsComplete(await findProfile(id, signal))
+}
+
 async function findProfile(id: string, signal: AbortSignal) {
   const { data, error } = await supabase
     .from('profiles')

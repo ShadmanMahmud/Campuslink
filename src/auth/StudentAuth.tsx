@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { ArrowRight, BadgeCheck, CircleAlert, Eye, EyeOff, MailCheck } from 'lucide-react'
 import type { AuthError, SignInWithPasswordCredentials, SignUpWithPasswordCredentials } from '@supabase/supabase-js'
@@ -40,7 +40,7 @@ function authErrorMessage(error: AuthIssue, signingUp: boolean): string {
   }
 }
 
-function PasswordField({ name, label, autoComplete, invalid, errorId, disabled }: {
+export function PasswordField({ name, label, autoComplete, invalid, errorId, disabled }: {
   name: 'password' | 'confirmPassword'
   label: string
   autoComplete: 'new-password' | 'current-password'
@@ -57,7 +57,7 @@ function PasswordField({ name, label, autoComplete, invalid, errorId, disabled }
       <input id={id} name={name} type={visible ? 'text' : 'password'} autoComplete={autoComplete}
         required disabled={disabled} spellCheck={false} autoCapitalize="none"
         aria-invalid={invalid || undefined} aria-describedby={invalid ? errorId : undefined} />
-      <button type="button" disabled={disabled} aria-controls={id} aria-label={`${visible ? 'Hide' : 'Show'} ${fieldLabel}`}
+      <button type="button" disabled={disabled} aria-controls={id} aria-label={`${visible ? 'Hide' : 'Show'} ${fieldLabel}`} title={`${visible ? 'Hide' : 'Show'} ${fieldLabel}`}
         onClick={() => setVisible(shown => !shown)}>
         {visible ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
       </button>
@@ -65,13 +65,33 @@ function PasswordField({ name, label, autoComplete, invalid, errorId, disabled }
   </div>
 }
 
-export function StudentAuth({ mode, auth }: { mode: AuthMode; auth: StudentAuthTransport }) {
+export function AuthShell({ children, titleId }: { children: ReactNode; titleId: string }) {
+  return <main className="student-auth container">
+    <div className="student-auth-layout">
+      <div className="student-auth-editorial">
+        <div className="student-auth-story">
+          <CampusBrand onNavy />
+          <p className="student-auth-headline">Your campus.<br />Connected.</p>
+          <p className="student-auth-summary">Explore events, find your people, and learn together.</p>
+        </div>
+        <AuthCampusIllustration />
+      </div>
+      <section className="student-auth-content" aria-labelledby={titleId}>
+        <div className="student-auth-mobile-brand"><CampusBrand /></div>
+        {children}
+      </section>
+    </div>
+  </main>
+}
+
+export function StudentAuth({ mode, auth, verifyEmail }: { mode: AuthMode; auth: StudentAuthTransport; verifyEmail?: (email: string, changeEmail: () => void) => ReactNode }) {
   const signingUp = mode === 'signup'
-  const title = signingUp ? 'Create your account' : 'Log in'
+  const title = signingUp ? 'Create your account' : 'Welcome back'
   const { hash, search } = useLocation()
   const linkFailed = [hash.slice(1), search].some(params => new URLSearchParams(params).has('error'))
   const [error, setError] = useState<Message | null>(null)
   const [confirmationSent, setConfirmationSent] = useState(false)
+  const [verificationEmail, setVerificationEmail] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const formRef = useRef<HTMLFormElement>(null)
   const confirmationHeading = useRef<HTMLHeadingElement>(null)
@@ -126,11 +146,15 @@ export function StudentAuth({ mode, auth }: { mode: AuthMode; auth: StudentAuthT
           await auth.signOut({ scope: 'local' })
           setError({ text: 'Email verification is unavailable. Please try again later.' })
         } else {
+          setVerificationEmail(email)
           setConfirmationSent(true)
         }
       } else {
         const { error } = await auth.signInWithPassword({ email, password })
-        if (error) setError({ text: authErrorMessage(error, false) })
+        if (error?.code === 'email_not_confirmed' && verifyEmail) {
+          setVerificationEmail(email)
+          setConfirmationSent(true)
+        } else if (error) setError({ text: authErrorMessage(error, false) })
       }
     } catch {
       setError({ text: 'CampusLink could not connect. Check your connection and try again.' })
@@ -139,17 +163,8 @@ export function StudentAuth({ mode, auth }: { mode: AuthMode; auth: StudentAuthT
     }
   }
 
-  return <main className="student-auth container">
-    <div className="student-auth-layout">
-      <div className="student-auth-editorial">
-        <div className="student-auth-story">
-          <CampusBrand onNavy />
-          <p className="student-auth-headline">Your campus.<br />Connected.</p>
-          <p className="student-auth-summary">Discover campus events, find your people, and buy and sell with fellow students.</p>
-        </div>
-        <AuthCampusIllustration />
-      </div>
-      <section className="student-auth-content" aria-labelledby={titleId}>
+  if (confirmationSent && verifyEmail) return verifyEmail(verificationEmail, () => setConfirmationSent(false))
+  return <AuthShell titleId={titleId}>
         {confirmationSent ? <div className="student-auth-body student-auth-confirmation">
           <span className="student-auth-mail"><MailCheck size={26} aria-hidden="true" /></span>
           <h1 id={titleId} ref={confirmationHeading} tabIndex={-1}>Check your student inbox</h1>
@@ -174,21 +189,20 @@ export function StudentAuth({ mode, auth }: { mode: AuthMode; auth: StudentAuthT
             </div>
             <PasswordField name="password" label="Password" autoComplete={signingUp ? 'new-password' : 'current-password'}
               invalid={error?.field === 'password'} errorId={errorId} disabled={submitting} />
+            {!signingUp && <Link className="student-auth-forgot" to="/forgot-password">Forgot password?</Link>}
             {signingUp && <PasswordField name="confirmPassword" label="Confirm password" autoComplete="new-password"
               invalid={error?.field === 'confirmPassword'} errorId={errorId} disabled={submitting} />}
             {error && <p className="student-auth-notice" id={errorId} role="alert"><CircleAlert size={19} aria-hidden="true" />{error.text}</p>}
             <ActionButton type="submit" variant="primary" pending={submitting}
               pendingLabel={signingUp ? 'Creating account…' : 'Logging in…'}>
-              {signingUp ? 'Sign up' : 'Log in'}<ArrowRight size={17} aria-hidden="true" />
+              {signingUp ? 'Create account' : 'Sign in'}
             </ActionButton>
           </form>
           {submitting && <span className="workspace-visually-hidden" role="status">{signingUp ? 'Creating account…' : 'Logging in…'}</span>}
           <p className="student-auth-switch">
             {signingUp ? 'Already registered? ' : 'New to CampusLink? '}
-            <Link to={signingUp ? '/login' : '/signup'}>{signingUp ? 'Log in' : 'Sign up'}</Link>
+            <Link to={signingUp ? '/login' : '/signup'}>{signingUp ? 'Sign in' : 'Create account'}</Link>
           </p>
         </div>}
-      </section>
-    </div>
-  </main>
+  </AuthShell>
 }
