@@ -1,6 +1,7 @@
 import { array, boolean, id, integer, nullable, number, object, oneOf, optional, text, timestamp, version } from './contracts'
 import { eventRpc } from './eventRpc'
 import type { EventId } from './eventTypes'
+import { eventErrorCode } from './eventErrors'
 
 const settings = object({ registration_open: boolean, attendance_open: boolean })
 export const executionSchema = object({
@@ -11,6 +12,18 @@ export const executionSchema = object({
   confirmed: integer, occupied: integer, walk_ins: nullable(integer), checked_in: nullable(integer), historical_attendees: nullable(integer),
 })
 export const getExecution = (event: EventId, signal: AbortSignal) => eventRpc('get_club_event_execution', { p_event_id: event }, executionSchema, signal)
+export type AttendanceFilter = 'all' | 'checked_in' | 'no_check_in'
+export const attendancePageSize = 20
+export async function getAttendanceRoster(event: EventId, search: string, exact: boolean, filter: AttendanceFilter, after: string | null, signal: AbortSignal) {
+  try {
+    return await eventRpc('get_club_event_attendance_roster',
+      { p_event_id: event, p_search: search, p_exact: exact, p_filter: filter, p_after: after, p_limit: attendancePageSize + 1 },
+      array(object({ registration_id: id('registration'), display_name: text, checked_in: boolean, checked_in_at: nullable(timestamp), walk_in: boolean })), signal)
+  } catch (error) {
+    if (['PGRST202', '42883'].includes(eventErrorCode(error))) return null
+    throw error
+  }
+}
 export const getExecutionHistory = (event: EventId, offset: number, signal: AbortSignal) => eventRpc('get_club_event_execution_history',
   { p_event_id: event, p_offset: offset }, array(object({ action: oneOf('started','settings','completed','walk_in','check_in','check_in_corrected'),
     recorded_at: timestamp, participant: nullable(text), actor: text, reason: nullable(text), settings: nullable(settings) })), signal)

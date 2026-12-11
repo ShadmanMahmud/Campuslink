@@ -10,6 +10,7 @@ const {createRoot}=await import('react-dom/client')
 const timers=new Map();let timer=0;window.setInterval=fn=>{timers.set(++timer,fn);return timer};window.clearInterval=id=>timers.delete(id)
 let focusOnConfirm=false,media=false,photoReadFailure=false;
 let executionEnabled=false,actualStart=null,executionRegistration=true,executionAttendance=false,executionTracked=false,checkedIn=false,awaitingStart=false;
+let rosterInstalled=false;
 let reclamationEnabled=false,reclaimed=false;
 let confirm=true;window.confirm=()=>{if(focusOnConfirm)window.dispatchEvent(new Event('focus'));return confirm}
 const user='11111111-1111-4111-8111-111111111111',other='22222222-2222-4222-8222-222222222222',club='33333333-3333-4333-8333-333333333333',event='44444444-4444-4444-8444-444444444444',planId='55555555-5555-4555-8555-555555555555',venueId='66666666-6666-4666-8666-666666666666',revId='77777777-7777-4777-8777-777777777777',request='88888888-8888-4888-8888-888888888888',nextId='99999999-9999-4999-8999-999999999999'
@@ -43,6 +44,14 @@ async function payload(name,args){
   can_search_attendance:role!=='walk-in',can_walk_in:executionRegistration,invitation_only:false,fee_myr:0,confirmed:10,occupied:11,walk_ins:leader()?1:null,checked_in:role!=='walk-in'?Number(checkedIn):null,historical_attendees:role!=='walk-in'?Number(checkedIn):null
  },error:null}:{data:null,error:{code:'PGRST202'}}
  if(name==='search_club_event_execution_people')return {data:[{person_id:other,display_name:'Fixture Student',checked_in:checkedIn}],error:null}
+ if(name==='get_club_event_attendance_roster'){
+  if(!rosterInstalled)return {data:null,error:{code:'PGRST202'}}
+  const records=Array.from({length:21},(_,index)=>({registration_id:'aaaaaaaa-aaaa-4aaa-8aaa-'+String(index).padStart(12,'0'),
+   display_name:'Roster student '+index,checked_in:index===0,checked_in_at:index===0?at:null,walk_in:index===0}))
+  return {data:records.filter(row=>(!args.p_after||row.registration_id>args.p_after)&&
+   (!args.p_search||row.display_name.toLowerCase().includes(args.p_search.toLowerCase()))&&
+   (args.p_filter==='all'||row.checked_in===(args.p_filter==='checked_in'))),error:null}
+ }
  if(name==='get_club_event_execution_history')return {data:[{action:'check_in',recorded_at:at,participant:'Fixture Student',actor:'Fixture Officer',reason:null,settings:null}],error:null}
  if(name==='record_club_event_attendance'){
   assert.equal(args.p_registration_id,other);assert.equal(status,'started')
@@ -185,7 +194,7 @@ assert.equal(calls.filter(call=>call.name==='register_club_event_walk_in').lengt
 await tab('Attendance')
 assert.ok(host.textContent.includes('The full attendance roster is unavailable'))
 assert.ok(host.textContent.includes('Attendance records may be partial'))
-assert.ok(host.textContent.includes('Confirmed walk-ins (included)'))
+assert.ok(host.textContent.includes('Confirmed (includes walk-ins)'))
 assert.ok(host.textContent.includes('Fixture Student'))
 assert.equal(host.querySelector('form[aria-label="Walk-in search"]'),null)
 assert.ok(!calls.some(c=>c.name==='search_club_event_execution_people' && !c.args.p_search))
@@ -220,9 +229,23 @@ for (const stage of ['active','frozen','completed','cancelled']) {
 status='started';role='attendance';await mount()
 assert.ok(host.querySelector('form[aria-label="Attendance search"]'))
 assert.ok(!host.textContent.includes('Pause Attendance'))
+rosterInstalled=true;await mount()
+const roster=()=>host.querySelector('.event-attendance-roster-rows')
+assert.equal(roster().children.length,20)
+assert.match(roster().firstElementChild.textContent,/Walk-in.*Checked in/)
+await act(async()=>host.querySelector('nav[aria-label="Attendance roster pages"] [aria-label="Next"]').click());await settle()
+assert.equal(roster().children.length,1)
+assert.match(roster().textContent,/Roster student 20/)
+assert.ok(calls.findLast(c=>c.name==='get_club_event_attendance_roster').args.p_after)
+await act(async()=>host.querySelector('[aria-label="Roster filters: All"]').click());await settle()
+await click('Checked in')
+assert.equal(roster().children.length,1)
+assert.equal(calls.findLast(c=>c.name==='get_club_event_attendance_roster').args.p_after,null)
+assert.ok(!roster().querySelector('button'),'Attendance-only Officers cannot correct existing check-ins')
 role='walk-in';await act(async()=>window.dispatchEvent(new Event('focus')));await settle()
 assert.equal(host.querySelector('form[aria-label="Attendance search"]'),null)
 assert.match(host.textContent,/Attendance tools are unavailable/)
+assert.equal(roster(),null)
 assert.ok(!host.textContent.includes('Fixture Student'))
 role='attendance';entry=`/clubs/${other}/events/${event}/manage?tab=attendance`;await mount()
 assert.equal(host.querySelector('form[aria-label="Attendance search"]'),null)

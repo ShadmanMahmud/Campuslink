@@ -56,6 +56,9 @@
 .event-attendance-tools { margin-block:6px; }
 .event-attendance-tools > h4 { margin:0 0 4px; }
 .event-attendance-tools > form { margin-block:0; }
+.event-attendance-roster-rows { margin-block-start:8px; }
+.event-attendance-roster-rows:empty { display:none; }
+.event-attendance-roster-rows .management-record-row > .cl-button { flex:none; white-space:nowrap; }
 .event-attendance { display:grid; gap:var(--cl-space-2); min-width:0; }
 .event-management-workspace[data-management-tab="attendance"] .organizer-event-header h2 { font-size:var(--cl-type-page); }
 .event-management-workspace .event-attendance > :is(h3,p) { margin:0; }
@@ -64,18 +67,21 @@
 .event-attendance-state { display:flex; align-items:center; flex-wrap:wrap; gap:var(--cl-space-2); }
 .event-attendance .event-attendance-state > .cl-status { align-self:center; }
 .event-attendance .event-attendance-summary {
-  display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(min(100%,126px),1fr));
+  display:flex;
   gap:var(--cl-space-2);
   margin:0;
 }
 .event-attendance .event-attendance-summary > div {
   justify-content:flex-end;
+  flex:0 1 11rem;
   padding:var(--cl-space-3);
   border-radius:var(--cl-radius-card);
   background:var(--cl-surface-secondary);
 }
 .event-attendance .event-attendance-summary dd { font-size:var(--cl-type-section); }
+@media(max-width:40rem) {
+  .event-attendance .event-attendance-summary { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
 .event-management-workspace[data-management-tab="participation"] { gap:8px; }
 .event-management-workspace[data-management-tab="participation"] > :is(h2,p) { margin:0; }
 .event-management-workspace[data-management-tab="participation"] > .event-management-tabs { margin-block:2px; }

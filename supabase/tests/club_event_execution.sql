@@ -115,6 +115,7 @@ BEGIN
  SET LOCAL ROLE authenticated;
  PERFORM set_config('request.jwt.claim.sub',f.leader::text,true);
  ASSERT public.get_club_event_execution(e)->>'attendance_open'='false', 'execution fixture line 90';
+ ASSERT (SELECT count(*)=3 FROM public.get_club_event_attendance_roster(e));
  PERFORM cancellation_lifecycle_test.expect_error(format('select record_club_event_attendance(%L,%L)',e,r),'PT422');
  PERFORM set_config('request.jwt.claim.sub',f.admin::text,true);
  PERFORM public.unfreeze_club_event(e,6,'Local resume');
@@ -124,6 +125,7 @@ BEGIN
  ASSERT (public.get_club_event_execution(e)->>'checked_in')::int=1, 'execution fixture line 97';
  PERFORM public.control_club_event_execution(e,7,'completed');
  ASSERT public.get_club_event_capabilities(e)->>'effective_status'='completed', 'execution fixture line 99';
+ ASSERT (SELECT count(*)=1 FROM public.get_club_event_attendance_roster(e,p_filter=>'checked_in'));
  ASSERT public.get_club_event_execution(e)->>'attendance_open'='false', 'execution fixture line 100';
  ASSERT EXISTS(SELECT FROM public.get_club_event_execution_history(e) a WHERE a->>'action'='check_in_corrected'), 'execution fixture line 101';
  ASSERT NOT has_table_privilege('authenticated','campuslink_private.event_execution_audit','SELECT'), 'execution fixture line 102';

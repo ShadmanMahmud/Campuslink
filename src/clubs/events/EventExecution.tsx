@@ -4,9 +4,9 @@ import { Link } from 'react-router-dom'
 import { CompactPages, CompactToolbar, IconButton } from '../../ui/CompactControls'
 import { ContextMenu } from '../../ui/ContextMenu'
 import { ManagementRecord } from '../../ui/ManagementRecord'
-import { StatusBadge } from '../../ui/InteractionControls'
+import { ActionButton, ResultState, StatusBadge } from '../../ui/InteractionControls'
 import { useConfirmation } from '../../ui/useConfirmation'
-import { checkInParticipant, controlExecution, type getExecution, getExecutionHistory, registerWalkIn, searchExecutionPeople } from './eventExecutionApi'
+import { attendancePageSize, checkInParticipant, controlExecution, getAttendanceRoster, type AttendanceFilter, type getExecution, getExecutionHistory, registerWalkIn, searchExecutionPeople } from './eventExecutionApi'
 import { eventError } from './eventErrors'
 import type { EventId, LifecycleState } from './eventTypes'
 import { malaysiaDate } from './studentEventPresentation'
@@ -36,12 +36,12 @@ export default function EventExecution({ userId, event, tab, leader, canInvite, 
   const canControl = leader && operational && data.can_control
   const admissionOpen = (operational || lifecycle === 'active') && data.registration_open
   async function run(work: Work) {
-    if (lock.current) return
+    if (lock.current) return false
     lock.current = true
     setBusy(true)
     setError('')
-    try { await work(); if (mounted.current) setStarting(false) }
-    catch (failure) { if (mounted.current) setError(eventError(failure)) }
+    try { await work(); if (mounted.current) setStarting(false); return true }
+    catch (failure) { if (mounted.current) setError(eventError(failure)); return false }
     finally {
       lock.current = false
       if (mounted.current) setBusy(false)
@@ -96,20 +96,15 @@ export default function EventExecution({ userId, event, tab, leader, canInvite, 
         </button>}
       </div>
       <dl className="event-attendance-summary">
-        <div><dt>Confirmed registrations</dt><dd>{data.confirmed}</dd></div>
-        {data.walk_ins !== null && <div><dt>Confirmed walk-ins (included)</dt><dd>{data.walk_ins}</dd></div>}
-        {data.attendance_tracked && data.checked_in !== null && <>
+        {lifecycle !== 'cancelled' && <div><dt>Confirmed (includes walk-ins)</dt><dd>{data.confirmed}</dd></div>}
+        {lifecycle !== 'cancelled' && data.attendance_tracked && data.checked_in !== null && <>
           <div><dt>Current check-ins</dt><dd>{data.checked_in}</dd></div>
           <div><dt>Without a current check-in</dt><dd>{data.confirmed - data.checked_in}</dd></div>
         </>}
-        {data.attendance_tracked && data.historical_attendees !== null && <div><dt>Distinct students with a recorded check-in</dt><dd>{data.historical_attendees}</dd></div>}
+        {data.attendance_tracked && data.historical_attendees !== null && <div><dt>Students with a check-in still on record</dt><dd>{data.historical_attendees}</dd></div>}
       </dl>
       {data.attendance_tracked && <p className="event-inspection-scope">Attendance records may be partial.</p>}
-      <div className="event-attendance-tools">
-        <h4>Participant lookup</h4>
-        <p className="event-inspection-scope">The full attendance roster is unavailable. Look up a participant or review the activity history.</p>
-        <ExecutionSearch key={`attendance:${revision}`} {...{userId,event,busy,data,run}} allowAttendanceWrites={operational} />
-      </div>
+      <AttendanceRoster key={`${userId}:${event}`} {...{userId,event,busy,data,run,revision}} operational={operational} />
       <section className="event-attendance-history" aria-label="Attendance activity history">
         <h4>Attendance activity history</h4>
         <p className="event-inspection-scope">{leader ? 'Includes check-ins, corrections and related Event activity.' : 'Shows check-ins and corrections in recorded order.'}</p>
@@ -121,8 +116,88 @@ export default function EventExecution({ userId, event, tab, leader, canInvite, 
   </section>
 }
 
+const attendanceFilters = [
+  { value: 'all', label: 'All' }, { value: 'checked_in', label: 'Checked in' },
+  { value: 'no_check_in', label: 'No current check-in' },
+] as const
+
+function AttendanceRoster({ userId, event, busy, data, run, revision, operational }: {
+  userId: string; event: EventId; busy: boolean; data: Execution; run: (work: Work) => Promise<boolean>;
+  revision: number; operational: boolean
+}) {
+  const [input, setInput] = useState('')
+  const [term, setTerm] = useState('')
+  const [exact, setExact] = useState(false)
+  const [filter, setFilter] = useState<AttendanceFilter>('all')
+  const [cursors, setCursors] = useState<(string | null)[]>([null])
+  const after = cursors.at(-1) ?? null
+  const confirmation = useConfirmation()
+  const load = useCallback((signal: AbortSignal) => getAttendanceRoster(event, term, exact, filter, after, signal), [event, term, exact, filter, after])
+  const read = useEventRead(userId, load, revision)
+  const rows = read?.data?.slice(0, attendancePageSize)
+
+  if (read?.data === null) return <div className="event-attendance-tools">
+    <h4>Participant lookup</h4>
+    <p className="event-inspection-scope">The full attendance roster is unavailable. Look up a participant or review the activity history.</p>
+    <ExecutionSearch key={revision} {...{userId,event,busy,data,run}} allowAttendanceWrites={operational} />
+  </div>
+
+  return <section className="event-attendance-tools" aria-label="Attendance roster">
+    <h4>Attendance roster</h4>
+    <form className="event-person-search" role="search" aria-label="Search attendance roster" onSubmit={e => {
+      e.preventDefault()
+      if (busy || (!exact && input.trim().length > 0 && input.trim().length < 3)) return
+      setTerm(input.trim())
+      setCursors([null])
+    }}>
+      <CompactToolbar aria-label="Roster controls">
+        <label><span className="activity-sr-only">{exact ? 'Exact Student ID' : 'Search student names'}</span>
+          <input type="search" value={input} placeholder={exact ? 'Exact Student ID' : 'Search student names'}
+            maxLength={120} onChange={e => {
+              setInput(e.target.value)
+              if (!e.target.value.trim()) { setTerm(''); setCursors([null]) }
+            }} />
+        </label>
+        <IconButton type="submit" label="Search roster" disabled={busy || (!exact && input.trim().length > 0 && input.trim().length < 3)}>
+          <Search size={18} aria-hidden="true" />
+        </IconButton>
+        <ContextMenu label={`Roster filters: ${attendanceFilters.find(option => option.value === filter)?.label}`}
+          triggerIcon={<SlidersHorizontal size={18} aria-hidden="true" />} actions={[
+            ...attendanceFilters.map(option => ({ label: option.label, checked: filter === option.value, run: () => { setFilter(option.value); setCursors([null]) } })),
+            ...[false, true].map(useId => ({ label: useId ? 'Search by exact Student ID' : 'Search by name', checked: exact === useId,
+              run: () => { if (exact !== useId) { setExact(useId); setInput(''); setTerm(''); setCursors([null]) } } })),
+          ]} />
+      </CompactToolbar>
+    </form>
+    {!exact && input.trim().length > 0 && input.trim().length < 3 && <p className="event-inspection-scope">Enter at least three letters to search by name.</p>}
+    {!read && <ResultState kind="loading">Loading attendance roster…</ResultState>}
+    {read?.error && <ResultState kind="error">{read.error}</ResultState>}
+    {rows?.length === 0 && <ResultState kind="empty">{filter === 'all' && !term ? 'No confirmed participants.' : 'No participants match this search and filter.'}</ResultState>}
+    <div className="management-record-list event-attendance-roster-rows">
+      {rows?.map(row => <ManagementRecord key={row.registration_id} heading="h4" title={row.display_name}
+        meta={`${row.walk_in ? 'Walk-in' : 'Registration'}${row.checked_in_at ? ` · ${malaysiaDate(row.checked_in_at)}` : ''}`}
+        status={<StatusBadge state={row.checked_in ? 'checked-in' : 'no-check-in'} tone={row.checked_in ? 'success' : 'neutral'}>
+          {row.checked_in ? 'Checked in' : 'No current check-in'}
+        </StatusBadge>}
+        actions={operational && (row.checked_in ? data.can_correct && <ContextMenu label={`Attendance actions for ${row.display_name}`} actions={[
+          { label: 'Correct check-in', disabled: busy, run: () => void confirmation.confirm({
+            title: 'Correct check-in', description: `Remove the current check-in for ${row.display_name}. The correction remains in activity history.`,
+            confirmLabel: 'Correct check-in', requiredReason: 'Correction reason',
+          }, reason => reason ? run(() => checkInParticipant(event, row.registration_id, reason)) : Promise.resolve(false)) },
+        ]} /> : data.can_check_in && <ActionButton variant="primary" disabled={busy} aria-label={`Check in ${row.display_name}`}
+          onClick={() => void run(() => checkInParticipant(event, row.registration_id, null))}>Check in</ActionButton>)} />)}
+    </div>
+    <CompactPages label="Attendance roster pages" page={cursors.length - 1} more={(read?.data?.length ?? 0) > attendancePageSize}
+      busy={!read || busy} change={page => {
+        if (page < cursors.length - 1) setCursors(cursors.slice(0, -1))
+        else if (rows?.length) setCursors([...cursors, rows[rows.length - 1].registration_id])
+      }} />
+    {confirmation.dialog}
+  </section>
+}
+
 function ExecutionSearch({ userId, event, data, busy, run, walkIn = false, allowAttendanceWrites = false }: {
-  userId: string; event: EventId; data: Execution; busy: boolean; run: (work: Work) => Promise<void>; walkIn?: boolean; allowAttendanceWrites?: boolean
+  userId: string; event: EventId; data: Execution; busy: boolean; run: (work: Work) => Promise<boolean>; walkIn?: boolean; allowAttendanceWrites?: boolean
 }) {
   const [input, setInput] = useState('')
   const [term, setTerm] = useState('')
