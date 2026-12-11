@@ -290,7 +290,14 @@ process.chdir(path.resolve(__dirname, '../..'))
 
         const [upgradeAudit] = await lifecycleQuery('select legacy_upgrade,actor_id from campuslink_private.event_officer_permission_audit where appointment_id=$1',[legacyAppointment.id])
         assert.deepEqual(upgradeAudit,{legacy_upgrade:true,actor_id:null})
+        const rosterPreflight=fs.readFileSync('supabase/diagnostics/preflight_club_event_attendance_roster.sql','utf8')
+        const checkRosterPreflight=async expected=>{
+          const rows=(await db.exec(rosterPreflight)).flatMap(result=>result.rows)
+          assert.equal(rows.find(row=>row.check_name==='Overall')?.result,expected,JSON.stringify(rows.filter(row=>row.result==='FAIL')))
+        }
+        await checkRosterPreflight('PASS')
         await db.exec(fs.readFileSync('supabase/migrations/20261211000100_club_event_attendance_roster.sql','utf8'))
+        await checkRosterPreflight('FAIL')
         await db.exec(fs.readFileSync('supabase/tests/club_event_execution.sql','utf8'))
         await db.exec(fs.readFileSync('supabase/tests/club_event_attendance_roster.sql','utf8'))
         const rosterChecks=(await db.exec(fs.readFileSync('supabase/diagnostics/verify_club_event_attendance_roster.sql','utf8'))).flatMap(result=>result.rows)

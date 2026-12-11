@@ -19,9 +19,18 @@ The read filters by recorded name or unique exact Student ID and caps each reque
 
 ## Deployment sequence
 
-1. Obtain separate approval for hosted deployment. Check that the target already has the Event execution migration `20261204000300_club_event_execution.sql` and the confirmed cancellation cohort. Run [the existing execution verification](../supabase/diagnostics/verify_club_event_execution.sql) and confirm all checks pass. The photo and identity migrations are independent.
-2. Apply [the attendance roster migration](../supabase/migrations/20261211000100_club_event_attendance_roster.sql) in a reviewed maintenance window. It adds one function and three indexes in one transaction. Index creation takes a write lock on each indexed table. Retain the migration as applied in the project’s migration history.
+1. Open the target project SQL Editor as `postgres`. Run [the metadata preflight](../supabase/diagnostics/preflight_club_event_attendance_roster.sql). Require every row to say `PASS`. Then run [the existing execution verification](../supabase/diagnostics/verify_club_event_execution.sql) and require eight true rows. This verifies the execution install, including the attendance authorization helper and existing write privileges. Apply the roster after `20261204000300_club_event_execution.sql`. The photo and identity migrations are independent.
+2. After explicit deployment approval, paste the entire [attendance roster migration](../supabase/migrations/20261211000100_club_event_attendance_roster.sql) into a fresh SQL Editor tab and run it once. It adds one function and three indexes in one transaction. Index creation blocks writes on the target tables, so use a maintenance window. Record version `20261211000100` in the project's migration tracking using its normal process.
 3. Run [the roster verification](../supabase/diagnostics/verify_club_event_attendance_roster.sql) and check that all three metadata checks pass. After the API schema cache has reloaded, verify the Attendance tab with authorized synthetic test accounts and a disposable Event. Confirm access before and after revocation, and validate ongoing check-in alongside frozen, completed and cancelled read-only views.
-4. If rollback is required, remove the new function by its full signature `public.get_club_event_attendance_roster(uuid,text,boolean,text,uuid,integer)` and remove the three indexes named in the migration with a separately reviewed rollback migration. The UI falls back when the API reports the function missing. Attendance writes and historical records are unaffected by removing this read.
+4. If rollback is approved, run the following as one transaction. Reload the API schema cache and verify that the Attendance tab uses the existing lookup. Keep the rollback recorded in migration history.
+
+```sql
+BEGIN;
+DROP FUNCTION public.get_club_event_attendance_roster(uuid,text,boolean,text,uuid,integer);
+DROP INDEX public.club_event_confirmed_roster_page;
+DROP INDEX public.club_event_cancelled_roster_page;
+DROP INDEX campuslink_private.event_execution_walk_in_registration;
+COMMIT;
+```
 
 The [local SQL regression](../supabase/tests/club_event_attendance_roster.sql) runs through the disposable Club Home runner, with the dashboard, administration, integrity, cancellation-request, cancellation-lifecycle and Event-execution suites enabled. Hosted API behavior was outside the local run.
