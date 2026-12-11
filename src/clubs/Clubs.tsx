@@ -76,6 +76,7 @@ function ClubsContent({ userId, managementPreviews }: { userId: string; manageme
         <Route path="applications" element={<ClubApplications userId={userId} />} />
         <Route path="admin" element={administratorView(hash === '#manage-clubs' ? <Navigate replace to="/clubs/admin/clubs?tab=manage-clubs#manage-clubs" /> : <AdminOverview />)} />
         <Route path="admin/clubs" element={administratorView(<ClubsAdmin recheckAccess={recheckAccess} />)} />
+        <Route path="admin/messages" element={administratorView(<main className="container"><h1>Messages</h1><p>Messaging is coming soon.</p></main>)} />
         {adminEventRoutes.map(route => <Route key={route.path} path={`admin/${route.path}`} element={administratorView(route.path === 'events' || route.path === 'events/plans/:planId' ? <AdminEventInspection userId={userId} /> : route.path === 'announcements' || route.path === 'announcements/:postId' ? <AdminAnnouncements userId={userId} /> : route.path === 'events/:eventId/lifecycle' ? <EventLifecyclePage userId={userId} administrator /> : route.path === 'events/reviews/:revisionId/alternative' ? <VenueAlternativePage userId={userId} /> : route.path === 'events/reviews' || route.path === 'events/requests/:requestId' ? <AdminEventReviews userId={userId} /> : route.path.startsWith('event-venues') ? <AdminEventVenues userId={userId} /> : <p>Administrator page unavailable.</p>)} />)}
         <Route path="admin/*" element={administratorView(<p>This administrator page is unavailable.</p>)} />
         {[

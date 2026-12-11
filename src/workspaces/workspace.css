@@ -58,6 +58,10 @@
   transition: background var(--cl-motion-fast), color var(--cl-motion-fast);
 }
 .workspace-icon svg { width: var(--cl-icon-size); height: var(--cl-icon-size); flex-shrink: 0; }
+.workspace-messages, .workspace-avatar-trigger { box-sizing:border-box; width:36px; height:36px; min-height:36px; min-width:36px; padding:0; }
+.workspace-messages { position:relative; }
+.workspace-messages svg { width:20px; height:20px; }
+.workspace-message-unread { position:absolute; inset-block-start:5px; inset-inline-end:5px; width:8px; height:8px; border-radius:50%; background:var(--cl-primary); box-shadow:0 0 0 2px var(--cl-surface); }
 .workspace-icon:hover, .workspace-icon:active, .workspace-account[open] > summary {
   background: var(--cl-hover);
   color: var(--cl-text);
@@ -134,8 +138,6 @@
 .workspace-account summary { list-style: none; }
 .workspace-account summary::-webkit-details-marker { display: none; }
 .workspace-avatar-trigger {
-  min-height: var(--cl-touch-target);
-  padding: 3px 6px 3px 3px;
   border-radius: 999px;
 }
 .workspace-avatar {
@@ -148,8 +150,6 @@
   font-size: 13px;
   font-weight: 700;
 }
-.workspace-avatar-trigger .workspace-avatar-chevron { width: 13px; height: 13px; }
-.workspace-account[open] .workspace-avatar-chevron { transform: rotate(180deg); }
 .workspace-account-panel {
   position: absolute;
   inset-block-start: calc(100% + var(--cl-space-2));
@@ -269,12 +269,13 @@
   }
     .workspace-icon, .workspace-appearance select, .workspace-selector select,
   .workspace-secondary a, .workspace-account-identity a, .workspace-account-links a, .nav-logout { min-height: var(--cl-touch-target); }
-  .workspace-avatar-trigger { min-width: var(--cl-touch-target); }
+  .workspace-header .workspace-management-label { display:none; }
+  .workspace-messages, .workspace-avatar-trigger { width:var(--cl-touch-target); height:var(--cl-touch-target); min-width:var(--cl-touch-target); }
 }
 
 @media (max-width: 24rem) {
   .workspace-header { padding-inline: max(var(--cl-space-2), env(safe-area-inset-left)) max(var(--cl-space-2), env(safe-area-inset-right)); }
-  .workspace-brand, .workspace-controls { gap: var(--cl-space-1); }
+  .workspace-brand { gap: var(--cl-space-1); }
 }
 
 .workspace-management-title {

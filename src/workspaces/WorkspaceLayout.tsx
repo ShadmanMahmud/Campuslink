@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { PanelLeftClose, PanelLeftOpen, ShieldCheck } from 'lucide-react'
+import { PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { CampusBrand } from '../ui/CampusBrand'
 import { ActionButton, ResultState } from '../ui/InteractionControls'
 import AccountMenu from './AccountMenu'
+import HeaderMessages from './HeaderMessages'
 import './workspace.css'
 import { loadStudentProfileName } from '../profile/studentProfile'
 import { getClubsAdminStatus } from '../clubs/clubsApi'
@@ -30,7 +31,8 @@ export default function WorkspaceLayout(props: WorkspaceProps) {
 function Workspace({ userId, authRevision, profileRevision, accountControls, children, administratorPreview = false }: WorkspaceProps) {
   const { pathname } = useLocation(), navigate = useNavigate()
   const adminPath = isAdministratorPath(pathname)
-  const managementPath = Boolean(userId && clubManagementRoute(pathname))
+  const management = userId ? clubManagementRoute(pathname) : null
+  const managementPath = Boolean(management)
   const focus = useClubRefresh()
   const [revocation, setRevocation] = useState<number | null>(null)
   const blocked = revocation === authRevision
@@ -82,20 +84,21 @@ function Workspace({ userId, authRevision, profileRevision, accountControls, chi
   const authPath = ['/login', '/signup'].includes(workspacePathname(pathname))
   const showNavigation = !authPath && !managementPath && !adminPath
   const sidebar = adminWorkspace ? (adminCompact ? 'compact' : 'expanded') : showNavigation ? (collapsed ? 'compact' : 'expanded') : 'hidden'
+  const messagesPath = adminWorkspace ? '/clubs/admin/messages' : management ? `/clubs/${management.clubId}/manage/messages` : '/messages'
   return <WorkspaceAccessContext.Provider value={{ recheck, deny }}>
     <div className="workspace-shell" data-workspace={adminPath ? 'administrator' : managementPath ? 'club-management' : 'student'} data-sidebar={sidebar} data-admin-authorized={adminWorkspace || undefined}>
       <a className="workspace-skip" href="#workspace-content">Skip to content</a>
       <header className="site-header workspace-header">
         <div className="workspace-brand">
           <Link className="wordmark" to={adminWorkspace ? '/clubs/admin' : '/'}><CampusBrand /></Link>
-          {managementPath && <span className="workspace-management-label">Club Management</span>}
-          {adminWorkspace && <span className="workspace-admin-identity"><ShieldCheck size={17} aria-hidden="true" /><span>University Administration</span></span>}
+          {userId && (!adminPath || adminWorkspace) && <span className={adminWorkspace ? 'workspace-management-label workspace-admin-identity' : 'workspace-management-label'}>{adminWorkspace ? 'University Administration' : managementPath ? 'Club Management' : 'Student'}</span>}
           {showNavigation && <button className="workspace-icon workspace-sidebar-toggle" type="button" aria-expanded={!collapsed} aria-controls="workspace-navigation"
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} onClick={() => setCollapsed(value => !value)}>
             {collapsed ? <PanelLeftOpen aria-hidden="true" /> : <PanelLeftClose aria-hidden="true" />}
           </button>}
         </div>
         <div className="workspace-controls">
+          {userId && (!adminPath || adminWorkspace) && <HeaderMessages to={messagesPath} />}
           <AccountMenu pathname={pathname} studentWorkspace={!adminPath} verifiedStudent={!!userId} profileName={profileName}
             mode={authorized ? (adminPath ? 'administrator' : 'student') : undefined}
             onWorkspaceChange={mode => navigate(mode === 'administrator' ? '/clubs/admin' : '/')}>

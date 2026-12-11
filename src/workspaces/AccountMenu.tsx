@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowUpRight, BadgeCheck, ChevronDown, Monitor, UserRound } from 'lucide-react'
+import { BadgeCheck, Monitor, UserRound } from 'lucide-react'
 import { VisualAvatar } from '../ui/VisualMedia'
 import { appearances, parseAppearance, useAppearance } from './appearance'
 import { secondaryDestinations } from './workspaceNavigation'
@@ -41,7 +41,6 @@ export default function AccountMenu({ studentWorkspace, pathname, verifiedStuden
   }}>
     <summary ref={trigger} className="workspace-icon workspace-avatar-trigger" aria-label="Account and appearance" title="Account and appearance">
       <VisualAvatar name={profileName} className="workspace-avatar" />
-      <ChevronDown className="workspace-avatar-chevron" aria-hidden="true" />
     </summary>
     <div className="workspace-account-panel">
       {verifiedStudent && <div className="workspace-account-identity">
@@ -57,7 +56,7 @@ export default function AccountMenu({ studentWorkspace, pathname, verifiedStuden
             menu.current.open = false
             trigger.current?.focus()
           }
-        }}><UserRound aria-hidden="true" />My Profile<ArrowUpRight className="workspace-account-arrow" aria-hidden="true" /></Link>
+        }}><UserRound aria-hidden="true" />My Profile</Link>
       </div>}
       <label className="workspace-appearance"><span><Monitor size={16} aria-hidden="true" />Appearance</span>
         <select value={appearance} onChange={event => selectAppearance(parseAppearance(event.target.value))}>
