@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { ActionButton } from './InteractionControls'
 import './confirmation.css'
 
-export type ConfirmationOptions = { title: string; description: ReactNode; confirmLabel: string; destructive?: boolean; requiredReason?: string }
+export type ConfirmationOptions = { title: string; description: ReactNode; confirmLabel: string; destructive?: boolean; requiredReason?: string; optionalReason?: string }
 export type ConfirmationRequest = ConfirmationOptions & { run: (reason?: string) => Promise<boolean | void>; resolve: (confirmed: boolean) => void; origin: HTMLElement | null; section: HTMLElement | null; main: HTMLElement | null }
 
 
@@ -16,6 +16,7 @@ export default function ConfirmationDialog({ request, finish }: { request: Confi
   const [error, setError] = useState('')
   const [reason, setReason] = useState('')
   const [reasonError, setReasonError] = useState(false)
+  const reasonLabel = request.requiredReason ?? request.optionalReason
   useEffect(() => { if (error && !busy) cancel.current?.focus() }, [error, busy])
   useEffect(() => {
     const node = dialog.current
@@ -32,7 +33,7 @@ export default function ConfirmationDialog({ request, finish }: { request: Confi
       return
     }
     processing.current = true; setBusy(true); setError('')
-    try { const result = await request.run(request.requiredReason ? reason.trim() : undefined); dialog.current?.close(); finish(result !== false) }
+    try { const result = await request.run(reasonLabel ? reason.trim() : undefined); dialog.current?.close(); finish(result !== false) }
     catch { setError('The action could not be confirmed. Close this dialog and refresh before trying again.') }
     finally { processing.current = false; setBusy(false) }
   }
@@ -48,9 +49,9 @@ export default function ConfirmationDialog({ request, finish }: { request: Confi
   }}><div className="cl-confirmation-content">
     <h2 id={id + '-title'}>{request.title}</h2>
     <div id={id + '-description'}>{request.description}</div>
-    {request.requiredReason && <div className="cl-field">
-      <label htmlFor={id + '-reason'}>{request.requiredReason}</label>
-      <textarea ref={reasonInput} id={id + '-reason'} required maxLength={2000} disabled={busy} value={reason}
+    {reasonLabel && <div className="cl-field">
+      <label htmlFor={id + '-reason'}>{reasonLabel}</label>
+      <textarea ref={reasonInput} id={id + '-reason'} required={!!request.requiredReason} maxLength={2000} disabled={busy} value={reason}
         aria-invalid={reasonError || undefined} aria-describedby={reasonError ? id + '-reason-error' : undefined}
         onChange={event => { setReason(event.target.value); setReasonError(false) }} />
       {reasonError && <span className="cl-field-error" id={id + '-reason-error'} role="alert">Enter a reason to continue.</span>}

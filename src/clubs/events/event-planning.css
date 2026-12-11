@@ -1,25 +1,24 @@
 /* Concept, draft and revision forms share the planning hierarchy. */
-.event-planning-page { max-width:64rem; width:100%; margin-inline:auto; min-width:0; gap:12px; }
+.event-student-page.event-planning-page { max-width:64rem; width:100%; margin-inline:auto; min-width:0; gap:12px; }
 .event-planning-page h2 { font-size:24px; margin:0; }
 .event-planning-page :is(h3,h4) { font-size:18px; margin:0; }
 .event-planning-page p { font-size:14px; line-height:1.5; margin:0; }
 .event-planning-page a { text-decoration:none; }
 .event-planning-page a:hover:not(.cl-button) { color:var(--cl-link); }
 .planning-toolbar { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:13px; }
-.event-student-page.event-planning-page button { min-height:34px; padding:6px 10px; border:1px solid var(--cl-border); border-radius:6px; font-size:14px; cursor:pointer; }
-.event-student-page.event-planning-page .activity-icon-button { width:34px; height:34px; min-width:34px; padding:0; border-color:transparent; }
-.event-student-page.event-planning-page button:disabled { opacity:.55; cursor:not-allowed; }
-.event-planning-page .event-editor-steps { display:flex; flex-wrap:nowrap; overflow-x:auto; gap:6px; padding-bottom:4px; }
-.event-planning-page .event-editor-steps button { flex:1 0 8rem; background:var(--cl-surface); color:var(--cl-text-secondary); }
-.event-planning-page .event-editor-steps button[aria-current=step] { color:var(--cl-primary); border-color:var(--cl-primary); background:var(--cl-hover); font-weight:600; }
+.event-planning-page .event-editor-steps { display:flex; flex-wrap:wrap; gap:8px; margin:0; padding:0; }
+.event-planning-page .event-editor-steps .cl-button { white-space:nowrap; }
+.event-planning-page .event-editor-steps .cl-button[aria-current=step] { color:var(--cl-link); border-color:transparent; background:var(--cl-selected); font-weight:650; }
 .event-planning-page .auth-form { gap:12px; font-size:14px; }
 .event-planning-page .proposal-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; align-items:start; }
-.event-planning-page .arrangement-group, .event-management-workspace .arrangement-form .arrangement-group { display:grid; gap:8px; margin:0; padding:6px 10px 10px; min-width:0; border:0; border-radius:var(--cl-radius-control); background:var(--cl-surface); }
+.event-planning-page .arrangement-group, .event-management-workspace .arrangement-form .arrangement-group { display:grid; align-self:start; align-content:start; gap:12px; margin:0; padding:8px 12px 12px; min-width:0; border:0; border-radius:var(--cl-radius-control); background:var(--cl-surface); }
 .event-form-overview { grid-column:1/-1; }
 .event-planning-page legend { font-size:14px; font-weight:680; padding-inline:4px; }
 .event-planning-page label { gap:4px; min-width:0; font-size:14px; }
 .event-planning-page :is(input,select,textarea) { box-sizing:border-box; min-width:0; border:1px solid var(--cl-border); border-radius:6px; padding:6px 10px; font-size:14px; background:var(--cl-surface); color:var(--cl-text); }
-.event-planning-page :is(input,select) { min-height:34px; }
+.event-planning-page :is(.proposal-fields,.arrangement-group) :is(input,select) { width:100%; max-width:100%; height:38px; min-height:38px; align-self:start; }
+.event-planning-page .arrangement-group select { padding-inline-end:26px; }
+.event-planning-page .cl-search input { padding-inline-start:10px; }
 .event-planning-page textarea { min-height:5rem; resize:vertical; }
 .event-planning-page .proposal-fields > .clubs-actions { grid-column:1/-1; }
 .event-planning-page .planning-helper,.event-planning-page .arrangement-group p { font-size:12px; color:var(--cl-text-secondary); }
@@ -29,18 +28,39 @@
 .planning-summary > div { min-width:0; }
 .planning-summary dt { font-size:12px; color:var(--cl-text-secondary); margin-bottom:4px; }
 .planning-summary dd { margin:0; font-size:14px; overflow-wrap:anywhere; }
-.planning-validation ul { padding-left:20px; margin:0 0 8px; color:var(--cl-error); font-size:13px; }
-.event-planning-page .event-draft-state { justify-self:start; font-size:12px; }
+.planning-validation { padding-left:20px; margin:0; color:var(--cl-error); font-size:13px; }
+.planning-validation .cl-button { text-align:left; white-space:normal; }
+.event-planning-page .planning-draft-badge { justify-self:start; }
 .event-planning-page :is(a,button,input,select,textarea,summary):focus-visible { outline:2px solid var(--cl-focus); outline-offset:2px; }
 .event-planning-page .auth-error { color:var(--cl-error); font-size:12px; }
+.proposal-page .proposal-identity { display:flex; align-items:center; flex-wrap:wrap; gap:8px; color:var(--cl-text-secondary); font-size:var(--cl-type-meta); }
+.proposal-page .proposal-overview, .proposal-page .proposal-history, .event-planning-page .university-feedback { display:grid; gap:12px; }
+.event-planning-page .university-feedback { padding:14px; border:0; border-radius:var(--cl-radius-card); }
+.event-planning-page .event-review-feedback .event-review-reason { display:block; padding:10px 12px; border:0; border-radius:var(--cl-radius-control); }
+.event-planning-page .event-review-feedback .event-schedule-comparison section { border:0; }
+.event-planning-page .review-history-timeline > article { border-color:var(--cl-border); border-width:1px; }
+.leader-event-dashboard .event-review-feedback .event-review-reason { border:0; border-radius:var(--cl-radius-control); }
+.proposal-page .proposal-overview .cl-toolbar:empty { display:none; }
+.event-planning-page .event-plan-photos { display:grid; gap:12px; margin-block-end:12px; }
+.event-plan-photo-note { color:var(--cl-text-secondary); font-size:var(--cl-type-meta); }
+.event-plan-photo-actions { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+.event-plan-photo-tile { display:grid; gap:4px; min-width:0; }
+.event-plan-photo-tile small { overflow-wrap:anywhere; }
+.event-planning-page .event-plan-photos .post-images { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,9rem),1fr)); gap:12px; }
+.leader-event-dashboard.event-management-workspace { gap:12px; }
+.leader-event-dashboard header h2 { font-size:var(--cl-type-page); margin:0; }
+.leader-event-dashboard.event-management-workspace .event-dashboard-tabs { flex-wrap:wrap; margin-block:0; }
+.leader-event-dashboard.event-management-workspace .event-dashboard-tabs a { flex:none; }
+.event-planning-page .event-back-link, .leader-event-dashboard .event-back-link { justify-self:start; min-height:var(--cl-control-height); }
+.proposal-page .cl-search input, .leader-event-dashboard .cl-search input { height:38px; min-height:38px; }
 @media(max-width:40rem) {
  .event-planning-page .proposal-fields,.event-planning-page .planning-summary { grid-template-columns:minmax(0,1fr); }
- .event-student-page.event-planning-page button,.event-planning-page :is(input,select) { min-height:44px; }
- .event-student-page.event-planning-page .activity-icon-button { width:44px; height:44px; min-width:44px; }
+ .event-planning-page :is(.proposal-fields,.arrangement-group) :is(input,select) { height:44px; min-height:44px; }
  .event-planning-page :is(input,select,textarea) { font-size:16px; }
- .event-planning-page .event-editor-steps button { flex-basis:7rem; font-size:13px; }
+ .proposal-page .cl-search input, .leader-event-dashboard .cl-search input { height:44px; min-height:44px; }
+ .event-planning-page .event-back-link, .leader-event-dashboard .event-back-link { min-height:var(--cl-touch-target); }
 }
 
-.event-planning-page .planning-date-location { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-column:1/-1; gap:16px; }
+.event-planning-page .planning-date-location { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-column:1/-1; gap:16px; align-items:start; }
 .event-planning-page .planning-date-location .arrangement-group { grid-column:auto; }
 @media(max-width:40rem) { .event-planning-page .planning-date-location { grid-template-columns:minmax(0,1fr); } }

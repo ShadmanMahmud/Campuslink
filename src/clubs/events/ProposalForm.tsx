@@ -25,7 +25,6 @@ export default function ProposalForm({ initial, busy, save, cancel, submitLabel 
     if (!Object.values(errors).some(Boolean)) save({ ...input, title: input.title.trim(), description: input.description.trim() })
   }
   return <form className="auth-form event-concept-form" onChangeCapture={onDirty} onInvalidCapture={() => setAttempted(true)} onSubmit={submit}>
-    <p className="planning-helper">A concept does not publish an Event, reserve a university venue or create registrations.</p>
     <fieldset disabled={busy} className="proposal-fields">
       <fieldset className="arrangement-group event-form-overview"><legend>Event information</legend>
       <label>Title<input required maxLength={160} value={input.title} onChange={e => setInput({ ...input, title: e.target.value })} {...fieldError('title')} />{message('title')}</label>
@@ -33,13 +32,13 @@ export default function ProposalForm({ initial, busy, save, cancel, submitLabel 
       </fieldset>
       <fieldset className="arrangement-group"><legend>Audience and location</legend>
       <label>Audience<select value={input.audience} onChange={e => setInput({ ...input, audience: e.target.value as ConceptInput['audience'] })}><option value="public">Public</option><option value="club">Club members</option><option value="officers">Officers and Leader</option></select></label>
-      <label>Campus classification<select value={input.campusKind} onChange={e => setInput({ ...input, campusKind: e.target.value as ConceptInput['campusKind'] })}><option value="off_campus">Off-campus</option><option value="on_campus">On-campus</option></select></label>
+      <label>Location type<select value={input.campusKind} onChange={e => setInput({ ...input, campusKind: e.target.value as ConceptInput['campusKind'] })}><option value="off_campus">Off-campus</option><option value="on_campus">On-campus</option></select></label>
       </fieldset>
       <fieldset className="arrangement-group"><legend>Admission</legend>
       <label>Registration mode<select value={input.registrationMode} onChange={e => setInput({ ...input, registrationMode: e.target.value as ConceptInput['registrationMode'] })}><option value="open">Open registration</option><option value="invitation_only">Invitation-only</option></select></label>
       <label>Informational fee (RM)<input {...fieldError('fee')} type="number" required min="0" max="99999999.99" step="0.01" value={Number.isNaN(input.feeMyr) ? '' : input.feeMyr} onChange={e => setInput({ ...input, feeMyr: e.target.value === '' ? NaN : Number(e.target.value) })} />{message('fee')}</label>
       </fieldset>
-      <div className="clubs-actions"><ActionButton variant="primary" type="submit">{submitLabel}</ActionButton><ActionButton variant="ghost" onClick={() => { if (!dirty || discardPlanningDraft()) cancel() }}>Cancel</ActionButton></div>
+      <div className="clubs-actions"><ActionButton variant="primary" type="submit" pending={saving}>{submitLabel}</ActionButton><ActionButton variant="ghost" onClick={() => { if (!dirty || discardPlanningDraft()) cancel() }}>Cancel</ActionButton></div>
     </fieldset>
   </form>
 }

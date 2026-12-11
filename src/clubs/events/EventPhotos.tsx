@@ -1,5 +1,7 @@
-import { ArrowUp, ArrowDown, ChevronLeft, ChevronRight, Trash2, Star } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ImagePlus } from 'lucide-react'
 import {IconButton} from '../../ui/CompactControls'
+import { ActionButton } from '../../ui/InteractionControls'
+import { ContextMenu } from '../../ui/ContextMenu'
 import { useCallback, useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type RefObject } from 'react'
 import { useAdminEventRead } from './useAdminEvent'
 import { cleanupEventImages, getAdminRevisionImages, uploadEventPhotoFiles } from './eventPhotosApi'
@@ -129,37 +131,52 @@ export default function EventPhotoEditor({ planId, prepare, published = false, d
       const staged = await uploadEventPhotoFiles(planId, files, retained.length)
       return photoOrder.map(item => typeof item === 'string' ? item : staged[files.indexOf(item)])
   }, [planId, read, retained, files, photoOrder, revalidating,published,selected,cover,order])
-  return <section className="clubs-card" aria-label="Event photos"><h3>Event photos</h3>
+  const selectedCount = retained.length + files.length
+  return <section className="clubs-card event-plan-photos" aria-label="Event photos"><h3>Event Photos</h3>
     {!read && <p role="status">Checking Event image support…</p>}{read?.error && <p role="alert">{read.error}</p>}
-    {read?.data === null && <p>Event photo controls are unavailable. Verify the deployed photo RPCs, execution permissions and PostgREST schema cache. Existing text-only arrangements remain available.</p>}
-    {read?.data && <><p>The first image is the cover. Up to five JPEG, PNG or WebP photos, 5 MB each. Photos become effective with the published arrangement revision.</p>
-      <label htmlFor={inputId}>Event photos (optional)</label><input id={inputId} ref={input} hidden type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={busy || disabled} onChange={async e => {
+    {read?.data === null && <p>Photo editing is unavailable. You can continue with the Event details.</p>}
+    {read?.data && <>
+      <label className="activity-sr-only" htmlFor={inputId}>Choose Event photos</label><input id={inputId} ref={input} hidden type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={busy || disabled} onChange={async e => {
         const next = Array.from(e.currentTarget.files ?? []); e.currentTarget.value = ''
         if (lock.current) return
         lock.current = true; setBusy(true); setError('')
         try { await validatePostImages(next, retained.length + files.length); setFiles(current => [...current, ...next]); if(next.length) onDirty?.() }
         catch (cause) { setError(cause instanceof Error ? cause.message : 'Choose valid images.') }
         finally { lock.current = false; setBusy(false) }
-      }} /><button className="clubs-secondary" type="button" disabled={busy || disabled} onClick={() => input.current?.click()}>Choose Event photos</button><p>{retained.length + files.length} of 5 selected · {published ? 'Included in the submitted revision' : 'Saved with Save Draft'}</p>
+      }} />
+      <div className="event-plan-photo-actions"><ActionButton disabled={busy || disabled || selectedCount >= 5} onClick={() => input.current?.click()}><ImagePlus size={16} aria-hidden="true" /> Choose photos</ActionButton>
+        <p role="status">{selectedCount}/5 photos</p>
+        <ContextMenu label="Photo options" actions={[{
+          label: 'Clean up unused uploads', disabled: busy || disabled,
+          run: () => void (async () => {
+            setBusy(true); setNotice(''); setError('')
+            try { await cleanupEventImages(planId); setNotice('Unused uploads cleaned up.') }
+            catch (cause) { setError(photoFailure('cleanup', cause).message) }
+            finally { setBusy(false) }
+          })(),
+        }]} />
+      </div>
+      <p className="event-plan-photo-note">JPEG, PNG or WebP · 5 MB per photo · Photos appear with the published Event.</p>
       <div className="post-images">{photoOrder.map((item, n) => {
         const saved = typeof item === 'string' ? retained.find(p => p.image_id === item) : undefined
         const file = typeof item === 'string' ? undefined : item
-        return <div key={saved?.image_id ?? 'file-' + files.indexOf(file!)}>
+        return <div className="event-plan-photo-tile" key={saved?.image_id ?? 'file-' + files.indexOf(file!)}>
           {saved ? <EventImage path={saved.path} /> : <LocalImagePreview file={file!} />}
-          <small>{file?.name}{n === 0 ? ' · Cover photo' : ' · Additional photo'}</small>
-          <IconButton label="Use as cover" disabled={busy || disabled || n===0} onClick={() => { onDirty?.(); setCover(item) }}><Star size={16} aria-hidden="true" /></IconButton>
-          <IconButton label="Move photo earlier" disabled={busy || disabled || n === 0} onClick={() => { onDirty?.(); setOrder(move(photoOrder, n, n - 1)); setCover(null) }}><ArrowUp size={16} aria-hidden="true" /></IconButton>
-          <IconButton label="Move photo later" disabled={busy || disabled || n === photoOrder.length - 1} onClick={() => { onDirty?.(); setOrder(move(photoOrder, n, n + 1)); setCover(null) }}><ArrowDown size={16} aria-hidden="true" /></IconButton>
-          <IconButton label={saved ? 'Remove photo' : 'Remove selected photo'} disabled={busy || disabled} onClick={() => {
+          <div className="event-plan-photo-actions"><small>{n === 0 ? 'Cover photo' : `Photo ${n + 1}`}{file && ` · ${file.name}`}</small>
+          <ContextMenu label={`Actions for photo ${n + 1}`} actions={[
+            { label: 'Use as cover', disabled: busy || disabled || n === 0, run: () => { onDirty?.(); setCover(item) } },
+            { label: 'Move earlier', disabled: busy || disabled || n === 0, run: () => { onDirty?.(); setOrder(move(photoOrder, n, n - 1)); setCover(null) } },
+            { label: 'Move later', disabled: busy || disabled || n === photoOrder.length - 1, run: () => { onDirty?.(); setOrder(move(photoOrder, n, n + 1)); setCover(null) } },
+            { label: 'Remove photo', destructive: true, disabled: busy || disabled, run: () => {
             onDirty?.()
             if (cover === item) setCover(null)
             setOrder(photoOrder.filter(key => key !== item))
             if (saved) setSelected(retained.filter(p => p.image_id !== saved.image_id))
             else setFiles(current => current.filter(f => f !== file))
-          }}><Trash2 size={16} aria-hidden="true" /></IconButton>
+            } },
+          ]} /></div>
         </div>
       })}</div>
-      <details className="event-context-help"><summary>Upload cleanup</summary><button className="clubs-secondary" disabled={busy || disabled} onClick={async () => { setBusy(true); setNotice(''); try { await cleanupEventImages(planId); setNotice('Unused uploads cleaned up.') } catch (cause) { setError(photoFailure('cleanup', cause).message) } finally { setBusy(false) } }}>Clean up unused Event images</button></details>
     </>}{error && <p role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}
   </section>
 }

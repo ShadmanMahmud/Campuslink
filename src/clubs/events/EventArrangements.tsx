@@ -1,6 +1,8 @@
 import './event-management.css'
-import { RefreshCw } from 'lucide-react'
+import { ArrowLeft, History, Pencil, RefreshCw } from 'lucide-react'
 import { CompactPages, IconButton } from '../../ui/CompactControls'
+import { ActionButton, StatusBadge, TabNavigation } from '../../ui/InteractionControls'
+import { useConfirmation } from '../../ui/useConfirmation'
 import usePlanningDraftGuard, { discardPlanningDraft } from './usePlanningDraftGuard'
 import './event-planning.css'
 import {getReviewDisplay} from './eventReviewDisplayApi'
@@ -16,7 +18,7 @@ import { createLeaderPlan, getArrangements, getSubmission, getSubmissions, getRe
 import { authorizationLost, eventError } from './eventErrors'
 import { planId, type PlanId, type EventVenue } from './eventTypes'
 import { arrangementErrors, arrangementFields, arrangementInput, malaysiaInput, malaysiaTimestamp, type ArrangementFields } from './arrangementPresentation'
-import { eventPage, eventPageSize, malaysiaDate } from './studentEventPresentation'
+import { eventPage, eventPageSize, malaysiaDate, malaysiaRangeEnd } from './studentEventPresentation'
 import ProposalForm from './ProposalForm'
 import { emptyConcept } from './proposalValidation'
 import EventPhotoEditor, { EventPhotos } from './EventPhotos'
@@ -44,14 +46,17 @@ function usePlanWrite() {
   const controller = useRef<AbortController | null>(null)
   useEffect(() => () => controller.current?.abort(), [])
   async function run<T>(work: (signal: AbortSignal) => Promise<T>, success: (result: T) => void, failure: (error: unknown) => void) {
-    if (lock.current || blocked) return
+    if (lock.current || blocked) return false
     lock.current = true; setBusy(true); setError(''); setNotice('')
     const request = new AbortController(); controller.current = request
     try {
       const result = await work(request.signal)
-      if (!request.signal.aborted) success(result)
+      if (request.signal.aborted) return false
+      success(result)
+      return true
     } catch (cause) {
       if (!request.signal.aborted) { setError(eventError(cause)); setBlocked(true); failure(cause) }
+      return false
     } finally { lock.current = false; if (!request.signal.aborted) setBusy(false) }
   }
   return { busy, error, notice, blocked, run, setNotice, acknowledge: () => { setBlocked(false); setError('') } }
@@ -67,22 +72,23 @@ function NewPlan({ userId, clubId }: { userId: string; clubId: string }) {
   const navigate = useNavigate()
   const focus = useClubRefresh()
   const write = usePlanWrite()
+  const confirmation = useConfirmation()
   const [dirty, setDirty] = useState(false)
   const load = useCallback((signal: AbortSignal) => leaderAccess(clubId, userId, signal), [clubId, userId])
   const read = useEventRead(userId, load, focus.revision)
-  return <section className="event-student-page event-planning-page"><h2>Create Event Plan</h2><Link to={`/clubs/${clubId}`}>Back to Club</Link>
-    <p className="planning-helper">Leader-initiated concept · Arrangements and publication follow separately.</p>
+  return <section className="event-student-page event-planning-page event-management-workspace">
+    <Link className="event-back-link" to={dashboardPath(clubId)}><ArrowLeft size={16} aria-hidden="true" /> My Club Events</Link><h2>Create Event Plan</h2>
     {!read && <p role="status">Checking current Leader access…</p>}{read?.error && <p role="alert">{read.error}</p>}
     {write.error && <p role="alert">{write.error}</p>}
     {write.blocked && <p>Creation may have completed. <Link to={dashboardPath(clubId)}>Check existing plans before intentionally starting another.</Link> No automatic retry was made.</p>}
-    {!read?.error && (read?.data || (!read && dirty)) && <ProposalForm saving={write.busy} onDirty={() => setDirty(true)} initial={emptyConcept} busy={write.busy || write.blocked || !read?.data} submitLabel="Create Leader Plan" cancel={() => navigate(`/clubs/${clubId}`)} save={input => {
-      if (!window.confirm('Create this Leader-initiated plan? Arrangements and publication are separate steps.')) return
-      void write.run(async signal => {
+    {!read?.error && (read?.data || (!read && dirty)) && <ProposalForm saving={write.busy} onDirty={() => setDirty(true)} initial={emptyConcept} busy={write.busy || write.blocked || !read?.data} submitLabel="Create Event Plan" cancel={() => navigate(dashboardPath(clubId))} save={input => {
+      void confirmation.confirm({title:'Create Event Plan',description:'Save the Event concept and continue to arrangements.',confirmLabel:'Create Event Plan'}, () => write.run(async signal => {
         await leaderAccess(clubId, userId, signal)
         if (signal.aborted) throw { code: '42501' }
         return createLeaderPlan(clubId, input)
-      }, result => navigate(planPath(clubId, result), { replace: true }), () => focus.refresh())
+      }, result => navigate(planPath(clubId, result), { replace: true }), () => focus.refresh()))
     }} />}
+    {confirmation.dialog}
   </section>
 }
 
@@ -103,6 +109,7 @@ function Arrangements({ userId, clubId, rawPlan }: { userId: string; clubId: str
   useEffect(()=>()=>applyController.current?.abort(),[])
   const preparePhotos = useRef<(() => Promise<string[] | undefined>) | null>(null)
   const write = usePlanWrite()
+  const confirmation = useConfirmation()
   const [revision, setRevision] = useState(0)
   const [historyPage, setHistoryPage] = useState(0)
   const [venuePage, setVenuePage] = useState(0)
@@ -173,7 +180,7 @@ function Arrangements({ userId, clubId, rawPlan }: { userId: string; clubId: str
       const version = await saveArrangements(data.plan.id, snapshot.version, { ...input, ...(imageIds ? { imageIds } : {}) })
       if (imageIds) { try { await cleanupEventImages(data.plan.id) } catch { /* Explicit cleanup remains available. */ } }
       return version
-    }, () => { setEditor(null); setDirty(false); setStep(2); write.setNotice('Draft saved. You can reopen it from My Club Events → Drafts.'); refresh() }, failed)
+    }, () => { setEditor(null); setDirty(false); setStep(2); write.setNotice('Draft saved.'); refresh() }, failed)
   }
   const reopen = () => {
     if (!data) return
@@ -202,66 +209,80 @@ function Arrangements({ userId, clubId, rawPlan }: { userId: string; clubId: str
     }catch(error){if(!controller.signal.aborted)setValidationError(error&&typeof error==='object'&&'code' in error&&error.code==='SUGGESTED_VENUE_UNAVAILABLE'?'The suggested venue is no longer selectable. No suggested changes were applied. Choose another venue or contact the university.':eventError(error))}
     finally{if(!controller.signal.aborted)setApplying(false);if(applyController.current===controller)applyController.current=null}
   }
-  if(historyOnly)return <section className="event-student-page"><Link to={planPath(clubId,rawPlan)}>Back to Event Arrangements</Link><h2>Approval History</h2>{!read&&<p role="status">Loading review history…</p>}{read?.error&&<p role="alert">{read.error}</p>}{data&&<section className="event-approval-history review-history-timeline">
-        {data.reviewVenueNames===null&&<p>Historical suggested venue names require the review venue-name database update. Saved suggestions remain unchanged.</p>}{!data.history.length && <p>No submissions yet.</p>}{data.history.slice(0, eventPageSize).map(item => <article className="clubs-card" key={item.revision.id}><h4>Revision {item.revision.revision_number} · {item.revision.title}</h4><p>Submitted {malaysiaDate(item.revision.submitted_at)} · {item.is_current_submission?'Current submission':'Historical submission'}</p><ReviewComparison revision={item.revision} review={item.review} originalVenue={data.reviewDisplay?.find(d=>d.revision.id===item.revision.id)?.original_venue_name||item.revision.requested_venue||venueName(item.revision.venue_id)} suggestedVenue={data.reviewVenueNames?.find(n=>n.revision_id===item.revision.id)?.venue_name} reviewer={data.reviewDisplay?.find(d=>d.revision.id===item.revision.id)?.reviewer_name}/></article>)}<CompactPages label="Event page navigation" page={historyPage} more={data.history.length > eventPageSize} busy={write.busy} change={setHistoryPage} />
+  if(historyOnly)return <section className="event-student-page event-planning-page"><Link className="event-back-link" to={planPath(clubId,rawPlan)}><ArrowLeft size={16} aria-hidden="true" /> Arrangements</Link><h2>Approval History</h2>{!read&&<p role="status">Loading review history…</p>}{read?.error&&<p role="alert">{read.error}</p>}{data&&<section className="event-approval-history review-history-timeline">
+        {!data.history.length && <p>No submissions yet.</p>}{data.history.slice(0, eventPageSize).map(item => <article className="clubs-card" key={item.revision.id}><h4>Revision {item.revision.revision_number} · {item.revision.title}</h4><p>Submitted {malaysiaDate(item.revision.submitted_at)} · {item.is_current_submission?'Current submission':'Historical submission'}</p><ReviewComparison revision={item.revision} review={item.review} originalVenue={data.reviewDisplay?.find(d=>d.revision.id===item.revision.id)?.original_venue_name||item.revision.requested_venue||venueName(item.revision.venue_id)} suggestedVenue={data.reviewVenueNames?.find(n=>n.revision_id===item.revision.id)?.venue_name} reviewer={data.reviewDisplay?.find(d=>d.revision.id===item.revision.id)?.reviewer_name}/></article>)}<CompactPages label="Event page navigation" page={historyPage} more={data.history.length > eventPageSize} busy={write.busy} change={setHistoryPage} />
       </section>}</section>
-  return <section className="event-student-page event-planning-page event-management-workspace"><h2>Event Arrangements</h2>
-    <div className="planning-toolbar"><Link to={dashboardPath(clubId)}>My Club Events</Link><IconButton label="Refresh Arrangements" disabled={write.busy} onClick={refresh}><RefreshCw size={18} aria-hidden="true" /></IconButton></div>
+  return <section className="event-student-page event-planning-page event-management-workspace">
+    <Link className="event-back-link" to={dashboardPath(clubId)}><ArrowLeft size={16} aria-hidden="true" /> My Club Events</Link>
+    <div className="planning-toolbar"><h2>Event Arrangements</h2><div className="cl-toolbar">
+      {data && <Link className="cl-icon-button activity-icon-button" to={`${planPath(clubId,rawPlan)}/history`} aria-label="Approval History" title="Approval History"><History size={18} aria-hidden="true" /></Link>}
+      <IconButton label="Refresh Arrangements" disabled={write.busy} onClick={refresh}><RefreshCw size={18} aria-hidden="true" /></IconButton>
+    </div></div>
     {write.notice && <p role="status">{write.notice}</p>}{write.error && <p role="alert">{write.error} No automatic retry was made.</p>}
     {validationError && data && <p role="alert">{validationError}</p>}
     {!read && <p role="status">Loading private arrangements…</p>}{read?.error && <p role="alert">{read.error}</p>}
     {data && <>
-      <p>{data.plan.origin === 'officer' ? `Accepted Officer proposal — ${data.plan.proposer_name_snapshot || 'Name unavailable'}` : 'Leader-initiated plan'}</p>
-      {data.event_id ? <p role="status">This Event is published. <Link to={`/clubs/${clubId}/events/${data.event_id}`}>Open published Event</Link></p> : <span className="clubs-status event-draft-state">{pending ? 'Awaiting University Approval' : editor ? 'Editing draft' : 'Saved draft'}</span>}
-      {feedbackSubmission?.review && planning && <section className="university-feedback" aria-label="University Review Feedback"><h3>University Review Feedback</h3><ReviewComparison revision={feedbackSubmission.revision} review={feedbackSubmission.review} originalVenue={feedbackDetail?.original_venue_name||feedbackSubmission.revision.requested_venue||venueName(feedbackSubmission.revision.venue_id)} suggestedVenue={data.reviewVenueNames?.find(n=>n.revision_id===feedbackSubmission.revision.id)?.venue_name} reviewer={feedbackDetail?.reviewer_name}/>{(feedbackSubmission.review.alternative_venue_id||feedbackSubmission.review.alternative_starts_at)&&<button disabled={disabled} onClick={()=>void applySuggested()}>Apply Suggested Changes</button>}</section>}
+      {data.plan.origin === 'officer' && <p className="planning-helper">Accepted proposal by {data.plan.proposer_name_snapshot || 'Name unavailable'}</p>}
+      {data.event_id ? <p role="status">This Event is published. <Link to={`/clubs/${clubId}/events/${data.event_id}`}>Open published Event</Link></p> : <StatusBadge className="planning-draft-badge" state={pending ? 'pending' : 'draft'} tone={pending || dirty ? 'warning' : 'neutral'}>{dirty ? 'Unsaved changes' : pending ? 'Awaiting University Approval' : data.draft ? 'Saved draft' : 'New draft'}</StatusBadge>}
+      {feedbackSubmission?.review && planning && !pending && <section className="university-feedback" aria-label="University Review Feedback"><h3>University Review Feedback</h3><ReviewComparison compact revision={feedbackSubmission.revision} review={feedbackSubmission.review} originalVenue={feedbackDetail?.original_venue_name||feedbackSubmission.revision.requested_venue||venueName(feedbackSubmission.revision.venue_id)} suggestedVenue={data.reviewVenueNames?.find(n=>n.revision_id===feedbackSubmission.revision.id)?.venue_name} reviewer={feedbackDetail?.reviewer_name}/>{(feedbackSubmission.review.alternative_venue_id||feedbackSubmission.review.alternative_starts_at)&&<ActionButton pending={applying} disabled={disabled} onClick={()=>void applySuggested()}>Apply Suggested Changes</ActionButton>}</section>}
       {pending && <p role="status">The submitted arrangements remain unchanged until reviewed. Editing and saving replaces the pending submission.</p>}
-      {write.blocked && <p>Review the refreshed plan and Approval History before retrying. {editor && 'Discard the stale local draft before editing again.'} <button disabled={write.busy} onClick={() => { if (dirty && !discardPlanningDraft()) return; setEditor(null); setDirty(false); write.acknowledge() }}>Use refreshed state</button></p>}
+      {write.blocked && <p>Review the refreshed plan and Approval History before retrying. <ActionButton disabled={write.busy} onClick={() => { if (dirty && !discardPlanningDraft()) return; setEditor(null); setDirty(false); write.acknowledge() }}>Use refreshed state</ActionButton></p>}
       {!planning && !data.event_id && <p>This plan is not at the arrangements stage.</p>}
-      {planning && <nav className="event-editor-steps" aria-label="Event editor steps">{['Event Details', 'Event Photos', 'Review & Submit'].map((label, index) => <button key={label} type="button" disabled={write.busy} aria-current={step === index ? 'step' : undefined} onClick={() => setStep(index)}>{index + 1}. {label}</button>)}</nav>}
+      {planning && <TabNavigation className="event-editor-steps" aria-label="Event editor steps">{['Details', 'Photos', 'Review & Submit'].map((label, index) => <ActionButton key={label} variant={step === index ? 'secondary' : 'ghost'} disabled={write.busy || applying}
+        aria-current={step === index ? 'step' : undefined} onClick={() => setStep(index)}>{label}</ActionButton>)}</TabNavigation>}
       {planning && editor && <>
-        <p className="event-draft-state">Unsaved changes — Save Draft to keep details and photos.</p>
         {editor.version !== data.plan.version && <p role="alert">This draft is based on an older version. Discard and reopen it before saving.</p>}
         <div ref={detailPanel} hidden={step !== 0}>
           <ArrangementForm planning showErrors={showErrors} fields={{ ...editor.fields, venueRequests: features?.data === true }} change={fields => { setDirty(true); setEditor({ ...editor, fields }); setValidationError('') }} venues={[...(appliedVenue?[appliedVenue]:[]),...(venues?.data?.slice(0,eventPageSize).filter(v=>v.venue_id!==appliedVenue?.venue_id)??[])]} busy={disabled} cancel={() => { if (dirty && !discardPlanningDraft()) return; setEditor(null); setDirty(false); setValidationError(''); setStep(2) }} submitLabel="Continue to Photos" save={() => setStep(1)}  />
           {editor.fields.campusKind === 'on_campus' && <details className="event-optional-lookup"><summary>University venue lookup</summary><p>This directory does not confirm external availability or create a booking.</p>{!venues && <p role="status">Loading venues…</p>}{venues?.error && <p role="alert">{venues.error}</p>}{venues?.data?.length === 0 && <p>No enabled venues on this page.</p>}{venues?.data?.slice(0, eventPageSize).map(venue => <p key={venue.venue_id}>{venue.name}{venue.capacity !== null && ` · Capacity ${venue.capacity}`}</p>)}<CompactPages label="Event page navigation" page={venuePage} more={(venues?.data?.length ?? 0) > eventPageSize} busy={write.busy || !venues} change={setVenuePage} /></details>}
         </div>
       </>}
-      {planning && !editor && step !== 2 && <><p>Open the saved draft to edit details or photos. <button disabled={disabled} onClick={reopen}>Reopen Draft</button></p>{step === 1 && <EventPhotos planId={rawPlan} />}</>}
+      {planning && !editor && step !== 2 && <><div><ActionButton disabled={disabled} onClick={() => { reopen(); setStep(step) }}><Pencil size={16} aria-hidden="true" /> Edit Draft</ActionButton></div>{step === 1 && <EventPhotos planId={rawPlan} />}</>}
     </>}
     {/* Keep the photo child mounted across steps and temporary read revalidation.
         Confirmed access loss, cancellation and account/plan changes unmount it. */}
     {editor && !read?.error && (!data || planning) && <div hidden={!data || !planning || step !== 1}>
       <EventPhotoEditor onDirty={() => setDirty(true)} planId={rawPlan} prepare={preparePhotos} disabled={disabled} revalidating={!data} />
-      <div className="clubs-actions"><button disabled={write.busy} onClick={() => setStep(0)}>Back to Details</button><button className="auth-button" disabled={write.busy} onClick={() => setStep(2)}>Continue to Review</button></div>
+      <div className="clubs-actions"><ActionButton variant="ghost" disabled={write.busy} onClick={() => setStep(0)}><ArrowLeft size={16} aria-hidden="true" /> Details</ActionButton><ActionButton variant="primary" disabled={write.busy} onClick={() => setStep(2)}>Continue to Review</ActionButton></div>
     </div>}
     {data && <>
       {planning && step === 2 && <section className="clubs-card event-arrangement-review" aria-label="Review Event arrangements"><h3>Review &amp; Submit</h3>
         {displayFields ? <>
-          <p>{editor && (dirty || !data.draft) ? 'Preview of unsaved arrangements. Save Draft before submitting or publishing.' : 'Saved arrangements'}</p>
+          {editor && (dirty || !data.draft) && <p>Save the draft before submitting these changes.</p>}
           <h4>{displayFields.title || 'Event title not set'}</h4><p className="proposal-body">{displayFields.description}</p>
           <dl className="planning-summary">
-            <div><dt>Schedule · Malaysia</dt><dd>{malaysiaTimestamp(displayFields.startsLocal) ? malaysiaDate(malaysiaTimestamp(displayFields.startsLocal)!) : 'Start time not set'} – {malaysiaTimestamp(displayFields.endsLocal) ? malaysiaDate(malaysiaTimestamp(displayFields.endsLocal)!) : 'End time not set'}</dd></div>
+            <div><dt>Schedule · Malaysia</dt><dd>{formatDraftSchedule(displayFields)}</dd></div>
             <div><dt>Location</dt><dd>{displayFields.campusKind === 'on_campus' ? `University venue: ${displayFields.requestedVenue || venueName(displayFields.venue)}` : `Off-campus: ${displayFields.location || 'Location not set'}`}</dd></div>
             <div><dt>Audience &amp; registration</dt><dd>{displayFields.audience === 'club' ? 'Club members' : displayFields.audience === 'officers' ? 'Officers and Club Leader' : 'Verified Taylor’s students'} · {displayFields.registrationMode === 'open' ? 'Open registration' : 'Invitation-only'}</dd></div>
             <div><dt>Expected attendance</dt><dd>{displayFields.attendance || 'Not set'}</dd></div>
             <div><dt>Maximum capacity</dt><dd>{displayFields.capacity || 'Not set'}</dd></div>
             <div><dt>Informational fee</dt><dd>RM {Number.isFinite(displayFields.feeMyr) ? displayFields.feeMyr.toFixed(2) : 'Not set'}</dd></div>
           </dl>
-          <details className="event-context-help"><summary>Payment arrangements</summary><p>Payments and refunds are arranged externally. CampusLink does not process payments or verify payment proof.</p></details>
-          <div className="planning-validation">{!!errors.length && <><ul aria-label="Missing Event details">{errors.map(error => <li key={error}><button type="button" onClick={()=>{setFocusMessage(error);setShowErrors(true);setStep(0)}}>{error}</button></li>)}</ul><button type="button" onClick={() => { setShowErrors(true); setStep(0) }}>Complete Event Details</button></>}</div>
-          {editor && (dirty || !data.draft) ? <div className="clubs-actions"><button disabled={write.busy} onClick={() => setStep(0)}>Back to Details</button><button className="auth-button" disabled={disabled || !!errors.length} onClick={saveDraft}>Save Draft</button><button disabled={write.busy} onClick={() => setStep(1)}>Review Photos</button></div> : <>
-            <div className="clubs-actions">{editor && <button disabled={disabled || !!errors.length} onClick={saveDraft}>Save Draft</button>}<button disabled={disabled} onClick={reopen}>Reopen Draft</button><Link to={dashboardPath(clubId)}>My Club Events → Drafts</Link></div>
-            {data.draft?.campus_kind === 'on_campus' ? <><p>The saved arrangements require university approval and external venue availability verification before publication.</p><button className="auth-button" disabled={disabled || !!pending} onClick={() => {
-              if (!window.confirm('Submit these saved arrangements for university approval? This does not publish the Event.')) return
-              void write.run(async signal => { await fresh(data.plan.id, data.plan.version, signal); return submitArrangements(data.plan.id, data.plan.version) }, () => navigate(dashboardPath(clubId, 'pending_approval'), { state: { eventFeedback: 'submitted' } }), failed)
-            }}>Submit for University Approval</button></> : <><p>The current Club Leader can publish these saved off-campus arrangements directly.</p><button className="auth-button" disabled={disabled} onClick={() => {
-              if (!window.confirm('Publish this off-campus Event using the saved arrangements? Eligible students may then discover it.')) return
-              void write.run(async signal => { await fresh(data.plan.id, data.plan.version, signal); return publishOffCampus(data.plan.id, data.plan.version) }, () => navigate(dashboardPath(clubId, 'published'), { state: { eventFeedback: 'published' } }), failed)
-            }}>Publish Event</button></>}
-          </>}
-        </> : <p>No saved arrangements yet. <button onClick={reopen}>Start Event Details</button></p>}
+          {editor && !!errors.length && <ul className="planning-validation" aria-label="Missing Event details">{errors.map(error => <li key={error}><ActionButton variant="ghost" onClick={()=>{setFocusMessage(error);setShowErrors(true);setStep(0)}}>{error}</ActionButton></li>)}</ul>}
+          <div className="clubs-actions">
+            {editor && (dirty || !data.draft) ? <ActionButton variant="primary" pending={write.busy} disabled={disabled} onClick={saveDraft}>Save Draft</ActionButton> : <>
+              <ActionButton disabled={disabled} onClick={reopen}><Pencil size={16} aria-hidden="true" /> Edit Draft</ActionButton>
+              {!pending && data.draft && <ActionButton variant="primary" pending={write.busy} disabled={disabled || dirty} onClick={() => {
+                const university = data.draft?.campus_kind === 'on_campus'
+                const title = university ? 'Submit for University Approval' : 'Publish Event'
+                void confirmation.confirm({
+                  title, confirmLabel: title,
+                  description: university ? 'Send the saved arrangements for approval and venue verification. The Event remains unpublished during review.' : 'Publish these saved off-campus arrangements to eligible students.',
+                }, () => write.run(async signal => {
+                  await fresh(data.plan.id, data.plan.version, signal)
+                  return university ? submitArrangements(data.plan.id, data.plan.version) : publishOffCampus(data.plan.id, data.plan.version)
+                }, () => navigate(dashboardPath(clubId, university ? 'pending_approval' : 'published'), { state: { eventFeedback: university ? 'submitted' : 'published' } }), failed))
+              }}>{data.draft.campus_kind === 'on_campus' ? 'Submit for University Approval' : 'Publish Event'}</ActionButton>}
+            </>}
+          </div>
+        </> : <div><ActionButton onClick={reopen}>Start Event Details</ActionButton></div>}
       </section>}
-      <Link className="clubs-secondary" to={`${planPath(clubId,rawPlan)}/history`}>Approval History</Link>
     </>}
+    {confirmation.dialog}
   </section>
+}
+
+function formatDraftSchedule(fields: ArrangementFields) {
+  const start = malaysiaTimestamp(fields.startsLocal), end = malaysiaTimestamp(fields.endsLocal)
+  return start && end ? `${malaysiaDate(start)} – ${malaysiaRangeEnd(start,end)}` : 'Schedule incomplete'
 }

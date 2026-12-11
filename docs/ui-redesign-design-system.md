@@ -172,3 +172,11 @@ Use Midnight Blue surfaces across all workspaces. Light uses background `#F8FAFC
 Use background and text colour for active tabs and action hover states. Preserve underlines in prose, visible keyboard focus and meaningful form, calendar and table boundaries. Use compact shared actions, with at least 44px touch targets on narrow or touch layouts. Show the date once when a time range starts and ends on the same Malaysia calendar day.
 
 Open Officer permissions from the named record’s contextual menu. Keep Club and Event groups in one editor and identify the appointment by name and position. Show partial-write feedback separately from success and reload the saved permissions before retrying.
+
+### Attendance and Event planning
+
+Use a visible 36–40px roster search field, an icon filter and compact paginated records. Show a direct check-in action only while authorized. Group Leader correction in the record menu and require a reason. Use neutral totals and “No current check-in” for missing or corrected records. Keep activity history accessible as a separate record.
+
+Use compact proposal and Event records with a status badge and chevron. Keep university decision actions visible and group secondary actions in menus. Retain reasons and version information in the chronological history. In the planning editor, keep Details, Photos and Review & Submit content-width. Give date/time controls fixed-height layout, keep related fields aligned and stack sections on mobile. Indicate the cover in the photo strip and use one menu per thumbnail for reordering and removal.
+
+Keep unsaved changes visible and require a successful save before submission. Show the administrator’s reason and the changed suggested values next to the original schedule. Keep Approval History as a separate destination. A suggested venue or time still requires approval.

@@ -1208,7 +1208,7 @@ Production build, lint, TypeScript and 44 automated tests passed. Headless Edge 
 ### Consolidated production UI correction
 
 - [x] Batch 1 — Global design corrections. Independently approved.
-- [ ] Batch 2 — Event proposal and creation. Paused for the three priority Event corrections.
+- [x] Batch 2 — Event proposal and creation. Ready for independent review.
 - [ ] Batch 3 — University Event review.
 - [ ] Batch 4 — Event management and lifecycle.
 - [ ] Batch 5 — Participation, invitations and attendance.
@@ -1225,8 +1225,8 @@ Batch 1 validation covered build, lint, TypeScript and 44 frontend tests. Headle
 
 - [x] Correction 1 — Officer Event discovery. Independently approved.
 - [x] Correction 2 — Individual Officer permission editor. Independently approved. Hosted verification remains outstanding.
-- [x] Correction 3 — Dedicated Attendance destination, operational tools, and activity history. Awaiting independent review.
-- [ ] Complete attendance roster and status filters. Requires an approved, scoped backend read.
+- [x] Correction 3 — Dedicated Attendance destination, operational tools, and activity history. Independently reviewed.
+- [x] Complete attendance roster and status filters. Migration prepared and tested locally. Hosted deployment requires separate approval.
 
 The repository's `discover_club_events` started period returns both ongoing Events and elapsed scheduled starts awaiting actual commencement. The frontend now accepts both with distinct labels. Club Management checks per-Event capabilities across a bounded discovery window and keeps a continuation when more candidates remain. The Propose Events permission controls proposal actions only. The existing server checks continue to use accepted appointments, current membership, assigned permissions, Event audience and lifecycle. Build, lint, seven focused suites and synthetic Edge role checks passed. [Correction 1 screenshots](https://github.com/ShadmanMahmud/campuslink_ui_review/tree/main/priority-event-correction-1/current)
 
@@ -1236,4 +1236,12 @@ The Officers directory now opens one editor per accepted, eligible appointment. 
 
 The mandatory [UI design contract](ui-design-contract.md) governs frontend verification. Correction 3 applies it to Attendance. Existing ordinary listing filters and page-specific layout corrections remain on the consolidated recovery checklist.
 
-Attendance shows authorized totals, participant lookup, eligible check-in and correction, and paginated activity. Participation retains registration and walk-in controls. Read-only states preserve the available history, and access is rechecked on refresh. The existing reads do not provide an attendance roster. [Proposed read contract](event-attendance-roster-proposal.md) · [Correction 3 screenshots](https://github.com/ShadmanMahmud/campuslink_ui_review/tree/main/priority-event-correction-3/current)
+Attendance opens on the paginated roster with name or exact Student ID lookup, status filters, registration type and effective check-in times. Ongoing check-in and Leader correction still use existing writes. Frozen, completed and cancelled records remain inspectable within existing authorization. Confirmed counts include walk-ins and the partial-record warning remains visible. If the RPC is absent, the tab retains its authorized participant lookup and activity history. [Read contract and deployment steps](event-attendance-roster-proposal.md)
+
+### Event proposal and creation
+
+The Proposal Directory uses compact status filtering and title or submitter search within the authorized page. Detail records group proposal facts and show human-readable decisions and versions. Edit and Cancel sit in the proposal menu. Accept, Reject and Cancel use the shared confirmation sheet with the existing reason requirements.
+
+My Club Events uses linked records across Drafts, Pending Approval, Published, Needs Attention and History. Cancelled rows open the historical view. Direct Leader plans and accepted Officer proposals use a three-step editor with compact fields, private photo controls and a saved-arrangements submission summary. An unsaved draft cannot be submitted. Suggested venue and time changes stay local until saved, and the pending review status follows successful resubmission.
+
+Local SQL checks cover roster authorization, lifecycle, pagination, check-in corrections and visibility after revocation. Mocked frontend regressions cover the Officer and Leader proposal flows, photo save, university feedback and resubmission. The independent visual evidence uses synthetic data with production components. [Attendance and planning screenshots](https://github.com/ShadmanMahmud/campuslink_ui_review/tree/main/event-attendance-and-planning/current)

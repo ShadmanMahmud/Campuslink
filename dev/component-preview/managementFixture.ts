@@ -30,9 +30,14 @@ export function managementPreviewPath(surface: string | null, club?: string | nu
     events: root + '/my-events?tab=published',
     proposals: maker + '/event-proposals',
     'create-proposal': maker + '/event-proposals/new',
+    'proposal-details': maker + '/event-proposals/' + conceptId,
     'leader-plan': root + '/event-plans/new',
     'pending-approval': root + '/my-events?tab=pending_approval',
+    drafts: root + '/my-events?tab=drafts',
+    'event-attention': root + '/my-events?tab=needs_attention',
+    'event-history': root + '/my-events?tab=history',
     arrangements: root + '/event-plans/' + draftId + '/arrangements',
+    'approval-history': root + '/event-plans/' + draftId + '/arrangements/history',
     'event-details': root + '/events/' + eventFixtureId(1) + '/manage',
     participants: root + '/events/' + eventFixtureId(1) + '/manage?tab=participation',
     attendance: maker + '/events/' + live + '/manage?tab=attendance',
@@ -109,11 +114,22 @@ export function createManagementFixture(scenario: string | null) {
   }
   const draft: Row = { plan_id: draftId, ...concept, ...schedule, submitted_revision_id: null, submitted_plan_version: null, updated_at: date }
   const revision = { id: revisionId, plan_id: draftId, revision_number: 1, base_revision_id: null, ...concept, ...schedule, submitted_at: date }
+  const suggestedVenue = eventFixtureId(145)
+  const feedback = scenario === 'batch2-feedback' ? {
+    revision_id: revisionId, decision: 'changes_requested', reviewer_name_snapshot: 'Nadia Lim', reviewed_at: date,
+    reason: 'The Student Centre is booked. Use the Workshop Studio and start an hour later.',
+    availability_checked_at: null, availability_reference: null, alternative_venue_id: suggestedVenue,
+    alternative_starts_at: '2026-12-13T05:00:00Z', alternative_ends_at: '2026-12-13T07:00:00Z',
+  } : null
+  if (feedback) Object.assign(draft, { submitted_revision_id: revisionId, submitted_plan_version: 1 })
+  let submission = feedback ? { revision, review: feedback as typeof feedback | null, plan_id: draftId, plan_version: 1, origin: 'leader', proposer_name:'Aisha Tan', is_current_submission: true } : null
   const proposal: Row = {
     proposal_id: conceptId, club_id: makers, proposer_name: 'Aisha Tan', ...concept, title: 'Student Maker Showcase',
     status: 'pending_concept', version: 1, created_at: date, updated_at: date, closed_at: null, concept_decision: null,
     deciding_leader_name: null, decided_at: null, rejection_reason: null, can_edit: true, can_cancel: true, can_review: false,
   }
+  const proposalHistory: Row[] = [{ action: 'concept_created', actor_name: 'Amir Rahman', recorded_at: date, reason: null, previous_version: null, resulting_version: 1 }]
+  const planningArgs = (a: Row) => Object.fromEntries(Object.entries(a).filter(([key]) => !['p_plan_id','p_expected_version','p_image_ids'].includes(key)).map(([key,value]) => [key.slice(2),value]))
 
   const dashboard = (tab: string, plan: string, title: string, event: string | null, status: string | null) => ({
     plan_id: plan, event_id: event, category: tab, title, effective_status: status, origin: 'leader', proposer_name: 'Aisha Tan',
@@ -170,6 +186,7 @@ export function createManagementFixture(scenario: string | null) {
         submit_club_event_proposal: event('proposal'),
         get_club_event_execution: leader(club) || eventFlags.slice(1).some(event),
         get_club_event_execution_history: event('attendance'),
+        get_club_event_attendance_roster: event('attendance'),
         get_club_event_participants: event('removal'), search_club_event_participants: event('removal'),
         get_club_event_invitations: event('invitations') || event('withdrawal'),
         search_club_event_invite_candidates: event('invitations') && open,
@@ -250,10 +267,23 @@ export function createManagementFixture(scenario: string | null) {
           can_start: leader(club) && state === 'active', can_control: leader(club) && commenced,
           can_check_in: attend && commenced, can_correct: leader(club) && commenced, can_search_attendance: attend,
           can_walk_in: event('walk_ins') && open && a.p_event_id !== eventFixtureId(2),
-          invitation_only: a.p_event_id === eventFixtureId(2), fee_myr: 0, confirmed: 1 + Number(walkInRecorded), occupied: 2,
-          walk_ins: leader(club) ? Number(walkInRecorded) : null, checked_in: attend ? Number(hasCheckIn) : null, historical_attendees: attend ? Number(hasCheckIn) : null,
+          invitation_only: a.p_event_id === eventFixtureId(2), fee_myr: 0, confirmed: 2 + Number(walkInRecorded), occupied: 3,
+          walk_ins: leader(club) ? 1 + Number(walkInRecorded) : null, checked_in: attend ? 1 + Number(hasCheckIn) : null, historical_attendees: attend ? 1 + Number(hasCheckIn) : null,
         })
-        case 'get_club_event_execution_history': return result(hasCheckIn && !a.p_offset ? [{ action: 'check_in', recorded_at: completed ? startedAt : server, actor: 'Aisha Tan', participant: 'Maya Wong', reason: null, settings: null }] : [])
+        case 'get_club_event_execution_history': return result(a.p_offset ? [] : [
+          ...(hasCheckIn ? [{ action: 'check_in', recorded_at: completed ? startedAt : server, actor: 'Aisha Tan', participant: 'Maya Wong', reason: null, settings: null }] : []),
+          { action: 'check_in', recorded_at: startedAt, actor: 'Aisha Tan', participant: 'Alex Wong', reason: null, settings: null },
+        ])
+        case 'get_club_event_attendance_roster': {
+          const q = String(a.p_search ?? '').toLowerCase()
+          const rows = [
+            { registration_id: attendanceId, display_name: 'Maya Wong', checked_in: hasCheckIn, checked_in_at: hasCheckIn ? startedAt : null, walk_in: false },
+            { registration_id: eventFixtureId(114), display_name: 'Alex Wong', checked_in: true, checked_in_at: startedAt, walk_in: true },
+          ]
+          return result(rows.filter((row,index) => (!q || (a.p_exact ? q === `preview00${index + 1}` : row.display_name.toLowerCase().includes(q)))
+            && (a.p_filter === 'all' || row.checked_in === (a.p_filter === 'checked_in'))
+            && (!a.p_after || row.registration_id > String(a.p_after))).slice(0,Number(a.p_limit)))
+        }
         case 'register_club_event_walk_in': walkInRecorded = true; if (a.p_check_in) checked = true; return result(null)
         case 'search_club_event_execution_people': {
           const name = a.p_walk_in ? 'Alex Wong' : 'Maya Wong'
@@ -317,17 +347,57 @@ export function createManagementFixture(scenario: string | null) {
           dashboard('published', eventFixtureId(100), 'Trail Skills Workshop', eventFixtureId(1), 'active'),
           dashboard('published', eventFixtureId(104), 'Campus Nature Walk', eventFixtureId(3), 'active'),
         ].filter(row => row.title.toLowerCase().includes(String(a.p_search ?? '').toLowerCase())))
-        if (a.p_tab === 'pending_approval') return result([dashboard('pending_approval', approvalId, 'Map Reading Clinic', null, null)])
+        if (a.p_tab === 'pending_approval') return result([dashboard('pending_approval', approvalId, 'Map Reading Clinic', null, null),
+          ...(submission?.is_current_submission && !submission.review ? [dashboard('pending_approval',draftId,String(workingPlan.title),null,null)] : [])])
         if (a.p_tab === 'drafts') return result([dashboard('drafts', draftId, String(workingPlan.title), null, null)])
-        if (a.p_tab === 'history') return result([dashboard('history', eventFixtureId(106), 'Weekend Orientation Walk', eventFixtureId(1), 'completed')])
+        if (a.p_tab === 'history') return result([dashboard('history', eventFixtureId(106), 'Weekend Orientation Walk', eventFixtureId(1), 'completed'),
+          dashboard('history',eventFixtureId(109),'Riverside Skills Walk',eventFixtureId(8),'cancelled')])
+        if (a.p_tab === 'needs_attention' && submission?.review) return result([{...dashboard('needs_attention',draftId,String(workingPlan.title),null,null), submitted_revision_id:revisionId, initial_decision:'changes_requested', initial_reason:submission.review.reason}])
         return result([])
       }
-      case 'get_club_event_proposals': return result(a.p_club_id === makers && (!a.p_status || a.p_status === 'pending_concept') ? [proposal] : [])
-      case 'get_club_event_proposal': return result(a.p_proposal_id === conceptId ? [proposal] : [])
+      case 'get_club_event_proposals': return result(a.p_club_id === makers && (!a.p_status || a.p_status === proposal.status)
+        ? [{ ...proposal, proposer_name: leader(makers) ? 'Amir Rahman' : proposal.proposer_name }] : [])
+      case 'get_club_event_proposal': return result(a.p_proposal_id === conceptId ? [{ ...proposal, proposer_name: leader(makers) ? 'Amir Rahman' : proposal.proposer_name,
+        can_review: leader(makers) && proposal.status === 'pending_concept',
+        can_edit: !leader(makers) && proposal.status === 'pending_concept',
+        can_cancel: !leader(makers) && proposal.status === 'pending_concept' }] : [])
+      case 'get_club_event_proposal_history': return result(a.p_offset ? [] : proposalHistory)
       case 'submit_club_event_proposal': Object.assign(proposal, { title: a.p_title, description: a.p_description }); return result(conceptId)
-      case 'create_leader_event_plan': Object.assign(workingPlan, { title: a.p_title, description: a.p_description }); return result(draftId)
-      case 'get_club_event_arrangements': return result({ plan: { ...workingPlan, id: a.p_plan_id }, draft: { ...draft, plan_id: a.p_plan_id }, event_id: null })
-      case 'get_club_event_venues': return result([{ venue_id: schedule.venue_id, name: 'Student Centre', capacity: 30, enabled: true, version: 1, availability_source: 'manual', availability_reference: null }])
+      case 'review_club_event_proposal': {
+        const accepted = a.p_decision === 'accept'
+        Object.assign(proposal, { status:accepted ? 'arrangements' : 'rejected', version:2, decided_at:date, concept_decision:accepted?'accepted':'rejected', deciding_leader_name:'Aisha Tan', rejection_reason:accepted?null:a.p_reason })
+        proposalHistory.unshift({ action:accepted?'concept_accepted':'concept_rejected', actor_name:'Aisha Tan', recorded_at:date, reason:a.p_reason, previous_version:1, resulting_version:2 })
+        return result(2)
+      }
+      case 'create_leader_event_plan': Object.assign(workingPlan, planningArgs(a), { club_id: a.p_club_id }); return result(draftId)
+      case 'get_club_event_arrangements': {
+        const fromProposal = a.p_plan_id === conceptId
+        return result({ plan: { ...workingPlan, ...(fromProposal ? { ...proposal, club_id:makers, origin:'officer', proposer_name_snapshot:'Amir Rahman' } : {}), id: a.p_plan_id },
+          draft: { ...draft, plan_id: a.p_plan_id }, event_id: null })
+      }
+      case 'save_club_event_arrangements': case 'save_club_event_arrangements_request': case 'save_club_event_arrangements_media': {
+        const version = Number(a.p_expected_version) + 1
+        const fields = planningArgs(a)
+        Object.assign(workingPlan,fields,{version})
+        if (a.p_plan_id === conceptId) Object.assign(proposal,fields,{version})
+        Object.assign(draft,fields,{ submitted_revision_id:null, submitted_plan_version:null })
+        if (submission) submission.is_current_submission = false
+        return result(version)
+      }
+      case 'submit_club_event_arrangements': {
+        const version = Number(a.p_expected_version) + 1
+        Object.assign(workingPlan,{version})
+        Object.assign(draft,{submitted_revision_id:revisionId,submitted_plan_version:version})
+        submission = { revision:{...revision,...draft,plan_id:String(a.p_plan_id),revision_number:2}, review:null, plan_id:String(a.p_plan_id), plan_version:version,origin:'leader',proposer_name:'Aisha Tan',is_current_submission:true }
+        return result(revisionId)
+      }
+      case 'get_club_event_submission': return result(submission)
+      case 'get_club_event_submissions': return result(submission && a.p_plan_id === submission.plan_id && !a.p_offset ? [submission] : [])
+      case 'get_club_event_review_venue_names': return result([{revision_id:revisionId,venue_name:'Workshop Studio'}])
+      case 'get_club_event_review_display': return result(submission ? [{revision:submission.revision,club_name:'Campus Hiking Club',original_venue_name:'Student Centre',alternative_venue_name:'Workshop Studio',review:submission.review,reviewer_name:'Nadia Lim'}] : [])
+      case 'get_club_event_media_features': return result(true)
+      case 'get_club_event_images': if (a.p_plan_id) return result([{image_id: eventFixtureId(151),path:'event-preview-one',mime_type:'image/png',position:0}]); return undefined
+      case 'get_club_event_venues': return result([[schedule.venue_id,'Student Centre'],[suggestedVenue,'Workshop Studio']].map(([venue_id,name]) => ({ venue_id, name, capacity: 30, enabled: true, version: 1, availability_source: 'manual', availability_reference: null })))
       case 'get_club_event_capabilities': return result(capabilities(a.p_event_id))
       case 'get_club_event_lifecycle': return result({ event_id: a.p_event_id, version: 1, club_status: 'active',
         status: a.p_event_id === live ? 'started' : 'active', frozen_at: null, freeze_deadline: null, inactive_club_deadline: null,

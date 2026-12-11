@@ -49,6 +49,6 @@ assert.ok(detail.includes('!about &&'));assert.ok(detail.includes('<EventDiscove
 const membership=await readFile('src/clubs/ClubMembership.tsx','utf8')
 assert.ok(membership.includes('term.expires_at'));assert.ok(membership.includes('permissions?.can_post'))
 const form=await readFile('src/clubs/events/ArrangementForm.tsx','utf8')
-assert.ok(form.includes('Search university venues'));assert.ok(form.includes('No university venues are loaded'))
+assert.ok(form.includes('Search venues'));assert.ok(form.includes('No university venues are loaded'))
 assert.ok(form.includes('step="60"'));assert.ok(!form.includes('step="0.001"'))
 console.log('PASS Club breadcrumb, Home/About routes, global separation, authorized feed reuse, membership dates, venue and minute input structure')
