@@ -72,7 +72,7 @@
 }
 .marketplace-create:hover { background: var(--cl-primary-hover); }
 .marketplace-banner .marketplace-create { color: var(--cl-midnight); background: var(--cl-editorial-banner-text); }
-.marketplace-banner .marketplace-create:hover { text-decoration: underline; }
+.marketplace-banner .marketplace-create:hover { filter: brightness(.95); }
 .marketplace-banner .marketplace-create:focus-visible { outline-color: var(--cl-editorial-banner-text); }
 
 .marketplace .marketplace-filters {
@@ -249,7 +249,7 @@
   overflow-wrap: anywhere;
 }
 .listing-card-link { display: block; color: inherit; border-radius: inherit; text-decoration: none; }
-.listing-card-link:hover h2 { text-decoration: underline; text-underline-offset: .18em; }
+.listing-card-link:hover h2 { color: var(--cl-link); }
 .listing-photo {
   position: relative;
   display: grid;
@@ -312,7 +312,7 @@
   font: inherit;
   font-weight: 620;
 }
-.listing-back:hover:not(:disabled) { text-decoration: underline; text-underline-offset: .18em; }
+.listing-back:hover:not(:disabled) { background: var(--cl-hover); }
 .listing-details { display: grid; gap: var(--cl-space-3); min-width: 0; }
 .listing-detail-heading, .listing-detail-section, .listing-gallery, .listing-editor-section, .marketplace-state {
   border: 1px solid var(--cl-border);

@@ -12,7 +12,7 @@
 .event-time-zone { display: block; color: var(--cl-text-secondary); }
 .event-student-page .clubs-card p { margin: 0; }
 .event-student-page button { min-height: 2.75rem; }
-.events-admin-nav { border-bottom: 1px solid var(--cl-border); padding-bottom: 0.75rem; }
+.events-admin-nav { margin-block-end: var(--cl-space-2); }
 @media (max-width: 40rem) {
   .activity-hub .clubs-nav a, .events-admin-nav a { min-height: 2.75rem; display: inline-flex; align-items: center; }
 }
@@ -75,7 +75,7 @@
 .admin-review-overview h4 { font-size: 1.2rem; margin-block: .5rem; }
 .admin-review-photos { margin-block: 1.5rem; }
 .admin-event-detail-card { padding: 1.25rem; }
-.event-optional-lookup, .event-approval-history { margin-block: 1rem; border-top: 1px solid var(--cl-border); padding-top: 1rem; }
+.event-optional-lookup, .event-approval-history { margin-block: var(--cl-space-4); }
 .event-optional-lookup summary, .event-approval-history summary { cursor: pointer; font-weight: 650; }
 .leader-event-dashboard article, .event-arrangement-review { overflow-wrap: anywhere; }
 .venue-buffer-settings { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--cl-border); }
@@ -135,7 +135,7 @@
 .admin-review-help p { margin-top:.75rem; line-height:1.65; }
 .admin-review-alternatives { font-size:.8rem; }
 .admin-review-alternatives[open] { display:grid; gap:.75rem; }
-.admin-review-tabs a[aria-current="page"] { background:var(--cl-primary); color:var(--cl-on-primary); }
+.admin-review-tabs a[aria-current="page"] { background:var(--cl-selected); color:var(--cl-link); }
 .admin-page-heading h2 { margin:0 0 .4rem; }
 .admin-page-heading p { margin:0; color:var(--cl-text-secondary); }
 .admin-venue-empty { display:grid; justify-items:center; gap:.8rem; text-align:center; border:1px dashed var(--cl-border-control); border-radius:1rem; padding:3rem 1.5rem; background:var(--cl-surface); }

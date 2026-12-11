@@ -2,7 +2,9 @@
 .management-record + .management-record { margin-block-start: 5px; }
 .management-record-row { display: flex; align-items: center; min-width: 0; gap: 4px; }
 .management-record-summary { display: flex; flex: 1; align-items: center; gap: 10px; padding-block: 9px; min-width: 0; min-height: 44px; color: var(--cl-text); text-decoration: none; }
-a.management-record-summary:hover .management-record-text > :is(h2,h3,h4) { color: var(--cl-link); text-decoration: underline; text-underline-offset: 3px; }
+a.management-record-summary:hover { color: var(--cl-link); text-decoration: none; }
+.management-record:has(a.management-record-summary:hover) { background: var(--cl-hover); }
+a.management-record-summary:focus-visible { border-radius: var(--cl-radius-control); outline-offset: 1px; }
 .management-record-text { display: grid; gap: 2px; min-width: 0; flex: 1; overflow-wrap: anywhere; }
 .management-record .management-record-text > :is(h2,h3,h4) { margin: 0; font-size: var(--cl-type-body); font-weight: 680; line-height: 1.35; }
 .management-record-meta { color: var(--cl-text-secondary); font-size: var(--cl-type-meta); }

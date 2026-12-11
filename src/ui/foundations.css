@@ -1,6 +1,26 @@
-/* Baseline styles for native controls and existing shared feedback patterns. */
+/* Low-specificity defaults let feature forms retain their own layout. */
+:where(.workspace-shell) :where(button:not([class])) {
+  min-block-size: var(--cl-control-height);
+  max-inline-size: 100%;
+  justify-self: start;
+  padding: 5px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--cl-radius-control);
+  background: var(--cl-surface-secondary);
+  color: var(--cl-text);
+  font: 600 var(--cl-type-body)/1.4 var(--cl-font);
+}
+:where(.workspace-shell) :where(button:not([class]):hover:not(:disabled)) { background: var(--cl-hover); }
+:where(.workspace-shell) :where(button:not([class]):disabled) { opacity: .65; cursor: not-allowed; }
 :where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), select, textarea) {
-  max-width: 100%;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  min-block-size: var(--cl-control-height);
+  padding: 5px 9px;
+  border: 1px solid var(--cl-border-control);
+  border-radius: var(--cl-radius-control);
+  font: inherit;
+  line-height: 1.4;
   color: var(--cl-text);
   background: var(--cl-surface);
 }
@@ -17,9 +37,16 @@
   background: var(--cl-elevated);
 }
 :where(dialog)::backdrop { background: var(--cl-backdrop); }
-.cl-confirmation[open] { animation: cl-dialog-entry var(--cl-motion-fast) ease-out; }
-.cl-confirmation button:hover:not(:disabled) { box-shadow: inset 0 0 0 1px currentColor; }
-@keyframes cl-dialog-entry { from { opacity: 0; transform: translateY(4px); } }
+:where(input[type="date"], input[type="time"], input[type="datetime-local"]) { inline-size: fit-content; }
+:where(textarea) { resize: vertical; }
+:where(input[type="checkbox"], input[type="radio"]) { accent-color: var(--cl-primary); }
+@media (max-width: 40rem), (pointer: coarse) {
+  :where(.workspace-shell) :where(button:not([class])),
+  :where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), select, textarea) {
+    min-block-size: var(--cl-touch-target);
+  }
+  :where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), select, textarea) { font-size: max(16px, 1em); }
+}
 
 .profile-success[role="status"] {
   padding: var(--cl-space-2) var(--cl-space-3);

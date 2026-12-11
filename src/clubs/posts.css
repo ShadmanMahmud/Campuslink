@@ -31,7 +31,7 @@
 .post-club-link { font-size:.9rem; font-weight:600; }
 .activity-post-card > .post-body,.post-detail > .post-body { font-size:.92rem; line-height:1.65; margin:.6rem 0; }
 .activity-post-card a:not(.post-body a),.post-detail a:not(.post-body a) { text-decoration:none; }
-.activity-post-card a:not(.post-body a):hover,.post-detail a:not(.post-body a):hover { color:var(--cl-link); text-decoration:underline; }
+.activity-post-card a:not(.post-body a):hover,.post-detail a:not(.post-body a):hover { color:var(--cl-link); text-decoration:none; }
 .activity-post-card a:focus-visible,.post-detail a:focus-visible,.post-options summary:focus-visible { outline:2px solid var(--cl-focus); outline-offset:3px; }
 .post-detail-navigation,.post-detail-header { display:flex; align-items:center; justify-content:space-between; gap:.6rem; }
 .post-detail-navigation { margin-bottom:.65rem; font-size:.8rem; }

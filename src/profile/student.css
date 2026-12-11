@@ -133,9 +133,7 @@
   font-weight: 640;
   text-decoration: none;
 }
-.student-profile-links a[data-tone="sage"] { color: var(--cl-editorial-sage-ink); background: var(--cl-editorial-sage-surface); }
-.student-profile-links a[data-tone="amber"] { color: var(--cl-editorial-amber-ink); background: var(--cl-editorial-amber-surface); }
-.student-profile-links a:hover { text-decoration: underline; text-underline-offset: .18em; }
+.student-profile-links a:hover { background: var(--cl-hover); color: var(--cl-link); }
 .student-profile-loading h1 { margin: 0 0 var(--cl-space-3); font-size: var(--cl-editorial-display); }
 
 @container editorial-grid (min-width: 34rem) {

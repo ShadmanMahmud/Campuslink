@@ -89,10 +89,8 @@
   text-decoration: none;
 }
 
-.clubs-nav a[aria-current='page'],
-.clubs-nav a:hover {
-  background: var(--cl-border);
-}
+.clubs-nav a:hover, .clubs-secondary:hover:not(:disabled) { background: var(--cl-hover); }
+.clubs-nav a[aria-current='page'] { background: var(--cl-selected); color: var(--cl-link); }
 
 .clubs-secondary {
   border: 1px solid var(--cl-border-control);
@@ -167,25 +165,23 @@
 }
 
 .clubs-status {
-  padding: 0.25rem 0.6rem;
+  padding: 2px 7px;
   border-radius: 0.4rem;
-  background: var(--cl-warning-bg);
-  color: var(--cl-warning);
-  font-size: 0.875rem;
+  background: var(--cl-surface-secondary);
+  color: var(--cl-text-secondary);
+  font-size: var(--cl-type-meta);
   font-weight: 650;
   text-transform: capitalize;
 }
 
-.clubs-status[data-status='approved'],
-.clubs-status[data-status='active'] {
-  background: var(--cl-border);
-  color: var(--cl-link);
+.clubs-status:is([data-status='approved'],[data-status='accepted']) {
+  background: var(--cl-success-bg);
+  color: var(--cl-success);
 }
 
-.clubs-status[data-status='archived'],
-.clubs-status[data-status='withdrawn'] {
-  background: var(--cl-surface-secondary);
-  color: var(--cl-text-secondary);
+.clubs-status:is([data-status='pending'],[data-status='pending_concept'],[data-status='frozen'],[data-status='suspended']) {
+  background: var(--cl-warning-bg);
+  color: var(--cl-warning);
 }
 
 .clubs-leader {
@@ -215,7 +211,7 @@
   text-transform: capitalize;
 }
 
-.clubs-status[data-status='rejected'] {
+.clubs-status:is([data-status='rejected'],[data-status='cancelled']) {
   background: var(--cl-error-bg);
   color: var(--cl-error);
 }
@@ -318,9 +314,9 @@
   border: 1px solid var(--cl-border);
   border-radius: 0.4rem;
 }
-.club-admin-tabs { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: 1rem 1.5rem; }
-.club-admin-tabs a[aria-current="page"] { background: var(--cl-primary); color: var(--cl-on-primary); }
-.club-admin-tabs a:focus-visible { outline: 3px solid var(--cl-border-control); outline-offset: 3px; }
+.club-admin-tabs { display: flex; flex-wrap: wrap; gap: var(--cl-space-1); margin-block: var(--cl-space-2) var(--cl-space-3); }
+.club-admin-tabs a[aria-current="page"] { background: var(--cl-selected); color: var(--cl-link); }
+.club-admin-tabs a:focus-visible { outline: 2px solid var(--cl-focus); outline-offset: -2px; }
 .club-history-details { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,15rem),1fr)); gap: .75rem; }
 .club-history-details dt { font-weight: 600; }
 .club-history-details dd { margin: .2rem 0 0; overflow-wrap: anywhere; }

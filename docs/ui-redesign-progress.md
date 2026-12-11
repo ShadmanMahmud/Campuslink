@@ -1204,3 +1204,19 @@ The follow-up tightened Application History, Event Management, the Venue Directo
 Event proposal, plan and revision forms group concept, venue, schedule and admission fields. Student detail distinguishes upcoming, ongoing, frozen and cancelled Events. Cancelled Events offer a separate personal record or organizer cohort view according to existing access. Participant and invitation lists use compact records, and university review, venue alternatives, lifecycle and audit history retain their own controls and warnings.
 
 Production build, lint, TypeScript and 44 automated tests passed. Headless Edge exercised 19 synthetic views at 1440px and 390px across Light and Dark, plus the normal unauthenticated Event review redirect at localhost:5173. Hosted Event actions, venue availability and Supabase permissions require separate verification. The existing participation contract provides no waitlist state. [Event screenshot inventory](https://github.com/ShadmanMahmud/campuslink_ui_review/tree/main/event-system-ui-recovery/current)
+
+### Consolidated production UI correction
+
+- [x] Batch 1 — Global design corrections. Midnight Blue workspace surfaces, neutral statistics, compact shared controls, surface-based tabs, meaningful status colours and Malaysia-time schedule ranges.
+- [ ] Batch 2 — Event proposal and creation. Awaiting independent Batch 1 review.
+- [ ] Batch 3 — University Event review.
+- [ ] Batch 4 — Event management and lifecycle.
+- [ ] Batch 5 — Participation, invitations and attendance.
+- [ ] Batch 6 — Student Event experience.
+- [ ] Batch 7 — University venue management.
+- [ ] Batch 8 — Club and university administration.
+- [ ] Batch 9 — Final production integration review.
+
+The earlier Event System recovery is the baseline for Batches 2–6, including cancelled participation records and role-dependent operations. The master brief still governs the outstanding workflow changes. [Batch 1 review screenshots](https://github.com/ShadmanMahmud/campuslink_ui_review/tree/main/consolidated-correction-batch-1/current)
+
+Batch 1 validation covered build, lint, TypeScript and 44 frontend tests. Headless Edge inspected 15 synthetic production views at 1440px and 390px across Light and Dark, including computed palette values, tab borders, card hover and mobile search focus. Hosted sessions and Supabase reads were outside this verification.

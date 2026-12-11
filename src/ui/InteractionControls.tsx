@@ -28,10 +28,17 @@ export function ResultState({ kind, children, retry, retryLabel = 'Retry', class
   </div>
 }
 
-export function StatusBadge({ state, tone = 'neutral', children, className = '' }: {
+const outcomeTones = {
+  approved: 'success', accepted: 'success', confirmed: 'success',
+  pending: 'warning', frozen: 'warning',
+  cancelled: 'error', rejected: 'error',
+} as const
+
+export function StatusBadge({ state, tone, children, className = '' }: {
   state: string; tone?: 'neutral' | 'success' | 'warning' | 'error' | 'info'; children: ReactNode; className?: string
 }) {
-  return <span className={'cl-status ' + className} data-status={state} data-tone={tone}>{children}</span>
+  const outcome = Object.hasOwn(outcomeTones, state) ? outcomeTones[state as keyof typeof outcomeTones] : 'neutral'
+  return <span className={'cl-status ' + className} data-status={state} data-tone={tone ?? outcome}>{children}</span>
 }
 
 export function SegmentedControl<T extends string>({ label, value, options, change }: {

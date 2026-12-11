@@ -8,9 +8,9 @@
 .event-update-type time { margin-left:auto; font-size:12px; }
 .event-update-card h3 { margin:10px 0 4px; font-size:var(--cl-type-card); }
 .event-update-card h3 a { text-decoration:none; }
-.event-update-card h3 a:hover { text-decoration:underline; }
+.event-update-card h3 a:hover { color:var(--cl-link); }
 .event-update-card .event-update-club { margin:0 0 8px; color:var(--cl-text-secondary); font-size:12px; }
 .event-update-card .event-update-notice { margin:8px 0; white-space:pre-wrap; }
-.event-update-card .event-update-current { display:flex; flex-wrap:wrap; gap:8px; align-items:center; font-size:12px; color:var(--cl-text-secondary); border-top:1px solid var(--cl-border); padding-top:8px; margin-top:10px; }
+.event-update-card .event-update-current { display:flex; flex-wrap:wrap; gap:8px; align-items:center; font-size:12px; color:var(--cl-text-secondary); margin-top:10px; }
 .event-update-card a:focus-visible { outline:2px solid var(--cl-focus); outline-offset:3px; }
 @media(max-width:26rem) { .event-update-type time { margin-left:40px; width:100%; } }

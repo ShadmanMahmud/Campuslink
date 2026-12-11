@@ -98,13 +98,10 @@
   gap: 5px;
   padding: 13px;
   border-radius: 10px;
-  background: var(--cl-editorial-blue-surface);
-  color: var(--cl-editorial-blue-ink);
+  background: var(--cl-surface);
+  color: var(--cl-text);
   text-decoration: none;
 }
-.management-metrics > a:nth-child(2) { background: var(--cl-editorial-amber-surface); color: var(--cl-editorial-amber-ink); }
-.management-metrics > a:nth-child(3) { background: var(--cl-editorial-sage-surface); color: var(--cl-editorial-sage-ink); }
-.management-metrics > a:nth-child(4) { background: var(--cl-surface-secondary); color: var(--cl-text); }
 .management-metrics strong { font-size: 24px; line-height: 1; }
 .management-metrics span { font-size: 12px; line-height: 1.25; }
 .management-section { display: grid; gap: 9px; min-width: 0; }
@@ -128,7 +125,9 @@
 .management-attention { display: grid; gap: 5px; list-style: none; margin: 0; padding: 0; }
 .management-attention a { display: flex; align-items: center; gap: 8px; padding: 8px; min-height: 35px; border-radius: 7px; background: var(--cl-surface); color: var(--cl-text); text-decoration: none; font-size: 13px; }
 .management-attention svg { color: var(--cl-link); }
-.management-attention a:hover, .management-quick a:hover, .management-event-links a:hover { text-decoration: underline; }
+.management-metrics > a:hover, .management-attention a:hover,
+.management-quick a:not(:first-child):hover, .management-event-links a:hover { background: var(--cl-hover); color: var(--cl-link); }
+.management-quick a:first-child:hover { background: var(--cl-primary-hover); }
 .management-settings-facts { margin: 0; display: grid; gap: 8px; }
 .management-settings-facts dt { color: var(--cl-text-secondary); font-size: 12px; }
 .management-settings-facts dd { margin: 2px 0 0; }

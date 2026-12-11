@@ -4,7 +4,7 @@
 .event-management-workspace h4 { font-size:15px; margin-block:0 8px; }
 .event-management-workspace p { margin-block:8px; overflow-wrap:anywhere; }
 .event-management-workspace .clubs-card { border:1px solid var(--cl-border); border-radius:10px; padding:14px; box-shadow:none; }
-.event-management-workspace .clubs-card .clubs-card { border-radius:8px; box-shadow:none; }
+.event-management-workspace .clubs-card .clubs-card { border:0; padding-inline:0; box-shadow:none; }
 .event-management-workspace .clubs-actions { gap:8px; align-items:center; flex-wrap:wrap; }
 .event-student-page.event-management-workspace button,.event-management-workspace .clubs-secondary { min-height:34px; padding:6px 10px; font-size:14px; border-radius:6px; }
 .event-student-page.event-management-workspace .activity-icon-button { width:34px; height:34px; padding:0; }
@@ -13,7 +13,7 @@
 .event-management-workspace :is(a,button,input,textarea,select,summary):focus-visible { outline:2px solid var(--cl-focus); outline-offset:2px; }
 .event-management-workspace .event-dashboard-tabs { display:flex; flex-wrap:nowrap; overflow-x:auto; gap:4px; margin-block:12px; }
 .event-management-workspace .event-dashboard-tabs a { white-space:nowrap; padding:8px 10px; text-decoration:none; }
-.event-management-workspace .event-dashboard-tabs a[aria-current=page] { background:var(--cl-surface-muted,var(--cl-surface-secondary)); font-weight:600; }
+.event-management-workspace .event-dashboard-tabs a[aria-current=page] { background:var(--cl-selected); color:var(--cl-link); }
 .event-management-workspace .cl-toolbar { margin-block:12px; }
 .event-management-disclosure { margin-block:8px; padding-block:4px; }
 .event-management-disclosure > summary { cursor:pointer; font-size:14px; font-weight:650; padding:8px 0; }
@@ -22,12 +22,12 @@
 .event-facts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-block:14px; }
 .event-facts dt { font-size:12px; color:var(--cl-text-secondary,var(--cl-text-secondary)); }
 .event-facts dd { margin:3px 0 0; overflow-wrap:anywhere; }
-.event-registration-panel { border-top:1px solid var(--cl-border); padding-top:14px; margin-top:14px; }
+.event-registration-panel { margin-top:14px; }
 .event-context-help { margin-block:10px; font-size:13px; }
 .event-context-help > summary { cursor:pointer; color:var(--cl-text-secondary,var(--cl-text-secondary)); }
 .event-history-timeline > article { border-left:2px solid var(--cl-border); margin-top:10px; }
 .event-management-workspace a { text-decoration:none; }
-.event-management-workspace a:hover { text-decoration:underline; }
+.event-management-workspace a:hover:not(.cl-button,.cl-context-action) { color:var(--cl-link); }
 .event-management-workspace .post-images > div { min-width:0; }
 .event-management-workspace .post-images img { width:100%; object-fit:cover; max-height:180px; }
 @media(max-width:40rem) {
@@ -37,7 +37,6 @@
  .event-facts { grid-template-columns:minmax(0,1fr); }
  .event-management-workspace .clubs-card { padding:12px; }
 }
-.event-management-workspace .event-dashboard-tabs a[aria-current=page] { color:var(--cl-text); border-color:var(--cl-border); }
 .event-management-workspace .post-body a { text-decoration:underline; text-underline-offset:2px; }
 .event-management-workspace .event-management-disclosure summary small { font-size:12px; font-weight:400; color:var(--cl-text-secondary); }
 .event-management-workspace .planning-validation li button { background:none; border:0; color:inherit; text-align:left; text-decoration:underline; padding:4px; }
@@ -73,26 +72,13 @@
 .event-management-workspace [aria-label="Club filter"] .clubs-actions { font-size:12px; }
 @media(max-width:44rem) { .admin-event-detail .admin-event-actions-grid { grid-template-columns:minmax(0,1fr); } }
 .event-management-workspace .event-attention-indicator { display:inline-flex; width:max-content; padding:3px 8px; border:1px solid var(--cl-border); border-radius:6px; font-size:12px; color:var(--cl-text-secondary); text-decoration:none; }
-.event-management-workspace .event-attention-indicator:hover { background:var(--cl-hover); text-decoration:underline; }
+.event-management-workspace .event-attention-indicator:hover { background:var(--cl-hover); color:var(--cl-link); }
 
 .event-management-tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: .25rem .75rem;
-  border-bottom: 1px solid var(--border, var(--cl-border));
-  margin-block: .75rem;
-}
-.event-management-tabs a {
-  padding: .65rem .45rem;
-  text-decoration: none;
-  border-bottom: 2px solid transparent;
-}
-.event-management-tabs a[aria-current="page"] {
-  border-bottom-color: currentColor;
-  font-weight: 700;
-}
-@media (max-width: 480px) {
-  .event-management-tabs a { min-height: 44px; }
+  gap: var(--cl-space-1);
+  margin-block: var(--cl-space-1);
 }
 
 .event-management-workspace .event-cancel-action {

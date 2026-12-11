@@ -93,7 +93,7 @@ await mount(AdminRevisionPhotos,{userId:student,revisionId:exactRevision,initial
 assert.ok(!calls.slice(readsBefore).some(c=>c.name==='get_club_event_images'),'Admin revision inspection uses the exact-revision RPC only')
 const adminRevokedBefore=revoked.length;adminAllowed=false;await act(async()=>window.dispatchEvent(new Event('focus')));await settle();assert.ok(!host.querySelector('img'));assert.ok(revoked.length>adminRevokedBefore,'Revocation releases administrator image URLs')
 await mount(AdminRevisionPhotos,{userId:'77777777-7777-4777-8777-777777777777',revisionId:exactRevision,initiallyOpen:true});assert.ok(!host.querySelector('img'),'Account switch cannot retain private revision photos')
-adminAllowed=true;revisionReadMissing=true;await mount(AdminRevisionPhotos,{userId:student,revisionId:exactRevision,initiallyOpen:true});assert.ok(!host.querySelector('img'));assert.ok(host.textContent.includes('schema cache'));revisionReadMissing=false
+adminAllowed=true;revisionReadMissing=true;await mount(AdminRevisionPhotos,{userId:student,revisionId:exactRevision,initiallyOpen:true});assert.ok(!host.querySelector('img'));assert.ok(host.textContent.includes('This Event feature is unavailable'));revisionReadMissing=false
 const defaults={title:'Venue request',description:'Event description',audience:'public',campusKind:'on_campus',registrationMode:'open',feeMyr:0,startsLocal:'2027-12-01T14:30',endsLocal:'2027-12-01T16:30',venue:'',location:'',attendance:'10',capacity:'20',venueRequests:true,requestedVenue:''}
 let saved
 function Form(){const[fields,setFields]=React.useState(defaults);return React.createElement(VenueForm,{fields,change:setFields,venues:[],busy:false,cancel(){},save(){saved=arrangementInput(fields)}})}

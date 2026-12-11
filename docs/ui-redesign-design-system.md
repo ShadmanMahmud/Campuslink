@@ -164,3 +164,9 @@ Inspection uses expandable search, compact server filters and honest dataset lab
 ### Event lifecycle presentation
 
 Use the shared lifecycle badge and a short hold notice for frozen and cancelled Events. Keep review decisions and effective lifecycle status distinct. Link cancelled Events to a separate authorized cohort record for organizers and administrators or a personal participation disclosure for students. Preserve freeze deadlines, venue release notices, external-payment restrictions and partial attendance warnings alongside the actions they qualify.
+
+### Shared colour and control rules
+
+Use Midnight Blue surfaces across all workspaces. Light uses background `#F8FAFC`, surface `#FFFFFF`, primary `#2563EB`, text `#0F172A`, and secondary surface `#F1F5F9`. Dark uses background `#0F172A`, surface `#111827`, primary `#3B82F6`, text `#F8FAFC`, and secondary surface `#1E293B`. Keep routine counts neutral and reserve green, amber, and red for actual outcomes or warnings.
+
+Use background and text colour for active tabs and action hover states. Preserve underlines in prose, visible keyboard focus and meaningful form, calendar and table boundaries. Use compact shared actions, with at least 44px touch targets on narrow or touch layouts. Show the date once when a time range starts and ends on the same Malaysia calendar day.

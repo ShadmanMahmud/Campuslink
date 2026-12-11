@@ -5,7 +5,7 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ClubDateTime } from '../ClubComponents'
 import type { EventDetails, LifecycleState } from './eventTypes'
-import { eventFee, eventLink, statusLabels } from './studentEventPresentation'
+import { eventFee, eventLink, malaysiaRangeEnd, statusLabels } from './studentEventPresentation'
 
 export const paymentExplanation = 'Payment arrangements are handled by the Event organizers outside CampusLink. Registration does not confirm that payment has been received.'
 export const awaitingCommencement = 'Awaiting Event commencement. Registration will become available when the organizer starts the Event, if enabled.'
@@ -45,7 +45,7 @@ export function EventFeedback({ action }: { action: { busy: boolean; notice: str
 }
 
 export function EventSchedule({ startsAt, endsAt }: { startsAt: string; endsAt: string }) {
-  return <p>Starts <ClubDateTime value={startsAt} /> · Ends <ClubDateTime value={endsAt} /><small className="event-time-zone">Malaysia time (Asia/Kuala_Lumpur)</small></p>
+  return <p><ClubDateTime value={startsAt} /> – <time dateTime={endsAt}>{malaysiaRangeEnd(startsAt, endsAt)}</time><small className="event-time-zone">Malaysia time</small></p>
 }
 
 export function EssentialEventSummary({ event, compact = false }: { event: EventDetails; compact?: boolean }) {

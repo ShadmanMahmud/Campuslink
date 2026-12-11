@@ -4,7 +4,7 @@
 .event-review-workspace :is(h3,h4) { font-size:18px; margin:0; }
 .event-review-workspace p { font-size:14px; line-height:1.5; margin:0; }
 .event-review-workspace a { text-decoration:none; }
-.event-review-workspace a:hover { text-decoration:underline; }
+.event-review-workspace a:hover:not(.cl-button) { color:var(--cl-link); }
 .event-student-page.event-review-workspace button { min-height:34px; padding:6px 10px; border-radius:6px; font-size:14px; }
 .event-student-page.event-review-workspace .activity-icon-button { padding:0; width:34px; height:34px; border-color:transparent; }
 .event-review-workspace .clubs-card { padding:14px; border:1px solid var(--cl-border); border-radius:10px; box-shadow:none; display:grid; gap:8px; }

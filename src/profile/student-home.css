@@ -38,6 +38,8 @@
 }
 
 .student-home-discovery a {
+  --student-tile-surface: var(--cl-surface-secondary);
+  --student-tile-ink: var(--cl-link);
   position: relative;
   isolation: isolate;
   display: flex;
@@ -48,33 +50,21 @@
   min-width: 0;
   min-height: 8rem;
   padding: clamp(.8rem, 2.3cqi, 1.2rem);
-  border: 1px solid transparent;
   border-radius: var(--cl-editorial-radius);
   background: var(--student-tile-surface);
   color: var(--cl-text);
   text-decoration: none;
   overflow-wrap: anywhere;
-  transition: border-color var(--cl-motion-fast);
 }
 
-.student-home-discovery a:hover { border-color: var(--student-tile-ink); }
-.student-home-discovery a:hover strong { text-decoration: underline; text-underline-offset: .18em; }
+.student-home-discovery a:hover { background: var(--cl-hover); }
+.student-home-discovery a:hover strong { color: var(--cl-link); }
 
 .student-home-discovery a[data-tone="blue"] {
   --student-tile-surface: var(--cl-editorial-blue-surface);
   --student-tile-ink: var(--cl-editorial-blue-ink);
   grid-column: 1 / -1;
   min-height: 9rem;
-}
-
-.student-home-discovery a[data-tone="sage"] {
-  --student-tile-surface: var(--cl-editorial-sage-surface);
-  --student-tile-ink: var(--cl-editorial-sage-ink);
-}
-
-.student-home-discovery a[data-tone="amber"] {
-  --student-tile-surface: var(--cl-editorial-amber-surface);
-  --student-tile-ink: var(--cl-editorial-amber-ink);
 }
 
 .student-discovery-icon, .student-update-icon {
@@ -148,7 +138,7 @@
 }
 
 .student-home-links a:hover { color: var(--cl-link); }
-.student-home-links a:hover strong { text-decoration: underline; }
+.student-home-links a:hover strong { color: var(--cl-link); }
 .student-home-links a > svg { flex: none; color: var(--cl-link); }
 .student-home-links small { margin-top: .14rem; }
 

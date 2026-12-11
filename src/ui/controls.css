@@ -21,7 +21,7 @@
 .cl-toolbar .activity-toolbar-end { display:flex; align-items:center; gap:var(--cl-space-1); margin-left:auto; min-width:0; }
 .event-student-page .cl-toolbar .cl-icon-button, .event-student-page .cl-pages .cl-icon-button { min-height:var(--cl-control-height); }
 .cl-toolbar .cl-search input { font-size:var(--cl-type-body); }
-@media (max-width:40rem) {
+@media (max-width:40rem), (pointer:coarse) {
  .cl-icon-button, .event-student-page .cl-toolbar .cl-icon-button, .event-student-page .cl-pages .cl-icon-button { width:var(--cl-touch-target); min-width:var(--cl-touch-target); height:var(--cl-touch-target); min-height:var(--cl-touch-target); }
  .cl-toolbar select, .cl-toolbar .clubs-secondary, .cl-search input { height:var(--cl-touch-target); min-height:var(--cl-touch-target); }
  .cl-toolbar .activity-toolbar-end { margin-left:0; max-width:100%; }

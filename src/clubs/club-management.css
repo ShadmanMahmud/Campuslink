@@ -7,7 +7,7 @@
 .club-student-list .clubs-card :is(h3,h4) { font-size:16px; }
 .club-directory-preview,.club-about-summary { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; font-size:14px; line-height:1.5; }
 .club-student-list a { text-decoration:none; }
-.club-student-list a:hover { text-decoration:underline; }
+.club-student-list a:hover { color:var(--cl-link); }
 .club-open-link { justify-self:start; font-size:13px; }
 .club-student-list .clubs-secondary { min-height:34px; padding:6px 10px; font-size:14px; border-radius:6px; }
 .club-management-surface { width:100%; max-width:68rem; margin-inline:auto; min-width:0; box-sizing:border-box; font-size:var(--cl-type-body); gap:var(--cl-space-4); }
@@ -17,7 +17,7 @@
 .club-management-surface small { font-size:var(--cl-type-meta); font-weight:400; line-height:1.5; margin-top:0; color:var(--cl-text-secondary); }
 .club-management-surface small.auth-error { color:var(--cl-error); }
 .club-management-surface a { text-decoration:none; }
-.club-management-surface a:hover { text-decoration:underline; }
+.club-management-surface a:hover:not(.cl-button) { color:var(--cl-link); }
 .club-management-surface .clubs-management { padding-block:var(--cl-space-3); gap:var(--cl-space-3); box-shadow:none; }
 .club-management-surface .auth-form { gap:var(--cl-space-3); font-size:var(--cl-type-body); }
 .club-management-surface .clubs-form { max-width:44rem; width:100%; }

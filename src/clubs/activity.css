@@ -12,7 +12,7 @@
 .activity-browse h3 { font-size:1rem; }
 .activity-browse .clubs-card p { margin:.5rem 0; font-size:.88rem; }
 .activity-browse a:not(.post-body a),.activity-hub .clubs-nav a { text-decoration:none; }
-.activity-browse a:hover:not(.post-body a) { text-decoration:underline; }
+.activity-browse a:hover:not(.post-body a) { color:var(--cl-link); text-decoration:none; }
 @media(max-width:40rem) {
  .activity-icon-button { width:44px; min-width:44px; height:44px; min-height:44px; }
  .activity-toolbar { gap:.35rem; }
