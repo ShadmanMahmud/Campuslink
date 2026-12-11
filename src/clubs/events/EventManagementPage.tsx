@@ -17,6 +17,7 @@ import { id } from './contracts'
 import { eventId, type EventId } from './eventTypes'
 import { cancelEventInvitation, getEventCapabilities, getEventDetails, getEventInvitations, getEventParticipants, issueEventInvitation, removeEventParticipant, searchEventCandidates } from './eventParticipationApi'
 import { authorizationLost, eventError } from './eventErrors'
+import { hasEventManagementAccess } from './eventActions'
 import { useStudentEventRefresh } from './useStudentEvents'
 import useEventRead from './useEventRead'
 import { eventPage, eventPageSize, malaysiaDate } from './studentEventPresentation'
@@ -69,7 +70,7 @@ function Manage({ userId, event, club, legacy }: { userId: string; event: EventI
     const { details } = result
     if (details.club_id !== club) throw { code: '42501' }
     if (details.status !== caps.effective_status) throw { code: 'PT409' }
-    if (!caps.is_current_leader && (legacy || (!caps.is_current_organizer && !caps.can_view_invitations && !caps.can_view_participants))) throw { code: '42501' }
+    if (legacy ? !caps.is_current_leader : !hasEventManagementAccess(caps)) throw { code: '42501' }
     return { details, caps }
   }, [event, club, legacy])
   const read = useEventRead(userId, load, refresh.revision, 0, true)

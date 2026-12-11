@@ -16,6 +16,7 @@ export function eventFixture(hiking: string, makers: string, history: EssentialE
     { id: 4, title: 'Prototyping Open House', club: makers, clubName: 'Design & Makers Society', venue: 'Workshop Atrium', days: -1, fee: 0, status: 'completed' },
     { id: 5, title: 'Evening Trail Briefing', club: hiking, clubName: 'Campus Hiking Club', venue: 'Student Centre', days: 3, fee: 0, status: 'frozen' },
     { id: 6, title: 'Sketchbook Exchange', club: makers, clubName: 'Design & Makers Society', venue: 'Library Studio', days: 0, fee: 0, status: 'started' },
+    { id: 7, title: 'Materials Lab Orientation', club: makers, clubName: 'Design & Makers Society', venue: 'Materials Lab', days: 0, fee: 0, status: 'active' },
   ].map(entry => ({
     event_id: eventFixtureId(entry.id), title: entry.title, club_id: entry.club, club_name: entry.clubName,
     location: entry.venue, starts_at: at(entry.days), ends_at: at(entry.days, 2), fee_myr: entry.fee,
@@ -44,9 +45,14 @@ export function eventFixture(hiking: string, makers: string, history: EssentialE
 
   return {
     discover_club_events: (args: Args) => {
-      const status = args.p_period === 'upcoming' ? 'active' : args.p_period
-      const visible = entries.filter(event => event.status === status && (!args.p_club_id || event.club_id === args.p_club_id) &&
-        event.title.toLowerCase().includes(String(args.p_search ?? '').toLowerCase()))
+      const visible = entries.filter(event => {
+        if (args.p_club_id && event.club_id !== args.p_club_id) return false
+        if (!event.title.toLowerCase().includes(String(args.p_search ?? '').toLowerCase())) return false
+        const awaiting = event.status === 'active' && event.starts_at <= event.server_now
+        if (args.p_period === 'started') return event.status === 'started' || awaiting
+        if (args.p_period === 'upcoming') return event.status === 'active' && !awaiting
+        return event.status === args.p_period
+      })
       if (args.p_sort === 'latest') visible.reverse()
       return visible.slice(Number(args.p_offset), Number(args.p_offset) + Number(args.p_limit))
     },
@@ -67,7 +73,7 @@ export function eventFixture(hiking: string, makers: string, history: EssentialE
         pending_invitation_id: pending ? inviteId : null, pending_invitation_expires_at: pending ? at(2) : null,
         invitation_milliseconds_remaining: pending ? 172800000 : null,
         is_current_leader: false, is_current_organizer: false,
-        registration_open: event?.status === 'active' && event !== entries[2],
+        registration_open: event?.status === 'active' && event.starts_at > event.server_now && event !== entries[2],
         can_register: event === entries[0] && mine !== 'confirmed', can_respond: pending, can_withdraw: event === entries[0] && mine === 'confirmed',
         can_invite: false, can_view_participants: false, can_view_invitations: false, can_manage_participants: false,
         can_cancel_invitations: false, can_edit_arrangements: false, can_cancel_event: false,

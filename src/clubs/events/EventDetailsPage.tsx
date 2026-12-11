@@ -8,7 +8,7 @@ import { ClubDateTime } from '../ClubComponents'
 import RichPostText from '../RichPostText'
 import { id } from './contracts'
 import { eventId, type EventId } from './eventTypes'
-import { eventActionAvailable } from './eventActions'
+import { eventActionAvailable, hasEventManagementAccess } from './eventActions'
 import { getEventDetails, getEventCapabilities } from './eventParticipationApi'
 import { eventFee, audienceLabels } from './studentEventPresentation'
 import { awaitingCommencement, EventFeedback, EventHoldNotice, EventStatus, paymentExplanation, PersonalAttendance } from './StudentEventComponents'
@@ -98,7 +98,7 @@ function Details({ userId, event, club }: { userId: string; event: EventId; club
               <p>Capacity: {current.details.capacity} · Occupied: {current.details.occupied}. Availability is checked when you register.</p>
             </details>
           </section>}
-      {(current.caps.is_current_organizer || current.caps.can_view_invitations || current.caps.can_view_participants || current.caps.is_current_leader) && <Link className="clubs-secondary student-event-manage" to={`/clubs/${club}/events/${event}/manage`}>Manage Event</Link>}
+      {hasEventManagementAccess(current.caps) && <Link className="clubs-secondary student-event-manage" to={`/clubs/${club}/events/${event}/manage`}>Manage Event</Link>}
     </>}
   </section>
 }

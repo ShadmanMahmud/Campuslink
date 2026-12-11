@@ -95,6 +95,13 @@ await check('get_admin_club_event_plan', { plan, club_name: 'Club', club_status:
 const discovered = { event_id: uid, club_id: uid, club_name: 'Club', title: 'Activity', starts_at: at, ends_at: at, campus_kind: 'off_campus', location: 'Outside', audience: 'public', registration_mode: 'open', fee_myr: '0.00', capacity: 10, occupied: '1', available_places: '9', effective_status: 'active', server_now: at }
 const [found] = await check('discover_club_events', [discovered], () => api.discoverEvents())
 assert.equal(found.occupied, 1); assert.equal(found.fee_myr, 0)
+const started = { ...discovered, event_id: other, effective_status: 'started' }
+const mixed = await check('discover_club_events', [discovered, started], () => api.discoverEvents({ clubId: uid, period: 'started' }))
+assert.deepEqual(mixed.map(row => row.effective_status), ['active', 'started'], 'Scheduled commencement can pass before the Event actually starts')
+response = { data: [{ ...discovered, starts_at: '2026-11-27T12:00:00+08:00' }], error: null }
+await assert.rejects(api.discoverEvents({ clubId: uid, period: 'started' }), error => error.code === 'EVENT_CONTRACT')
+response = { data: [{ ...started, club_id: other }], error: null }
+await assert.rejects(api.discoverEvents({ clubId: uid, period: 'started' }), error => error.code === 'EVENT_CONTRACT')
 const [candidate] = await check('search_club_event_invite_candidates', [{ student_uuid: uid, display_name: 'Student', ambiguous_name: true, has_confirmed_registration: false, has_pending_invitation: true, can_invite: false, email: 'private@example.com' }], () => api.searchEventCandidates(uid, 'Student', 'name'))
 assert.equal(candidate.can_invite, false); assert.ok(!('email' in candidate))
 const proposal = { proposal_id: uid, club_id: uid, proposer_name: 'Student', ...wire, status: 'pending_concept', version: 1, created_at: at, updated_at: at, closed_at: null, concept_decision: null, deciding_leader_name: null, decided_at: null, rejection_reason: null, can_edit: true, can_cancel: true, can_review: false }

@@ -90,7 +90,7 @@ export default function ClubManagementWorkspace({ userId, clubId, section, expli
       explicit && section === 'members' ? children :
         explicit && section === 'posts' && !access.posts ? <ResultState kind="error">Post management is unavailable for your role.</ResultState> :
           explicit && section === 'messages' ? previews?.messages ?? <ResultState kind="empty">Messaging is available in the isolated design preview.</ResultState> :
-            explicit && section === 'events' ? <ClubManagementEvents key={clubId} clubId={clubId} proposals={access.proposals} /> : children}
+            explicit && section === 'events' ? <ClubManagementEvents key={`${userId}:${clubId}`} userId={userId} clubId={clubId} proposals={access.proposals} /> : children}
     {access.role === 'Leader' && explicit && section === 'posts' && pathname.replace(/\/$/, '').endsWith('/manage/posts') && previews?.postApprovals}
   </Workspace>
 }

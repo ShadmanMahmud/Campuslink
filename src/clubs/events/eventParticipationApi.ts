@@ -7,8 +7,16 @@ export const discoverEvents = (filters: DiscoveryFilters = {}, page?: Page, sign
   p_club_id: filters.clubId ? id('club')(filters.clubId) : null, p_search: filters.search?.trim() ?? '', p_period: filters.period ?? 'upcoming', p_sort: filters.sort ?? 'soonest', ...pageArgs(page),
 }, value => {
   const rows = array(discoverySchema)(value)
-  const expected = filters.period === 'started' ? 'started' : filters.period === 'completed' ? 'completed' : 'active'
-  if (rows.some(row => row.effective_status !== expected || (filters.clubId && row.club_id !== id('club')(filters.clubId)))) return invalid()
+  const club = filters.clubId ? id('club')(filters.clubId) : null
+  if (rows.some(row => {
+    if (club && row.club_id !== club) return true
+    if (filters.period === 'completed') return row.effective_status !== 'completed'
+    // Discovery includes Events awaiting commencement in the started period.
+    // The scheduled time alone never makes an Event operational.
+    if (filters.period === 'started') return row.effective_status !== 'started' &&
+      !(row.effective_status === 'active' && Date.parse(row.starts_at) <= Date.parse(row.server_now))
+    return row.effective_status !== 'active'
+  })) return invalid()
   return rows
 }, signal)
 export const getEventDetails = (event: EventId, signal?: AbortSignal) => eventRpc('get_club_event_participation_details', { p_event_id: event }, value => {

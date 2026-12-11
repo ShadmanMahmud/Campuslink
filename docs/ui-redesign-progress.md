@@ -1207,8 +1207,8 @@ Production build, lint, TypeScript and 44 automated tests passed. Headless Edge 
 
 ### Consolidated production UI correction
 
-- [x] Batch 1 — Global design corrections. Midnight Blue workspace surfaces, neutral statistics, compact shared controls, surface-based tabs, meaningful status colours and Malaysia-time schedule ranges.
-- [ ] Batch 2 — Event proposal and creation. Awaiting independent Batch 1 review.
+- [x] Batch 1 — Global design corrections. Independently approved.
+- [ ] Batch 2 — Event proposal and creation. Paused for the three priority Event corrections.
 - [ ] Batch 3 — University Event review.
 - [ ] Batch 4 — Event management and lifecycle.
 - [ ] Batch 5 — Participation, invitations and attendance.
@@ -1220,3 +1220,13 @@ Production build, lint, TypeScript and 44 automated tests passed. Headless Edge 
 The earlier Event System recovery is the baseline for Batches 2–6, including cancelled participation records and role-dependent operations. The master brief still governs the outstanding workflow changes. [Batch 1 review screenshots](https://github.com/ShadmanMahmud/campuslink_ui_review/tree/main/consolidated-correction-batch-1/current)
 
 Batch 1 validation covered build, lint, TypeScript and 44 frontend tests. Headless Edge inspected 15 synthetic production views at 1440px and 390px across Light and Dark, including computed palette values, tab borders, card hover and mobile search focus. Hosted sessions and Supabase reads were outside this verification.
+
+### Priority Event operations
+
+- [x] Correction 1 — Officer Event discovery. Awaiting independent review.
+- [ ] Correction 2 — Individual Officer permission editor.
+- [ ] Correction 3 — Dedicated Event attendance roster.
+
+The repository's `discover_club_events` started period returns both ongoing Events and elapsed scheduled starts awaiting actual commencement. The frontend now accepts both with distinct labels. Club Management checks per-Event capabilities across a bounded discovery window and keeps a continuation when more candidates remain. The Propose Events permission controls proposal actions only. The existing server checks continue to use accepted appointments, current membership, assigned permissions, Event audience and lifecycle. Build, lint, seven focused suites and synthetic Edge role checks passed. [Correction 1 screenshots](https://github.com/ShadmanMahmud/campuslink_ui_review/tree/main/priority-event-correction-1/current)
+
+The affected hosted appointment and deployed RPC definitions were outside this verification. If the hosted discovery call omits an otherwise eligible Event, compare its deployed definition and the appointment's assigned flags, membership term and Event audience before changing permissions. If server-side organizer pagination is needed, propose a dedicated club-scoped read that applies existing organizer capabilities before pagination and returns only Event summary fields. Keep the existing detail and write checks and obtain approval before deploying changes to that contract.

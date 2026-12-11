@@ -132,7 +132,7 @@ export function createManagementFixture(scenario: string | null) {
 
   const extraEvent = eventFixtureId(160)
   const clubForEvent = (event: unknown) => event === extraEvent ? visitor :
-    [2, 4, 6].some(n => event === eventFixtureId(n)) ? makers : hiking
+    [2, 4, 6, 7].some(n => event === eventFixtureId(n)) ? makers : hiking
   const lifecycle = (event: unknown) => [live, extraEvent].includes(String(event)) ? 'started' :
     event === eventFixtureId(4) ? 'completed' : event === eventFixtureId(5) ? 'frozen' : 'active'
   const extraEventDetails = {
@@ -199,7 +199,7 @@ export function createManagementFixture(scenario: string | null) {
       const event = (flag: typeof eventFlags[number]) => review.event(club, flag)
       const state = lifecycle(a.p_event_id)
       const commenced = state === 'started'
-      const open = (state === 'active' || commenced) && review.active(club)
+      const open = (state === 'active' || commenced) && a.p_event_id !== eventFixtureId(7) && review.active(club)
       const attend = event('attendance')
       const own = (a.p_club_id ? [a.p_club_id] : [hiking, makers, visitor, id(14), id(15)]) as string[]
       switch (name) {
