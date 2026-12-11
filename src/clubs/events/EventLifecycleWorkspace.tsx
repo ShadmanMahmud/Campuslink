@@ -17,7 +17,8 @@ import useEventRead from './useEventRead'
 import { useStudentEventRefresh } from './useStudentEvents'
 import { authorizationLost, eventError, eventErrorCode } from './eventErrors'
 import { eventPage, eventPageSize, malaysiaDate } from './studentEventPresentation'
-import { EventStatus } from './StudentEventComponents'
+import { EventHoldNotice, EventStatus } from './StudentEventComponents'
+import { ManagementRecord } from '../../ui/ManagementRecord'
 import EventPhotoEditor from './EventPhotos'
 import ArrangementForm from './ArrangementForm'
 import { arrangementInput, malaysiaInput, type ArrangementFields } from './arrangementPresentation'
@@ -164,6 +165,8 @@ export default function Lifecycle({ userId, event, club, administrator, plan, em
     {current && <>
       {!administrator && (overview || historyTab) && <LeaderCancellationNotice key={`${userId}:${event}`} userId={userId} event={event} club={club!} canCancel={false} filter={panel === 'overview' ? 'pending' : panel === 'history' ? 'history' : undefined} />}
       {!embedded && !management && <><h3>{current.title}</h3><p>{current.clubName} · Club {current.lifecycle.club_status}</p></>}
+      {administrator && current.lifecycle.status === 'frozen' && <EventHoldNotice status="frozen">Review the hold deadline and authorized lifecycle actions below.</EventHoldNotice>}
+      {administrator && current.lifecycle.status === 'cancelled' && <EventHoldNotice status="cancelled"><a className="cl-button" data-variant="ghost" href="#cancellation-participants">Confirmed participation</a></EventHoldNotice>}
       {(overview || arrangements) && current.lifecycle.freeze_reason && <p>Freeze reason: {current.lifecycle.freeze_reason}</p>}
       {(overview || arrangements || historyTab) && current.lifecycle.reclamation && (!management || historyTab || (current.lifecycle.reclamation_active_episode && current.lifecycle.status === 'frozen') || current.lifecycle.venue_reclaimed) && <aside className="event-administrative-notice" aria-label="Venue reclamation">
         <strong>{current.lifecycle.venue_reclaimed && current.lifecycle.status === 'frozen' ? 'Frozen · Venue Reassignment Required' : current.lifecycle.reclamation_active_episode && current.lifecycle.status === 'frozen' ? 'Replacement arrangements approved. Awaiting university administrator resumption.' : 'Previous Venue Reclamation'}</strong>
@@ -222,8 +225,27 @@ export default function Lifecycle({ userId, event, club, administrator, plan, em
       {revisionsPanel}
       {current.privateHistory && <>
         {!embedded && (arrangements || historyTab) && <>        <details className="event-management-disclosure"><summary>{panel === 'arrangements' ? 'Revision submissions and decisions' : 'Revision History'}</summary>{!current.history.length && <p>No published revision requests on this page.</p>}{current.history.slice(0, eventPageSize).map(row => <article key={row.request_id} className="clubs-card"><h4>Revision {row.revision.revision_number}</h4><p>{row.revision.id === current.lifecycle.arrangements?.id ? 'Currently effective' : row.review ? `Review: ${row.review.decision}` : row.current && row.requires_administrator ? 'Pending administrator review — not effective' : row.applied ? 'Previously activated' : row.superseded_by_commencement ? 'Superseded by commencement' : 'Superseded or no longer actionable'}</p><LifecycleArrangement revision={row.revision} venue={venueName(row.revision.venue_id)} /><p>Request reason: {row.reason}</p>{row.review && <p>{row.review.reviewer_name_snapshot || 'Name unavailable'} · {malaysiaDate(row.review.reviewed_at)} · {row.review.reason}</p>}{administrator && row.current && row.requires_administrator && !row.review && <Link to={`/clubs/admin/events/requests/${row.request_id}`}>Review exact revision and frozen reschedule authorization</Link>}</article>)}<CompactPages label="Event page navigation" page={historyPage} more={current.history.length > eventPageSize} busy={busy} change={setHistoryPage} /></details></>}
-        {historyTab && <details className="event-management-disclosure event-history-timeline"><summary>Lifecycle History</summary>{!current.statuses.length && <p>No recorded status notices on this page.</p>}{current.statuses.slice(0, eventPageSize).map((row, index) => <article key={`${row.effective_at}:${index}`} className="clubs-card"><p>{row.status.split('_').map(word => word[0].toUpperCase() + word.slice(1)).join(' ')} · {malaysiaDate(row.effective_at)}</p><p>{row.notice}</p></article>)}<CompactPages label="Event page navigation" page={statusPage} more={current.statuses.length > eventPageSize} busy={busy} change={setStatusPage} /></details>}
-        {historyTab && current.lifecycle.status === 'cancelled' && <section><h3>Cancellation Snapshot</h3><p>This preserves the confirmed-participant and pending-invitee cohorts. A pending invitation does not establish attendance or payment. Effective cancellation does not wait for persisted maintenance snapshots.</p>{!current.cohort.length && <p>No persisted cohort entries on this page. Effective cancellation remains authoritative even if maintenance has not recorded the snapshot yet.</p>}{(['confirmed_participant', 'pending_invitee'] as const).map(category => <section key={category}><h4>{category === 'confirmed_participant' ? 'Confirmed participants at cancellation' : 'Pending invitees at cancellation'} (this page)</h4>{current.cohort.slice(0, eventPageSize).filter(row => row.category === category).map((row, index) => <article className="clubs-card" key={`${category}:${index}`}><p>{row.name || 'Name unavailable'} · {malaysiaDate(row.effective_at)}</p>{category === 'pending_invitee' && <p>Issuer: {row.issuer_name || 'Name unavailable'}{row.invitation_issued_at ? ` · Issued ${malaysiaDate(row.invitation_issued_at)}` : ''}{row.invitation_expires_at ? ` · Invitation expiry ${malaysiaDate(row.invitation_expires_at)}` : ''}</p>}</article>)}</section>)}<CompactPages label="Event page navigation" page={cohortPage} more={current.cohort.length > eventPageSize} busy={busy} change={setCohortPage} /></section>}
+        {historyTab && <details className="event-management-disclosure event-history-timeline"><summary>Lifecycle History</summary>
+          {!current.statuses.length && <p>No recorded status notices on this page.</p>}
+          {current.statuses.slice(0, eventPageSize).map((row, index) => <ManagementRecord key={`${row.effective_at}:${index}`}
+            heading="h4" title={row.status.replaceAll('_',' ').replace(/^./, letter=>letter.toUpperCase())} meta={malaysiaDate(row.effective_at)}><p>{row.notice}</p></ManagementRecord>)}
+          <CompactPages label="Lifecycle history pages" page={statusPage} more={current.statuses.length > eventPageSize} busy={busy} change={setStatusPage} />
+        </details>}
+        {historyTab && current.lifecycle.status === 'cancelled' && <section id="cancellation-participants" className="event-cancellation-history">
+          <h3>Cancellation Snapshot</h3>
+          <p className="event-inspection-scope">Recorded participation at cancellation does not establish attendance or payment.</p>
+          {!current.cohort.length && <p>No persisted cohort entries on this page. Effective cancellation remains authoritative even if maintenance has not recorded the snapshot yet.</p>}
+          {(['confirmed_participant', 'pending_invitee'] as const).map(category => <details key={category} className="event-management-disclosure"
+            open={category === 'confirmed_participant' ? true : undefined}>
+            <summary>{category === 'confirmed_participant' ? 'Confirmed participants at cancellation' : 'Pending invitees at cancellation'}</summary>
+            {current.cohort.slice(0, eventPageSize).filter(row => row.category === category).map((row, index) =>
+              <ManagementRecord key={`${category}:${index}`} heading="h4" title={row.name || 'Name unavailable'} meta={malaysiaDate(row.effective_at)}>
+                {category === 'pending_invitee' && <p>Issuer: {row.issuer_name || 'Name unavailable'}{row.invitation_issued_at ? ` · Issued ${malaysiaDate(row.invitation_issued_at)}` : ''}{row.invitation_expires_at ? ` · Invitation expiry ${malaysiaDate(row.invitation_expires_at)}` : ''}</p>}
+              </ManagementRecord>
+            )}
+          </details>)}
+          <CompactPages label="Cancellation snapshot pages" page={cohortPage} more={current.cohort.length > eventPageSize} busy={busy} change={setCohortPage} />
+        </section>}
       </>}
       {auditPanel}
     </>}

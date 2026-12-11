@@ -160,3 +160,7 @@ Use one canonical Event Management presentation for both administrator Event URL
 Personal notices use an 18px type icon, compact type/timestamp row, one Event title/link, verbatim notice text and a muted explicitly labeled current-status footer. Historical notice type is not current Event state. Do not invent previous arrangements, delivery/read counts or notification subtypes absent authoritative fields.
 
 Inspection uses expandable search, compact server filters and honest dataset labels. Venue calendars remain dedicated booking surfaces; preparation/cleanup and history are not university availability assertions. Actual rendered layout/keyboard geometry at 1440/1024/390 remains pending authorized visual verification.
+
+### Event lifecycle presentation
+
+Use the shared lifecycle badge and a short hold notice for frozen and cancelled Events. Keep review decisions and effective lifecycle status distinct. Link cancelled Events to a separate authorized cohort record for organizers and administrators or a personal participation disclosure for students. Preserve freeze deadlines, venue release notices, external-payment restrictions and partial attendance warnings alongside the actions they qualify.

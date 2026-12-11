@@ -215,7 +215,7 @@ assert.ok(host.textContent.includes('invalidated')); assert.ok(!button('Accept E
 
 // Independent server capability fixtures: platform administration grants no student-page organizer controls.
 for(const role of ['student','member','officer','leader','administrator']){viewerRole=role;await mount(Details);assert.equal(host.textContent.includes('Manage Event'),['officer','leader'].includes(role));assert.equal(host.textContent.includes('Leader Lifecycle Controls and History'),false)}
-viewerRole='student';registered=true;recordStatus='confirmed';unavailableHistory=true;permit=false;await mount(Details);assert.ok(host.textContent.includes('This Event is cancelled'));assert.ok(host.textContent.includes('confirmed'));assert.ok(!button('Register for Event'));assert.ok(!button('Accept Event Invitation'));unavailableHistory=false;permit=true;
+viewerRole='student';registered=true;recordStatus='confirmed';unavailableHistory=true;permit=false;await mount(Details);assert.ok(host.textContent.includes('This Event is cancelled'));assert.ok(host.textContent.includes('confirmed'));const personalRecord=host.querySelector('details.event-personal-record');assert.equal(personalRecord?.open,false);assert.equal(personalRecord.querySelector('summary').textContent,'My participation record');assert.ok(!button('Register for Event'));assert.ok(!button('Accept Event Invitation'));unavailableHistory=false;permit=true;
 // Updates use backend notices without unread counts or delivery claims.
 await mount(EventUpdatesPage)
 assert.ok(!host.querySelector('nav[aria-label="Your Event activity"]'), 'Updates use primary Clubs navigation')

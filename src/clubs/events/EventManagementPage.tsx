@@ -1,9 +1,10 @@
 import { ContextMenu } from '../../ui/ContextMenu'
-import { TabNavigation } from '../../ui/InteractionControls'
+import { StatusBadge, TabNavigation } from '../../ui/InteractionControls'
+import { ManagementRecord } from '../../ui/ManagementRecord'
 import { Toast } from '../../ui/Toast'
 import EventExecution from './EventExecution'
 import {ArrowLeft, RefreshCw} from 'lucide-react'
-import {IconButton, CompactPages} from '../../ui/CompactControls'
+import {IconButton, CompactPages, CompactSearch, CompactToolbar} from '../../ui/CompactControls'
 import {useConfirmation} from '../../ui/useConfirmation'
 import './event-management.css'
 import { getEventLifecycle } from './eventLifecycleApi'
@@ -19,7 +20,7 @@ import { authorizationLost, eventError } from './eventErrors'
 import { useStudentEventRefresh } from './useStudentEvents'
 import useEventRead from './useEventRead'
 import { eventPage, eventPageSize, malaysiaDate } from './studentEventPresentation'
-import { EventSchedule, EventStatus } from './StudentEventComponents'
+import { EventHoldNotice, EventSchedule, EventStatus } from './StudentEventComponents'
 import EventInviteSearch, { type EventCandidateSelection } from './EventInviteSearch'
 import { searchEventParticipants, type InvitationExpiry } from './eventParticipationApi'
 
@@ -126,6 +127,9 @@ function Manage({ userId, event, club, legacy }: { userId: string; event: EventI
     })
   }
   const disabled = busy || blocked
+  const lifecycle = context?.caps.effective_status
+  const archivedParticipants = context?.caps.is_current_leader && context.details &&
+    !context.details.historical_details_unavailable && context.details.club_status === 'active'
   return <section className="event-student-page event-management-workspace" data-management-tab={tab}>
     <div className="clubs-card-heading">
       <Link className="event-management-back" to={context?.caps.is_current_leader ? dashboardPath(club, from) : context ? `/clubs/${club}/manage/events` : `/clubs/${club}/events/${event}`}>
@@ -133,8 +137,19 @@ function Manage({ userId, event, club, legacy }: { userId: string; event: EventI
       </Link>
       <IconButton label={legacy ? 'Reload Event State' : 'Reload authoritative state'} disabled={busy} onClick={() => void reload()}><RefreshCw size={18} aria-hidden="true" /></IconButton>
     </div>
-    <h2>{context?.details?.title ?? 'Event Management'}</h2>
-    {context && <>{context.details && <p>{context.details.club_name}</p>}<EventStatus status={context.caps.effective_status} waiting={context.caps.waiting_to_start} venueReclaimed={context.details?.venue_reclaimed} />
+    <header className="organizer-event-header"><div><h2>{context?.details?.title ?? 'Event Management'}</h2>
+      {context?.details && <p>{context.details.club_name}</p>}</div>
+      {context && <EventStatus status={context.caps.effective_status} waiting={context.caps.waiting_to_start} venueReclaimed={context.details?.venue_reclaimed} />}
+    </header>
+    {context && <>
+      {lifecycle === 'frozen' && <EventHoldNotice status="frozen">
+        Registration and attendance are paused. Existing records remain available to authorized organizers.
+      </EventHoldNotice>}
+      {lifecycle === 'cancelled' && <EventHoldNotice status="cancelled">
+        <p>Existing participation records are retained.</p>
+        {(archivedParticipants || context.caps.can_view_participants) && tab !== (archivedParticipants ? 'history' : 'participation') &&
+          <Link className="cl-button" data-variant="ghost" to={tabLink(archivedParticipants ? 'history' : 'participation')}>Confirmed participation</Link>}
+      </EventHoldNotice>}
       <TabNavigation className="event-management-tabs" aria-label="Event Management sections">
         {tabs.map(section => <Link key={section} to={tabLink(section)} aria-current={tab === section ? 'page' : undefined}>{section[0].toUpperCase() + section.slice(1)}</Link>)}
       </TabNavigation>
@@ -164,21 +179,25 @@ function Manage({ userId, event, club, legacy }: { userId: string; event: EventI
       {!current.details.historical_details_unavailable && typeof current.details.capacity === 'number' && typeof current.details.occupied === 'number' &&
         <p>Occupied places {current.details.occupied} of {current.details.capacity} · {Math.max(0,current.details.capacity-current.details.occupied)} available</p>}
 
-      {current.caps.can_invite && !disabled && <><button className="auth-button" type="button" aria-expanded={composerOpen} onClick={()=>setComposerOpen(value=>!value)}>Send Invitation</button>{composerOpen && <EventInviteSearch key={`${userId}:${event}:${refresh.revision}`} userId={userId} event={event} busy={busy} send={(selection, expiry, custom) => void send(selection, expiry, custom)} unavailable={searchUnavailable} />}</>}
+      {current.caps.can_invite && !disabled && <><button className="cl-button event-invitation-trigger" data-variant="primary" type="button" aria-expanded={composerOpen} onClick={()=>setComposerOpen(value=>!value)}>Send Invitation</button>{composerOpen && <EventInviteSearch key={`${userId}:${event}:${refresh.revision}`} userId={userId} event={event} busy={busy} send={(selection, expiry, custom) => void send(selection, expiry, custom)} unavailable={searchUnavailable} />}</>}
       {!current.caps.can_invite && current.caps.can_view_invitations && <p>{current.caps.effective_status === 'frozen' ? 'New invitations are paused while the Event is frozen.' : 'New invitations are unavailable for the current Event, capacity or club state.'}</p>}
       {current.caps.can_view_invitations && <details className="event-management-disclosure"><summary>Event Invitations <small>({Math.min(current.invitations.length,eventPageSize)} on this page{current.invitations.length>eventPageSize?' + more':''})</small></summary>{!current.invitations.length && <p>No invitations on this page.</p>}
-        {current.invitations.slice(0, eventPageSize).map(row => <article className="clubs-card" key={row.invitation_id}><h4>{row.recipient_name || 'Name unavailable'}</h4><p>Status: {row.status} · Issued by {row.issuer_name || 'Name unavailable'}</p><p>Issued {malaysiaDate(row.issued_at)} · Expires {malaysiaDate(row.expires_at)} (Malaysia time)</p>{row.can_cancel && current.caps.can_cancel_invitations && <button className="clubs-secondary" disabled={disabled} onClick={() => { setDecision({ kind: 'cancel', id: row.invitation_id, name: row.recipient_name }); setReason(''); setNotice('') }}>Cancel Invitation</button>}</article>)}
+        {current.invitations.slice(0, eventPageSize).map(row => <ManagementRecord heading="h4" key={row.invitation_id}
+          title={row.recipient_name || 'Name unavailable'}
+          meta={<>Issued by {row.issuer_name || 'Name unavailable'} · {malaysiaDate(row.issued_at)}<br />Expires {malaysiaDate(row.expires_at)} (Malaysia time)</>}
+          status={<StatusBadge state={row.status} tone={row.status === 'pending' ? 'warning' : row.status === 'accepted' ? 'success' : 'neutral'}>Status: {row.status}</StatusBadge>}
+          actions={row.can_cancel && current.caps.can_cancel_invitations && <button className="cl-button" data-variant="ghost" disabled={disabled} onClick={() => { setDecision({ kind: 'cancel', id: row.invitation_id, name: row.recipient_name }); setReason(''); setNotice('') }}>Cancel Invitation</button>} />)}
         <CompactPages label="Event page navigation" page={invitationPage} more={current.invitations.length > eventPageSize} busy={busy} change={page => { setInvitationPage(page); setDecision(null); setReason(''); setNotice('') }} />
       </details>}
     </>}
       {tab==='participation' && context?.details && context.caps.can_view_participants && <details className="event-management-disclosure"><summary>Confirmed Participants {current && <small>({Math.min(current.participants.length,eventPageSize)} on this page{current.participants.length>eventPageSize?' + more':''})</small>}</summary>
-        <div className="event-person-search"><label>Search registered participants<input type="search" maxLength={120} value={participantSearch} onChange={e=>{setParticipantSearch(e.target.value);setParticipantPage(0)}} /></label></div>
+        <CompactToolbar aria-label="Participant filters"><CompactSearch label="Search registered participants" value={participantSearch} change={value=>{setParticipantSearch(value.slice(0,120));setParticipantPage(0)}} /></CompactToolbar>
         {!current && <p role="status">Loading confirmed participants…</p>}
         {current && <>{!current.participants.length && <p>No confirmed participants on this page.</p>}
-        {current.participants.slice(0, eventPageSize).map(row => <article className="clubs-card" key={row.registration_id}><h4>{row.name || 'Name unavailable'}</h4><p>Confirmed {malaysiaDate(row.confirmed_at)}</p>{row.can_remove && current.caps.can_manage_participants && <ContextMenu className="event-row-menu" label={'Actions for ' + (row.name || 'participant')} actions={[{
+        {current.participants.slice(0, eventPageSize).map(row => <ManagementRecord heading="h4" key={row.registration_id} title={row.name || 'Name unavailable'} meta={`Confirmed ${malaysiaDate(row.confirmed_at)}`} actions={row.can_remove && current.caps.can_manage_participants && <ContextMenu className="event-row-menu" label={'Actions for ' + (row.name || 'participant')} actions={[{
           label: 'Remove Participant', disabled, destructive: true,
           run: () => { setDecision({ kind: 'remove', id: row.registration_id, name: row.name }); setReason(''); setNotice('') },
-        }]} />}</article>)}
+        }]} />} />)}
         <CompactPages label="Event page navigation" page={participantPage} more={current.participants.length > eventPageSize} busy={busy} change={page => { setParticipantPage(page); setDecision(null); setReason(''); setNotice('') }} /></>}
       </details>}
       {tab==='participation' && current && decision && !disabled && (decision.kind === 'cancel' ? current.caps.can_cancel_invitations : current.caps.can_manage_participants) && <form className="auth-form" onSubmit={e => {

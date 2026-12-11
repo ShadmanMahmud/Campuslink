@@ -1,7 +1,8 @@
 import './event-management.css'
 import usePlanningDraftGuard, { discardPlanningDraft } from './usePlanningDraftGuard'
-import { RefreshCw } from 'lucide-react'
+import { ArrowLeft, RefreshCw } from 'lucide-react'
 import { IconButton, CompactPages } from '../../ui/CompactControls'
+import { ManagementRecord } from '../../ui/ManagementRecord'
 import './event-planning.css'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
@@ -100,10 +101,14 @@ function ProposalView({ userId, clubId, routePlan }: { userId: string; clubId: s
     return row
   }
   const heading = !routePlan ? 'Event Proposals' : routePlan === 'new' ? 'Propose an Event' : 'Event Proposal'
-  return <section className="event-student-page proposal-page event-planning-page event-management-workspace"><header className="proposal-page-header"><h2>{heading}</h2></header><Link to={`/clubs/${clubId}`}>Back to Club</Link>
+  return <section className="event-student-page proposal-page event-planning-page event-management-workspace"><header className="proposal-page-header">
+      <Link className="event-back-link" to={`/clubs/${clubId}`}><ArrowLeft size={16} aria-hidden="true" /> Back to Club</Link>
+      <div className="clubs-card-heading"><h2>{heading}</h2>
+        <IconButton label="Refresh Proposals" disabled={busy} onClick={() => refresh()}><RefreshCw size={18} aria-hidden="true" /></IconButton>
+      </div>
+    </header>
     {notice && <p role="status">{notice}</p>}{failure && <p role="alert">{failure} No automatic retry was made.</p>}
     {blocked && <p>{routePlan === 'new' ? <>Submission may have completed. <Link to={base(clubId)}>Inspect your proposals before starting another submission.</Link></> : <>Review the refreshed record before retrying. <button disabled={busy || !read?.data} onClick={() => { setBlocked(false); setFailure('') }}>I have checked the current status</button></>}</p>}
-    <IconButton label="Refresh Proposals" disabled={busy} onClick={() => refresh()}><RefreshCw size={18} aria-hidden="true" /></IconButton>
     {blocked && read?.data && conceptDraft && <details className="planning-recovery"><summary>Local concept from the failed request</summary><h3>{conceptDraft.title}</h3><p className="proposal-body">{conceptDraft.description}</p><p>Check the authoritative status before retrying. This local copy is not proof of a saved submission.</p></details>}
     {!read && <p role="status">Loading proposals…</p>}{read?.error && <p role="alert">{read.error}</p>}
     {read?.data && <>
@@ -114,7 +119,10 @@ function ProposalView({ userId, clubId, routePlan }: { userId: string; clubId: s
       }} /> : <p>New proposals require an eligible Officer and an active club with a current Leader.</p> : !routePlan ? <>
         <div className="clubs-actions proposal-toolbar">{read.data.access.club.leader_id === userId && <Link to={`/clubs/${clubId}/my-events`}>My Club Events</Link>}{read.data.access.canSubmit && <Link to={`${base(clubId)}/new`}>New Event Proposal</Link>}<label>Status<select value={status} onChange={e => { setStatus(e.target.value as PlanStatus | ''); setPage(0); setNotice('') }}><option value="">All statuses</option>{(['pending_concept', 'arrangements', 'rejected', 'cancelled', 'published'] as PlanStatus[]).map(s => <option key={s} value={s}>{proposalStatus(s)}</option>)}</select></label></div>
         {!read.data.rows.length && <p>No proposals match this view.</p>}
-        {read.data.rows.slice(0, eventPageSize).map(row => <article className="clubs-card proposal-list-card" key={row.proposal_id}><h3><Link to={`${base(clubId)}/${row.proposal_id}`}>{row.title}</Link></h3><p>{row.description.slice(0, 220)}{row.description.length > 220 ? '…' : ''}</p><p><span className="proposal-status" data-status={row.status}>{proposalStatus(row.status)}</span> · {row.proposer_name || 'Name unavailable'} · {malaysiaDate(row.created_at)}</p>{row.status === 'arrangements' && read.data?.access.club.leader_id === userId && <Link to={`/clubs/${clubId}/event-plans/${row.proposal_id}/arrangements`}>Open Leader Arrangements</Link>}{!row.can_review && !row.can_edit && !row.can_cancel && <small>Read only</small>}</article>)}
+        {read.data.rows.slice(0, eventPageSize).map(row => <ManagementRecord key={row.proposal_id} title={row.title} to={`${base(clubId)}/${row.proposal_id}`}
+          meta={`${row.proposer_name || 'Name unavailable'} · ${malaysiaDate(row.created_at)}`}
+          status={<span className="proposal-status" data-status={row.status}>{proposalStatus(row.status)}</span>}>
+          <p>{row.description.slice(0, 220)}{row.description.length > 220 ? '…' : ''}</p>{row.status === 'arrangements' && read.data?.access.club.leader_id === userId && <Link to={`/clubs/${clubId}/event-plans/${row.proposal_id}/arrangements`}>Open Leader Arrangements</Link>}{!row.can_review && !row.can_edit && !row.can_cancel && <small>Read only</small>}</ManagementRecord>)}
         <CompactPages label="Event page navigation" page={page} more={read.data.rows.length > eventPageSize} busy={busy} change={setPage} />
       </> : current && <>
         <article className="clubs-card"><h3>{current.title}</h3><p className="proposal-body">{current.description}</p><p>{proposalStatus(current.status)}</p><p>Submitted by {current.proposer_name || 'Name unavailable'} · {malaysiaDate(current.created_at)}</p><p>Updated {malaysiaDate(current.updated_at)} · Version {current.version}</p><p>Audience: {current.audience} · {current.campus_kind === 'on_campus' ? 'On-campus' : 'Off-campus'} · {current.registration_mode === 'open' ? 'Open registration' : 'Invitation-only'} · RM {current.fee_myr.toFixed(2)}</p>{current.decided_at && <p>Decision by {current.deciding_leader_name || 'Name unavailable'} · {malaysiaDate(current.decided_at)}</p>}{current.rejection_reason && <p>Rejection reason: {current.rejection_reason}</p>}{current.status === 'arrangements' && <><p>{explanation}</p>{read.data.access.club.leader_id === userId && <Link to={`/clubs/${clubId}/event-plans/${current.proposal_id}/arrangements`}>Open Leader Arrangements</Link>}</>}

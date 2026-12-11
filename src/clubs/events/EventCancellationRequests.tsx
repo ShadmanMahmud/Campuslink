@@ -1,4 +1,6 @@
 import { useConfirmation } from '../../ui/useConfirmation'
+import { RefreshCw } from 'lucide-react'
+import { IconButton } from '../../ui/CompactControls'
 import CancellationRequestTiming from './CancellationRequestTiming'
 import {getCancellationNoticeData} from './cancellationRequestContext'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
@@ -54,7 +56,7 @@ function AdminRequests({ userId, event, version, title, status, lifecyclePath, s
       {statusControls ?? (lifecyclePath && <Link to={lifecyclePath}>Manage Freeze/Unfreeze</Link>)}
       {['cancelled', 'completed'].includes(status) && <small>Status changes are unavailable for this Event.</small>}
     </div>}
-    <div className="admin-event-action"><div className="clubs-card-heading"><h4>Cancellation Request</h4><button disabled={write.busy} onClick={() => { write.acknowledge(); focus.refresh() }}>Refresh requests</button></div>
+    <div className="admin-event-action"><div className="clubs-card-heading"><h4>Cancellation Request</h4><IconButton label="Refresh requests" disabled={write.busy} onClick={() => { write.acknowledge(); focus.refresh() }}><RefreshCw size={16} aria-hidden="true" /></IconButton></div>
     {!read && <p role="status">Loading cancellation requests…</p>}
     {(write.error || read?.error) && <p role="alert">{write.error || read?.error}</p>}{write.notice && <p role="status">{write.notice}</p>}
     {read?.data?.rows.map(row => <article key={row.request_id}><strong>{row.status === 'pending' ? 'University cancellation request pending' : 'Cancellation request history'}</strong><RequestNotice request={row} effectiveRevision={read?.data?.context?.revisionId} /><CancellationRequestTiming request={row} context={read?.data?.context??null}/>

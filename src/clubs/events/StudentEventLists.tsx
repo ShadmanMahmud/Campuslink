@@ -45,8 +45,9 @@ function PersonalList({ userId, kind, refreshTarget }: { userId: string; kind: K
           secondary={<StatusBadge state={row.registration_status} tone={row.registration_status === 'confirmed' ? 'success' : 'neutral'}>
             Registration: {row.registration_status}
           </StatusBadge>}>
-          <PersonalAttendance status={row.attendance} />
-          <details className="club-details"><summary>Registration details</summary>
+          {row.event.status !== 'cancelled' && <PersonalAttendance status={row.attendance} />}
+          <details className="club-details"><summary>{row.event.status === 'cancelled' ? 'Participation record' : 'Registration details'}</summary>
+            {row.event.status === 'cancelled' && <PersonalAttendance status={row.attendance} />}
             <p>Recorded <ClubDateTime value={row.confirmed_at} /></p>
             {row.ended_at && <p>Ended <ClubDateTime value={row.ended_at} /></p>}
             {row.event.historical_details_unavailable && <p>Historical arrangements are unavailable for your current access.</p>}

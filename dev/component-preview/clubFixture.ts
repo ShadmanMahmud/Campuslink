@@ -19,6 +19,7 @@ const pages = new Map([
   ['closed-event', restrictedClub + '/events/' + eventFixtureId(3)],
   ['cancelled-event', restrictedClub + '/events/' + fixtureId(81)],
   ['completed-event', previewClub + '/events/' + eventFixtureId(4)],
+  ['ongoing-event', previewClub + '/events/' + eventFixtureId(6)],
   ['paid-event', previewClub + '/events/' + eventFixtureId(2)],
   ['mine', 'mine'], ['invitations', 'invitations'], ['applications', 'applications'],
   ['event-invitations', 'invitations#event-invitations'], ['officer-invitations', 'invitations#officer-invitations'],

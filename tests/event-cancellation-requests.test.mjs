@@ -49,7 +49,7 @@ const host=document.createElement('div');document.body.append(host);let root,adm
 const tree=()=>React.createElement(MemoryRouter,null,adminMode?React.createElement(Admin,{userId:account,event,version:formVersion,title:'Approved Event',status}):React.createElement(Leader,{userId:account,event,club,canCancel:status==='active'||status==='frozen'}))
 async function settle(){for(let i=0;i<6;i++)await act(async()=>{await new Promise(r=>setImmediate(r))})}
 async function mount(){if(root)await act(async()=>root.unmount());root=createRoot(host);await act(async()=>root.render(tree()));await settle()}
-async function click(text){const b=[...host.querySelectorAll('button')].find(b=>b.textContent===text);assert.ok(b,text);assert.equal(b.disabled,false);await act(async()=>b.click());await settle()}
+async function click(text){const b=[...host.querySelectorAll('button')].find(b=>b.textContent===text||b.getAttribute('aria-label')===text);assert.ok(b,text);assert.equal(b.disabled,false);await act(async()=>b.click());await settle()}
 async function reason(value){const el=host.querySelector('textarea');assert.ok(el);await act(async()=>{Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype,'value').set.call(el,value);el.dispatchEvent(new Event('input',{bubbles:true}))});await settle()}
 async function submit(){const form=host.querySelector('form');assert.ok(form);await act(async()=>form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true})));await settle()}
 function reset(){contextEnabled=false;contextPhase='unchanged';administrator=true;role='admin';status='active';account=user;rows=[];writeError=null;readError=null;delay=false;adminMode=true;emptyResponse=false}

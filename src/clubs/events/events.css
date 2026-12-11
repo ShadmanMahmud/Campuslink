@@ -1,5 +1,10 @@
 .activity-hub .posts-feed { min-width: 0; }
 .event-student-page { display: grid; gap: 1rem; min-width: 0; overflow-wrap: anywhere; }
+.event-hold-notice { display:flex; gap:8px; padding:9px 11px; border-radius:var(--cl-radius-control); background:var(--cl-warning-bg); color:var(--cl-warning); font-size:var(--cl-type-body); }
+.event-hold-notice[data-state="cancelled"] { background:var(--cl-error-bg); color:var(--cl-error); }
+.event-hold-notice > svg { flex:none; margin-top:2px; }
+.event-hold-notice p { margin:2px 0; }
+.event-hold-notice .cl-button { margin-top:4px; color:inherit; }
 .event-filters { display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: end; }
 .event-filters label { display: grid; gap: 0.3rem; min-width: 0; }
 .event-filters label:first-child { flex: 1 1 16rem; }
@@ -29,7 +34,10 @@
 .club-breadcrumb { margin-block: .5rem 1rem; overflow-wrap: anywhere; }
 .club-home-tabs { display: flex; flex-wrap: wrap; gap: .5rem; }
 .club-home-description { max-width: 70ch; white-space: pre-wrap; }
-.proposal-page-header { padding-block: .5rem 1rem; border-bottom: 1px solid var(--cl-border); }
+.proposal-page-header { display: grid; gap: .35rem; }
+.proposal-page-header h2 { margin: 0; }
+.proposal-page-header .event-back-link { justify-self: start; }
+.event-back-link { display: inline-flex; align-items: center; gap: .4rem; }
 .proposal-toolbar { padding-block: 1rem; align-items: end; }
 .proposal-list-card { margin-block: 1rem; padding: 1.25rem; border: 1px solid var(--cl-border); border-radius: .8rem; background: var(--cl-surface); }
 .proposal-list-card h3 { margin-top: 0; overflow-wrap: anywhere; }

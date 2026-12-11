@@ -66,6 +66,10 @@
 .admin-event-detail .admin-event-lifecycle { max-width:none; margin:0; }
 .admin-event-detail .admin-event-lifecycle > .activity-icon-button { justify-self:end; }
 .event-inspection-scope { font-size:12px; color:var(--cl-text-secondary); }
+.organizer-event-header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px 10px; }
+.event-management-workspace .organizer-event-header :is(h2,p) { margin:0; }
+.organizer-event-header p { color:var(--cl-text-secondary); }
+.event-cancellation-history { scroll-margin-top:calc(var(--cl-header-height) + 12px); }
 .event-management-workspace [aria-label="Club filter"] .clubs-actions { font-size:12px; }
 @media(max-width:44rem) { .admin-event-detail .admin-event-actions-grid { grid-template-columns:minmax(0,1fr); } }
 .event-management-workspace .event-attention-indicator { display:inline-flex; width:max-content; padding:3px 8px; border:1px solid var(--cl-border); border-radius:6px; font-size:12px; color:var(--cl-text-secondary); text-decoration:none; }
@@ -136,6 +140,7 @@
   text-align: start;
 }
 .event-person-results li + li { margin-block-start: 4px; }
+.event-management-workspace .event-invitation-trigger { justify-self: start; }
 .event-person-selected { display: grid; gap: 8px; max-inline-size: 44rem; }
 .event-person-selected > button { justify-self: start; }
 .event-management-workspace .event-management-disclosure > .clubs-card {

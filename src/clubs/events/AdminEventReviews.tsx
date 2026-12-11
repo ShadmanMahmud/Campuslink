@@ -1,4 +1,4 @@
-import {RefreshCw} from 'lucide-react'
+import {ArrowLeft,RefreshCw} from 'lucide-react'
 import {IconButton,CompactPages,CompactToolbar} from '../../ui/CompactControls'
 import { ManagementRecord } from '../../ui/ManagementRecord'
 import { StatusBadge } from '../../ui/InteractionControls'
@@ -95,7 +95,7 @@ function Review({ userId, request, revision }: { userId: string; request?: strin
   const venues = useAdminEventRead(userId, venueLoad, focus.revision + version)
   const data = !write.revoked ? read?.data : undefined
   const names = (id: string | null) => venues?.data?.find(v => v.venue_id === id)?.name ?? 'University venue (name not loaded)'
-  return <section className="event-student-page admin-review-page event-review-workspace"><div className="admin-review-toolbar"><Link to="/clubs/admin/events/reviews">← Event Approvals</Link><IconButton label="Reload Review" disabled={write.busy} onClick={refresh}><RefreshCw size={18} aria-hidden="true" /></IconButton></div>{!data && <h2>{request ? 'Event Revision Review' : 'Event Review'}</h2>}
+  return <section className="event-student-page admin-review-page event-review-workspace"><div className="admin-review-toolbar"><Link className="event-back-link" to="/clubs/admin/events/reviews"><ArrowLeft size={16} aria-hidden="true" /> Event Approvals</Link><IconButton label="Reload Review" disabled={write.busy} onClick={refresh}><RefreshCw size={18} aria-hidden="true" /></IconButton></div>{!data && <h2>{request ? 'Event Revision Review' : 'Event Review'}</h2>}
     {write.notice && <p role="status" className="review-success-panel">{write.notice} <Link to="/clubs/admin/events/reviews?tab=review-history">Return to Review History</Link></p>}{write.error && <section role="alert" className="review-error-panel"><strong>Review request needs attention</strong><p>{write.error}</p><small>No automatic retry was made.</small>{write.blocked&&<small>Check the refreshed Event before retrying. Required decision fields must be entered again.</small>}{write.blocked&&<button disabled={write.busy||!read?.data||!!read.error} onClick={write.acknowledge}>I have checked the refreshed review</button>}</section>}
     {!read && <p role="status">Loading private university review…</p>}{read?.error && !write.error && <p role="alert">{read.error}</p>}{write.revoked && !write.error && !read?.error && <p role="alert">Administrator access is no longer available.</p>}
     {read?.data === null && <p>This request is no longer actionable. It may have been decided, superseded or invalidated. Check the queues before taking another action.</p>}

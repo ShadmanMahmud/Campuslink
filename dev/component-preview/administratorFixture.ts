@@ -161,7 +161,11 @@ export function createAdminFixture(scenario: string) {
         can_register:false,can_respond:false,can_withdraw:false,can_invite:false,can_view_participants:false,can_view_invitations:false,
         can_manage_participants:false,can_cancel_invitations:false,can_edit_arrangements:false,can_cancel_event:false,
       }
-      case 'get_club_event_revision_requests': case 'get_club_event_status_history': case 'get_club_event_cancellation_snapshot': return []
+      case 'get_club_event_revision_requests': case 'get_club_event_status_history': return []
+      case 'get_club_event_cancellation_snapshot': return lifecycle(numberFrom(a.p_event_id, 51)) === 'cancelled' ? paginate([
+        { category: 'confirmed_participant', effective_at: stamp, name: 'Maya Wong', issuer_name: null, invitation_issued_at: null, invitation_expires_at: null },
+        { category: 'pending_invitee', effective_at: stamp, name: 'Alex Wong', issuer_name: 'Nadia Lim', invitation_issued_at: stamp, invitation_expires_at: starts },
+      ], a) : []
       case 'get_club_event_lifecycle': {
         const n = numberFrom(a.p_event_id,51)
         return { event_id: makeId(51+n), version: 5, club_status:'active',status:lifecycle(n),

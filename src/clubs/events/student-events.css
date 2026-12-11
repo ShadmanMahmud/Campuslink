@@ -118,14 +118,6 @@
 }
 .student-event-identity { display: grid; overflow: hidden; }
 .student-event-registration { border: 0; border-top: 1px solid var(--cl-border); border-radius: 0; }
-.student-event-hold {
-  display: flex; align-items: flex-start; gap: 8px;
-  padding: var(--cl-space-2); border-radius: var(--cl-radius-control);
-  background: var(--cl-editorial-amber-surface); color: var(--cl-editorial-amber-ink);
-  font-size: var(--cl-type-body);
-}
-.student-event-hold svg { flex: none; }
-.student-event-hold strong { display: block; }
 .student-event-identity .student-event-gallery-image { aspect-ratio: 16 / 9; max-height: 20rem; }
 .student-event-identity .student-event-gallery-image .event-photo { object-fit: contain; }
 .student-event-photo-picker { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 5px; padding: 6px; background: var(--cl-surface); }
@@ -135,6 +127,12 @@
 .student-event-photo-indicators span[data-current] { width: 15px; background: var(--cl-link); }
 .student-event-identity-copy, .student-event-panel { display: grid; gap: var(--cl-space-2); align-content: start; padding: clamp(.85rem, 2vw, 1.4rem); }
 .student-event-identity-copy > .cl-status { justify-self: start; }
+.student-event-identity .event-hold-notice { margin-block:3px; }
+.student-event-registration .student-event-badges:empty { display:none; }
+.event-personal-record > summary { cursor:pointer; font-weight:680; }
+.event-personal-record:not([open]) > :not(summary) { display:none; }
+.event-personal-record[open] > summary { margin-bottom:6px; }
+.event-personal-record > :is(a,.cl-status) { justify-self:start; }
 .student-event-identity-copy h2 { margin: 0; font-size: var(--cl-editorial-display); line-height: 1.1; letter-spacing: -.04em; }
 .student-event-identity-copy p, .student-event-panel > :is(h3,p) { margin: 0; }
 .student-event-detail-facts { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: .65rem; border-top: 1px solid var(--cl-border); padding-top: 8px; margin: 3px 0 0; }

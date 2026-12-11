@@ -1,4 +1,7 @@
 import { StatusBadge } from '../../ui/InteractionControls'
+import { CompactPages } from '../../ui/CompactControls'
+import { CircleX, PauseCircle } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ClubDateTime } from '../ClubComponents'
 import type { EventDetails, LifecycleState } from './eventTypes'
@@ -21,11 +24,15 @@ export function EventStatus({ status, venueReclaimed, waiting }: { status: Lifec
 }
 
 export function EventPages({ page, more, busy, change }: { page: number; more: boolean; busy?: boolean; change: (page: number) => void }) {
-  return <nav className="clubs-actions" aria-label="Event page navigation">
-    <button type="button" className="clubs-secondary" disabled={busy || page === 0} onClick={() => change(page - 1)}>Previous</button>
-    <span>Page {page + 1}</span>
-    <button type="button" className="clubs-secondary" disabled={busy || !more} onClick={() => change(page + 1)}>Next</button>
-  </nav>
+  return <CompactPages label="Event page navigation" {...{page,more,busy,change}} />
+}
+
+export function EventHoldNotice({ status, children }: { status: 'frozen' | 'cancelled'; children: ReactNode }) {
+  const Icon = status === 'frozen' ? PauseCircle : CircleX
+  return <aside className="event-hold-notice" data-state={status} aria-label={status === 'frozen' ? 'Event on hold' : 'Event cancelled'}>
+    <Icon size={18} aria-hidden="true" />
+    <div><strong>{status === 'frozen' ? 'This Event is temporarily on hold.' : 'This Event is cancelled.'}</strong><div>{children}</div></div>
+  </aside>
 }
 
 export function EventFeedback({ action }: { action: { busy: boolean; notice: string; error: string; needsReload: boolean } }) {

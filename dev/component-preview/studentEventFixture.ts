@@ -29,6 +29,8 @@ export function eventFixture(hiking: string, makers: string, history: EssentialE
   }))
   const inviteId = eventFixtureId(31)
   const registrationId = eventFixtureId(32)
+  const historicalRegistrationId = eventFixtureId(33)
+  const ongoingRegistrationId = eventFixtureId(40)
   const invitedRegistrationId = eventFixtureId(35)
   let invitationStatus = 'pending'
   let registrationStatus: string | null = null
@@ -53,27 +55,33 @@ export function eventFixture(hiking: string, makers: string, history: EssentialE
     get_club_event_capabilities: (args: Args) => {
       const event = entries.find(item => item.event_id === args.p_event_id)
       const pending = event === artistEvent && invitationStatus === 'pending'
-      const mine = event === entries[0] && registrationStatus
+      const historical = args.p_event_id === history.event_id
+      const ongoing = event === entries[5]
+      const mine = historical || ongoing ? 'confirmed' : event === entries[0] ? registrationStatus : null
+      const ownId = historical ? historicalRegistrationId : ongoing ? ongoingRegistrationId : registrationId
       return {
         event_id: args.p_event_id, effective_status: event?.status ?? 'cancelled', server_now: at(0),
-        registration_id: mine ? registrationId : null, registration_status: mine || null,
-        confirmed_registration_id: mine === 'confirmed' ? registrationId : null,
+        registration_id: mine ? ownId : null, registration_status: mine || null,
+        confirmed_registration_id: !historical && mine === 'confirmed' ? ownId : null,
+        attendance: ongoing ? 'attended' : null,
         pending_invitation_id: pending ? inviteId : null, pending_invitation_expires_at: pending ? at(2) : null,
         invitation_milliseconds_remaining: pending ? 172800000 : null,
         is_current_leader: false, is_current_organizer: false,
         registration_open: event?.status === 'active' && event !== entries[2],
-        can_register: event === entries[0] && mine !== 'confirmed', can_respond: pending, can_withdraw: mine === 'confirmed',
+        can_register: event === entries[0] && mine !== 'confirmed', can_respond: pending, can_withdraw: event === entries[0] && mine === 'confirmed',
         can_invite: false, can_view_participants: false, can_view_invitations: false, can_manage_participants: false,
         can_cancel_invitations: false, can_edit_arrangements: false, can_cancel_event: false,
       }
     },
     get_my_club_events: () => [
-      { registration_id: eventFixtureId(33), registration_status: 'confirmed', confirmed_at: issued, ended_at: null,
+      { registration_id: historicalRegistrationId, registration_status: 'confirmed', confirmed_at: issued, ended_at: null,
         event: { ...history, starts_at: at(-1), ends_at: at(-1, 2), status: 'cancelled' }, can_withdraw: false },
       { registration_id: eventFixtureId(34), registration_status: 'confirmed', confirmed_at: issued, ended_at: null,
         event: entries[3], can_withdraw: false, attendance: 'attended' },
       { registration_id: eventFixtureId(39), registration_status: 'confirmed', confirmed_at: issued, ended_at: null,
         event: entries[2], can_withdraw: false },
+      { registration_id: ongoingRegistrationId, registration_status: 'confirmed', confirmed_at: issued, ended_at: null,
+        event: entries[5], can_withdraw: false, attendance: 'attended' },
       ...(registrationStatus ? [{ registration_id: registrationId, registration_status: registrationStatus, confirmed_at: at(0),
         ended_at: null, event: entries[0], can_withdraw: registrationStatus === 'confirmed' }] : []),
       ...(invitationStatus === 'accepted' ? [{ registration_id: invitedRegistrationId, registration_status: 'confirmed', confirmed_at: at(0),

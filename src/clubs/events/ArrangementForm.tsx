@@ -1,3 +1,4 @@
+import './event-planning.css'
 import { useId, useState } from 'react'
 import { arrangementErrors, type ArrangementFields } from './arrangementPresentation'
 import type { EventVenue } from './eventTypes'
@@ -14,9 +15,9 @@ export default function ArrangementForm({ fields, change, venues, busy, save, ca
   const errorProps = (key: keyof typeof errors) => ({ 'aria-invalid': reveal && !!errors[key], 'aria-describedby': reveal && errors[key] ? errorId + key : undefined })
   const note = (key: keyof typeof errors) => reveal && errors[key] ? <small className="auth-error" id={errorId + key} role="alert">{errors[key]}</small> : null
   const update = <K extends keyof ArrangementFields>(key: K, value: ArrangementFields[K]) => change({ ...fields, [key]: value })
-  const information = (<fieldset className="arrangement-group"><legend>Event information</legend>
+  const information = (<fieldset className="arrangement-group event-form-overview"><legend>Event information</legend>
       <label>Title<input {...errorProps('title')} required maxLength={160} value={fields.title} onChange={e => update('title', e.target.value)} />{note('title')}</label>
-      <label>Description<textarea {...errorProps('description')} required rows={planning ? 4 : 6} maxLength={10000} value={fields.description} onChange={e => update('description', e.target.value)} />{note('description')}</label>
+      <label>Description<textarea {...errorProps('description')} required rows={3} maxLength={10000} value={fields.description} onChange={e => update('description', e.target.value)} />{note('description')}</label>
       </fieldset>)
   const audience = (<fieldset className="arrangement-group"><legend>Audience and admission</legend>
       <label>Event audience<select value={fields.audience} onChange={e => update('audience', e.target.value as ArrangementFields['audience'])}><option value="public">Public — verified Taylor’s students</option><option value="club">Club members</option><option value="officers">Officers and Club Leader</option></select></label>
@@ -34,23 +35,21 @@ export default function ArrangementForm({ fields, change, venues, busy, save, ca
       </fieldset>)
   const attendance = (<fieldset className="arrangement-group"><legend>Attendance and capacity</legend>
       <label>Expected attendance<input {...errorProps('attendance')} required type="number" min="1" max="2147483647" step="1" value={fields.attendance} onChange={e => update('attendance', e.target.value)} />{note('attendance')}</label>
-      <p className="planning-helper">Expected attendance is the planning estimate. Maximum capacity is the participant limit.</p>
       <label>Maximum participant capacity<input {...errorProps('capacity')} required type="number" min="1" max="2147483647" step="1" value={fields.capacity} onChange={e => update('capacity', e.target.value)} />{note('capacity')}</label>
       </fieldset>)
   const fee = (<fieldset className="arrangement-group"><legend>Informational fee</legend>
       <label>Informational MYR fee<input {...errorProps('fee')} required type="number" min="0" max="99999999.99" step="0.01" value={Number.isNaN(fields.feeMyr) ? '' : fields.feeMyr} onChange={e => update('feeMyr', e.target.value === '' ? NaN : Number(e.target.value))} />{note('fee')}</label>
-      <p>Payment arrangements are external. CampusLink does not process payments, verify payment proof or issue refunds.</p>
+      <p>Payments, proof and refunds are handled outside CampusLink.</p>
       </fieldset>)
   return <form className="auth-form arrangement-form" onInvalidCapture={() => setAttempted(true)} onSubmit={event => {
     event.preventDefault(); setAttempted(true)
     if (!Object.values(errors).some(Boolean)) save()
   }}>
     {!planning && <h3>{publishedRevision ? 'Propose revised published arrangements' : 'Edit arrangements draft'}</h3>}
-    {!planning && <p>All date/time fields use Asia/Kuala_Lumpur (UTC+08:00). {publishedRevision ? 'Supabase decides whether a revision activates directly or waits for administrator approval. No Announcement is created.' : 'Saving does not publish an Event or create an Announcement.'}</p>}
-    {planning && <p className="planning-helper">Malaysia time (UTC+08:00). Saving a draft does not publish the Event.</p>}
+    <p className="planning-helper">{publishedRevision ? 'Changes may require university approval before taking effect.' : 'Saving a draft does not publish the Event.'}</p>
     <fieldset className="proposal-fields" disabled={busy}>
       {information}
-      {planning ? <><div className="planning-date-location">{venue}{schedule}</div>{audience}</> : <>{audience}{venue}{schedule}</>}
+      {planning ? <><div className="planning-date-location">{venue}{schedule}</div>{audience}</> : <>{venue}{schedule}{audience}</>}
       {attendance}{fee}
 
 

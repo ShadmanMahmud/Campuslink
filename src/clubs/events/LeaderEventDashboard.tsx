@@ -1,3 +1,4 @@
+import { EventStatus } from './StudentEventComponents'
 import CancellationRequestTiming from './CancellationRequestTiming'
 import {RefreshCw, Plus} from 'lucide-react'
 import {CompactSearch, CompactPages, IconButton, CompactToolbar} from '../../ui/CompactControls'
@@ -51,7 +52,8 @@ function Dashboard({ userId, club }: { userId: string; club: string }) {
     {cancellationRead?.error && <p role="status">Cancellation request indicators are unavailable. {cancellationRead.error}</p>}
     {rows && <>{!rows.length && <p>{search ? 'No Events match your search in this category.' : `No Events in ${labels[tab].toLowerCase()} yet.`}</p>}
       <div className="clubs-list">{rows.map(row => <article className="clubs-card section-card" key={row.plan_id}>
-        <div className="clubs-card-heading"><h3>{row.title}</h3>{!row.detail&&<span className="clubs-status">{status(row)}</span>}</div>{row.event_id && ['active','started'].includes(row.effective_status??'') && <p className="event-timing-label">{row.effective_status === 'active' ? 'Upcoming' : row.effective_status === 'started' ? 'Ongoing' : row.effective_status === 'completed' ? 'Completed' : row.effective_status === 'frozen' ? 'Frozen' : 'Cancelled'}</p>}{row.category === 'needs_attention' && !row.cancellation_request_pending && <strong className="event-action-required">Action Required</strong>}
+        <div className="clubs-card-heading"><h3>{row.title}</h3>{row.event_id && row.effective_status ? <EventStatus status={row.effective_status} venueReclaimed={row.venue_reclaimed} /> :
+          !row.detail && <span className="clubs-status">{status(row)}</span>}</div>{row.category === 'needs_attention' && !row.cancellation_request_pending && <strong className="event-action-required">Action Required</strong>}
         {(!row.detail || row.reclamation_stage)&&<><p>{row.starts_at ? malaysiaDate(row.starts_at) : 'Details incomplete'}{row.ends_at && ` – ${malaysiaDate(row.ends_at)}`}</p>{row.location && !row.venue_reclaimed && <p>{row.location}</p>}</>}
         {(row.venue_reclaimed || row.reclamation_stage) && row.reclamation && <aside className="event-administrative-notice">
           <strong>{row.reclamation_stage === 'awaiting_resumption' ? 'Replacement arrangements approved. Awaiting university administrator resumption.' : row.reclamation_stage === 'awaiting_approval' ? 'Replacement submitted for university approval' : 'Venue Reassignment Required'}</strong>
