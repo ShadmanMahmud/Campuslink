@@ -18,6 +18,8 @@ import { MarketplacePreview } from './MarketplacePreview'
 import { ClubsPreview } from './ClubsPreview'
 import { ForumsPreview } from './ForumsPreview'
 import { forumPreviewPath } from './forumFixture'
+import { completionPreviewPath } from './prototypeCompletionFixture'
+import App from '../../src/App'
 import { MessagingPreview } from './messaging/MessagingPreview'
 import { messagingPreviewPath } from './messaging/fixtures'
 import { clubPreviewPath } from './clubFixture'
@@ -123,7 +125,7 @@ if (import.meta.env.DEV && import.meta.env.MODE === 'component-preview' && locat
   const fixture = params.get('fixture')
   const authEntry = params.get('mode') === 'signup' ? '/signup' : '/login'
   const marketplacePaths: Record<string, string> = { details: '/' + previewListing, new: '/new', edit: '/' + previewListing + '/edit', mine: '/mine' }
-  const initialEntry = view === 'auth'
+  const initialEntry = view === 'prototype-completion' ? completionPreviewPath(params.get('surface'),params.get('question')) : view === 'auth'
     ? authEntry + (fixture === 'expired' ? '#error=access_denied' : '')
     : view === 'marketplace' ? '/marketplace' + (marketplacePaths[params.get('surface') ?? ''] ?? '')
       : view === 'clubs' ? clubPreviewPath(params.get('surface'))
@@ -134,7 +136,7 @@ if (import.meta.env.DEV && import.meta.env.MODE === 'component-preview' && locat
             : view === 'profile' ? '/profile' : '/'
   createRoot(document.getElementById('root')!).render(
     <MemoryRouter initialEntries={[initialEntry]}>
-      {view === 'home' ? <HomePreview /> : view === 'profile' ? <ProfilePreview /> :
+      {view === 'prototype-completion' ? <App /> : view === 'home' ? <HomePreview /> : view === 'profile' ? <ProfilePreview /> :
         view === 'auth' ? <AuthPreview fixture={fixture} /> :
         view === 'marketplace' ? <MarketplacePreview /> : view === 'clubs' ? <ClubsPreview /> :
           view === 'management' ? <ClubsPreview management /> :

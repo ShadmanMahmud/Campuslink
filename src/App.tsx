@@ -19,11 +19,11 @@ import './App.css'
 const Marketplace = lazy(() => import('./marketplace/Marketplace'))
 const Clubs = lazy(() => import('./clubs/Clubs'))
 const ActivityHub = lazy(() => import('./clubs/events/ActivityHub'))
+const AcademicForums = lazy(() => import('./forums/AcademicForums'))
 
 const sections = [
   { id: 'marketplace', name: 'Marketplace', description: 'Buy, sell, and swap with fellow students.' },
   { id: 'events', name: 'Campus Activity', description: 'Find out what’s happening around campus.' },
-  { id: 'academic-forums', name: 'Academic Forums', description: 'Ask questions and discuss coursework with your peers.' },
   { id: 'messages', name: 'Messages', description: 'Keep in touch with other students.' },
 ]
 
@@ -166,6 +166,9 @@ export default function App() {
           </RequireStudent>
         } />
         <Route path="/events/*" element={<RequireStudent session={session}><Suspense fallback={<RouteLoading label="Loading campus activity…" />}><ActivityHub key={session?.user.id} userId={session?.user.id ?? ''} /></Suspense></RequireStudent>} />
+        <Route path="/academic-forums/*" element={<RequireStudent session={session}><Suspense fallback={<RouteLoading label="Loading Academic Forums…" />}>
+          <AcademicForums key={studentId} userId={studentId} />
+        </Suspense></RequireStudent>} />
         {sections.filter(({ id }) => id !== 'marketplace' && id !== 'events').map(({ id, name, description }) => (
           <Route
             key={id}

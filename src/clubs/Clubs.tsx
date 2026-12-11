@@ -36,6 +36,7 @@ const EventShell = lazy(() => import('./events/EventShell'))
 const AdminEventReviews = lazy(() => import('./events/AdminEventReviews'))
 const VenueAlternativePage = lazy(() => import('./events/VenueAlternativePage'))
 const AdminEventVenues = lazy(() => import('./events/AdminEventVenues'))
+const AcademicForums = lazy(() => import('../forums/AcademicForums'))
 const EventDiscoveryPage = lazy(() => import('./events/EventDiscoveryPage'))
 const EventDetailsPage = lazy(() => import('./events/EventDetailsPage'))
 const MyEventsPage = lazy(() => import('./events/StudentEventLists').then(module => ({ default: module.MyEventsPage })))
@@ -76,7 +77,8 @@ function ClubsContent({ userId, managementPreviews }: { userId: string; manageme
         <Route path="applications" element={<ClubApplications userId={userId} />} />
         <Route path="admin" element={administratorView(hash === '#manage-clubs' ? <Navigate replace to="/clubs/admin/clubs?tab=manage-clubs#manage-clubs" /> : <AdminOverview />)} />
         <Route path="admin/clubs" element={administratorView(<ClubsAdmin recheckAccess={recheckAccess} />)} />
-        <Route path="admin/messages" element={administratorView(<main className="container"><h1>Messages</h1><p>Messaging is coming soon.</p></main>)} />
+        <Route path="admin/messages" element={administratorView(<section className="container"><h1>Messages</h1><p>Messaging is coming soon.</p></section>)} />
+        <Route path="admin/academic-forums/*" element={administratorView(<AcademicForums userId={userId} admin />)} />
         {adminEventRoutes.map(route => <Route key={route.path} path={`admin/${route.path}`} element={administratorView(route.path === 'events' || route.path === 'events/plans/:planId' ? <AdminEventInspection userId={userId} /> : route.path === 'announcements' || route.path === 'announcements/:postId' ? <AdminAnnouncements userId={userId} /> : route.path === 'events/:eventId/lifecycle' ? <EventLifecyclePage userId={userId} administrator /> : route.path === 'events/reviews/:revisionId/alternative' ? <VenueAlternativePage userId={userId} /> : route.path === 'events/reviews' || route.path === 'events/requests/:requestId' ? <AdminEventReviews userId={userId} /> : route.path.startsWith('event-venues') ? <AdminEventVenues userId={userId} /> : <p>Administrator page unavailable.</p>)} />)}
         <Route path="admin/*" element={administratorView(<p>This administrator page is unavailable.</p>)} />
         {[
@@ -123,7 +125,7 @@ function ClubsContent({ userId, managementPreviews }: { userId: string; manageme
   </ClubManagementWorkspace>
 
   if (adminWorkspace) return <main className="clubs admin-workspace-content">
-    {route !== '/clubs/admin/clubs' && <h1 className={route === '/clubs/admin' ? undefined : 'activity-sr-only'}>{route === '/clubs/admin' ? 'University Administration' : route.startsWith('/clubs/admin/events') ? 'Events' : route.startsWith('/clubs/admin/event-venues') ? 'Venues' : route.startsWith('/clubs/admin/announcements') ? 'Moderation' : 'University Administration'}</h1>}
+    {route !== '/clubs/admin/clubs' && route !== '/clubs/admin/messages' && !route.startsWith('/clubs/admin/academic-forums') && <h1 className={route === '/clubs/admin' ? undefined : 'activity-sr-only'}>{route === '/clubs/admin' ? 'University Administration' : route.startsWith('/clubs/admin/events') ? 'Events' : route.startsWith('/clubs/admin/event-venues') ? 'Venues' : route.startsWith('/clubs/admin/announcements') ? 'Moderation' : 'University Administration'}</h1>}
     {isAdmin && route.startsWith('/clubs/admin/events') && <TabNavigation className="admin-section-tabs" aria-label="Event administration sections">
       <Link to="/clubs/admin/events/reviews" aria-current={/\/events\/(reviews|requests)(\/|$)/.test(route) ? 'page' : undefined}>Event Review Queue</Link>
       <Link to="/clubs/admin/events" aria-current={!/\/events\/(reviews|requests)(\/|$)/.test(route) ? 'page' : undefined}>Event Inspection</Link>

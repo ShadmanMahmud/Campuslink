@@ -1,6 +1,7 @@
+import { normalizeDraft, normalizeModuleCode, questionFields, type Draft } from '../../src/forums/forumModel.ts'
+export { normalizeDraft, normalizeModuleCode, questionFields, threadOrder, type Draft, type Module } from '../../src/forums/forumModel.ts'
+
 export type Author = { id: string; name: string; programme: string; role: 'student' | 'administrator' }
-export type Module = { moduleCode: string; moduleName: string }
-export type Draft = Module & { title: string; body: string }
 export type Reply = { id: string; questionId: string; parentId: string | null; author: Author; date: string; body: string; editedAt?: string }
 export type Archive = { administrator: Author; reason: string; date: string }
 export type Question = Draft & { id: string; author: Author; date: string; replies: Reply[]; archive?: Archive; editedAt?: string }
@@ -10,18 +11,6 @@ export type ForumCommand =
   | { type: 'post-reply'; id: string; parentId: string | null; replyId: string; body: string }
   | { type: 'edit-reply'; id: string; replyId: string; body: string }
   | { type: 'archive'; id: string; reason: string }
-
-export const questionFields = {
-  title: { label: 'Question title', max: 140, message: 'Enter a question title.' },
-  body: { label: 'Question description', max: 4000, message: 'Describe your question.' },
-  moduleCode: { label: 'Module code', max: 32, message: 'Enter a module code.' },
-  moduleName: { label: 'Course / Module name', max: 120, message: 'Enter a course or module name.' },
-} satisfies Record<keyof Draft, { label: string; max: number; message: string }>
-
-export function normalizeModuleCode(code: string) { return code.trim().toUpperCase() }
-export function normalizeDraft(draft: Draft): Draft {
-  return { title: draft.title.trim(), body: draft.body.trim(), moduleCode: normalizeModuleCode(draft.moduleCode), moduleName: draft.moduleName.trim() }
-}
 
 export function updateForum(questions: Question[], actor: Author, command: ForumCommand, date: string): Question[] {
   function validDraft(input: Draft) {
@@ -74,23 +63,4 @@ export function questionMatches(question: Question, query: string, code: string,
   return (!code || question.moduleCode === normalizeModuleCode(code)) &&
     (!name || question.moduleName.toLowerCase() === name.trim().toLowerCase()) &&
     [question.title, question.body, question.moduleCode, question.moduleName].some(value => value.toLowerCase().includes(term))
-}
-
-export function threadOrder(question: Question) {
-  const children = new Map<string | null, Reply[]>()
-  const lookup = new Map(question.replies.map(reply => [reply.id, reply]))
-  for (const reply of question.replies) {
-    const siblings = children.get(reply.parentId) ?? []
-    siblings.push(reply)
-    children.set(reply.parentId, siblings)
-  }
-  const stack = (children.get(null) ?? []).map(reply => ({ reply, depth: 0 })).reverse()
-  const ordered: { reply: Reply; depth: number; parent?: Reply }[] = []
-  while (stack.length) {
-    const { reply, depth } = stack.pop()!
-    ordered.push({ reply, depth, parent: reply.parentId === null ? undefined : lookup.get(reply.parentId) })
-    const branch = children.get(reply.id) ?? []
-    for (let index = branch.length - 1; index >= 0; index--) stack.push({ reply: branch[index], depth: depth + 1 })
-  }
-  return ordered
 }

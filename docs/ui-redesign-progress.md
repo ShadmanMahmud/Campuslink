@@ -1245,3 +1245,13 @@ The Proposal Directory uses compact status filtering and title or submitter sear
 My Club Events uses linked records across Drafts, Pending Approval, Published, Needs Attention and History. Cancelled rows open the historical view. Direct Leader plans and accepted Officer proposals use a three-step editor with compact fields, private photo controls and a saved-arrangements submission summary. An unsaved draft cannot be submitted. Suggested venue and time changes stay local until saved, and the pending review status follows successful resubmission.
 
 Local SQL checks cover roster authorization, lifecycle, pagination, check-in corrections and visibility after revocation. Mocked frontend regressions cover the Officer and Leader proposal flows, photo save, university feedback and resubmission. The independent visual evidence uses synthetic data with production components. [Attendance and planning screenshots](https://github.com/ShadmanMahmud/campuslink_ui_review/tree/main/event-attendance-and-planning/current)
+
+### Prototype Completion Batch 1
+
+Attendance and Event Proposal passed independent visual review. The Attendance migration has a read-only hosted preflight, installation verification and an explicit rollback. The preflight passes on the expected disposable schema before installation and detects installed objects afterward. [Attendance deployment](event-attendance-roster-proposal.md)
+
+Student, Club Management and University Administration share the compact Messages and account controls. Messages opens the current workspace destination. The unread marker appears only when supplied with unread state, and the prototype has no Messaging backend.
+
+Authentication uses the shared responsive sign-in and registration shell. Recovery supports the Supabase recovery event and an optional email OTP path. Required onboarding gates student app routes, and the new Forums backend checks verified identity and profile completion. Existing administrator permissions govern administrator routes. Confirm email and any OTP template and Auth hook changes need separate hosted approval. [Authentication deployment](authentication-onboarding-requirements.md)
+
+Academic Forums now uses the production Student and Administrator routes with server-backed questions, nested replies, contribution tabs, search, and archive audit. Local SQL regressions cover author edits, cross-question parent denial, profile and role checks, and archive write protection. The authorized hosted migration and live verification remain pending. [Forums deployment](academic-forums-requirements.md) · [Synthetic screen review](https://github.com/ShadmanMahmud/campuslink_ui_review/tree/main/prototype-completion-batch-1/current)

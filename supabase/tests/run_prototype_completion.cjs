@@ -1,6 +1,7 @@
 // Disposable SQL only. Run with the existing local PGlite package path.
 const fs = require('node:fs')
 const path = require('node:path')
+const assert = require('node:assert/strict')
 const entry = process.argv[2] ? path.resolve(process.argv[2]) : require.resolve('@electric-sql/pglite')
 const { PGlite } = require(entry)
 
@@ -27,6 +28,11 @@ async function run() {
     await database.exec(fs.readFileSync('supabase/migrations/20261212000100_student_entry_requirements.sql', 'utf8'))
     await database.exec(fs.readFileSync('supabase/tests/student_entry_requirements.sql', 'utf8'))
     console.log('PASS signup hook ACL, exact domain and verified profile completion')
+    await database.exec(fs.readFileSync('supabase/migrations/20261212000200_academic_forums.sql', 'utf8'))
+    await database.exec(fs.readFileSync('supabase/tests/academic_forums.sql', 'utf8'))
+    const checks = (await database.exec(fs.readFileSync('supabase/diagnostics/verify_academic_forums.sql','utf8'))).flatMap(result=>result.rows)
+    assert.equal(checks.find(row=>row.check_name==='Overall')?.passed,true,JSON.stringify(checks))
+    console.log('PASS Academic Forums access, durable threads, version checks, author edits and moderation')
   } finally {
     await database.close()
   }

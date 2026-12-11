@@ -15,7 +15,7 @@ export const administratorDestinations = [
   { to: '/clubs/admin/events', label: 'Events', icon: CalendarDays },
   { to: '/clubs/admin/event-venues', label: 'Venues', icon: Building2 },
   { to: '/clubs/admin/marketplace', label: 'Marketplace', icon: ShoppingBag, preview: true },
-  { to: '/clubs/admin/academic-forums', label: 'Academic Forums', icon: GraduationCap, preview: true },
+  { to: '/clubs/admin/academic-forums', label: 'Academic Forums', icon: GraduationCap },
   { to: '/clubs/admin/messages', label: 'Messages', icon: MessageSquare, preview: true },
   { to: '/clubs/admin/announcements', label: 'Moderation', icon: ShieldCheck },
   { to: '/clubs/admin/university-announcements', label: 'Announcements', icon: Megaphone, preview: true },
