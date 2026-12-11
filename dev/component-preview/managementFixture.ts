@@ -70,10 +70,16 @@ export function createManagementFixture(scenario: string | null) {
   const permitted = (clubId: unknown) => active(clubId) && scenario !== 'denied'
   const delegated = (clubId: unknown) => permitted(clubId) && (leader(clubId) || scenario !== 'limited')
   const appointments: Row[] = [
-    { appointment_id: id(130), student_uuid: id(3), full_name: 'Amir Rahman', title: 'Secretary', status: 'accepted', manage_members: false, manage_invitations: true, appointed_at: date, eligible_now: true },
-    { appointment_id: id(131), student_uuid: id(5), full_name: 'Kavya Raman', title: 'Treasurer', status: 'pending', manage_members: false, manage_invitations: false, appointed_at: date, eligible_now: true },
+    { appointment_id: id(130), club_id: hiking, student_uuid: id(3), full_name: 'Amir Rahman', title: 'Secretary', status: 'accepted', manage_members: false, manage_invitations: true, appointed_at: date, eligible_now: true },
+    { appointment_id: id(131), club_id: hiking, student_uuid: id(5), full_name: 'Kavya Raman', title: 'Treasurer', status: 'pending', manage_members: false, manage_invitations: false, appointed_at: date, eligible_now: true },
+    { appointment_id: id(132), club_id: hiking, student_uuid: id(6), full_name: 'Jun Lee', title: 'Activities Coordinator', status: 'accepted', manage_members: true, manage_invitations: false, appointed_at: date, eligible_now: true },
   ]
-  let permissions = { attendance: true, walk_ins: false, proposal: true, invitations: true, withdrawal: false, removal: false }
+  const eventPermissions = new Map([
+    [id(130), { attendance: true, walk_ins: false, proposal: false, invitations: false, withdrawal: false, removal: false }],
+    [id(132), { attendance: false, walk_ins: false, proposal: true, invitations: true, withdrawal: false, removal: false }],
+  ])
+  const acceptedAppointment = (args: Row) => appointments.find(row =>
+    row.appointment_id === args.p_appointment_id && row.club_id === args.p_club_id && row.status === 'accepted')
   const memberRows: Row[] = [
     { member_uuid: leadHiking ? student : id(2), full_name: leadHiking ? 'Aisha Tan' : 'Nadia Lim', position_label: 'Club Leader', role_kind: 'leader' },
     { member_uuid: id(3), full_name: 'Amir Rahman', position_label: 'Secretary', role_kind: 'officer' },
@@ -149,6 +155,10 @@ export function createManagementFixture(scenario: string | null) {
     row.visibility === 'public' || (row.visibility === 'club' && review.current(row.club_id)) || postTools(row.club_id)))
 
   const errorFor = (name: string, a: Row) => {
+    if (['set_club_officer_permissions', 'get_club_event_officer_permissions', 'set_club_event_permission_flags'].includes(name)) {
+      if (!leader(a.p_club_id)) return { code: '42501' }
+      if (name !== 'get_club_event_officer_permissions' && !acceptedAppointment(a)?.eligible_now) return { code: 'PT409' }
+    }
     if (review) {
       const club = a.p_club_id ?? (a.p_proposal_id === conceptId ? makers : clubForEvent(a.p_event_id))
       const eventState = lifecycle(a.p_event_id)
@@ -281,18 +291,23 @@ export function createManagementFixture(scenario: string | null) {
       case 'get_club_invitation_eligibility': return result([{ membership_status: 'not_a_member', purpose: 'join' }])
       case 'issue_club_membership_invitation': offers.push({ ...offers[0], invitation_id: id(139), recipient_name: 'Alex Wong' }); return result(null)
       case 'cancel_club_membership_invitation': offers.splice(offers.findIndex(row => row.invitation_id === a.p_invitation_id), 1); return result('cancelled')
-      case 'get_club_officer_management_by_status': return result(leader(a.p_club_id) ? appointments.filter(row => row.status === a.p_status) : [])
+      case 'get_club_officer_management_by_status': return result(leader(a.p_club_id) ? appointments.filter(row => row.club_id === a.p_club_id && row.status === a.p_status) : [])
       case 'search_club_officer_candidates': return result([{ member_uuid: id(4), full_name: 'Maya Wong', position_label: 'Member', ambiguous_name: false }])
-      case 'appoint_club_officer': appointments.push({ ...appointments[1], appointment_id: id(143), full_name: 'Maya Wong', title: a.p_title }); return result(id(143))
-      case 'set_club_officer_permissions': {
-        const officer = appointments.find(row => row.appointment_id === a.p_appointment_id)
-        if (officer) Object.assign(officer, { manage_members: a.p_manage_members, manage_invitations: a.p_manage_invitations })
+      case 'appoint_club_officer': appointments.push({ ...appointments[1], appointment_id: id(143), club_id: a.p_club_id, full_name: 'Maya Wong', title: a.p_title }); return result(id(143))
+      case 'set_club_officer_permissions':
+      case 'get_club_event_officer_permissions':
+      case 'set_club_event_permission_flags': {
+        const officer = acceptedAppointment(a)
+        if (name === 'get_club_event_officer_permissions') return result(officer ? eventPermissions.get(String(officer.appointment_id)) ?? null : null)
+        if (!officer) return result(null)
+        if (name === 'set_club_officer_permissions') {
+          Object.assign(officer, { manage_members: a.p_manage_members, manage_invitations: a.p_manage_invitations })
+        } else {
+          eventPermissions.set(String(officer.appointment_id), { attendance: !!a.p_attendance, walk_ins: !!a.p_walk_ins, proposal: !!a.p_proposal,
+            invitations: !!a.p_invitations, withdrawal: !!a.p_withdrawal, removal: !!a.p_removal })
+        }
         return result(null)
       }
-      case 'get_club_event_officer_permissions': return result(permissions)
-      case 'set_club_event_permission_flags':
-        permissions = { attendance: !!a.p_attendance, walk_ins: !!a.p_walk_ins, proposal: !!a.p_proposal, invitations: !!a.p_invitations, withdrawal: !!a.p_withdrawal, removal: !!a.p_removal }
-        return result(null)
       case 'get_club_leader_event_dashboard': {
         if (!leader(a.p_club_id) || scenario === 'empty') return result([])
         if (a.p_tab === 'published') return result([

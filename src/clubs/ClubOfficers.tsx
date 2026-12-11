@@ -1,4 +1,7 @@
-import EventOfficerPermissions from './events/EventOfficerPermissions'
+import OfficerPermissionEditor, { ClubPermissionFields } from './OfficerPermissionEditor'
+import { officerPermissionSummary, readOfficerEventPermissions } from './officerPermissionModel'
+import { VisualAvatar } from '../ui/VisualMedia'
+import './officer-permissions.css'
 import { useConfirmation } from '../ui/useConfirmation'
 import { RefreshCw, Plus } from 'lucide-react'
 import { IconButton } from '../ui/CompactControls'
@@ -9,91 +12,77 @@ import useAsyncLoad from '../lib/useAsyncLoad'
 import { ClubDateTime, ClubLoadError } from './ClubComponents'
 import { clubsPageSize, getClub } from './clubsApi'
 import { Feedback } from './ClubMembership'
-import { appointOfficer, dismissOfficer, getManagedOfficers, getOfficerAppointments, officerReadError, permissionDescription, respondToOfficer, searchOfficerCandidates, updateOfficer, type ManagedOfficer, type OfficerCandidate } from './officersApi'
+import { appointOfficer, dismissOfficer, getManagedOfficers, getOfficerAppointments, officerReadError, permissionDescription, respondToOfficer, searchOfficerCandidates, type ManagedOfficer, type OfficerCandidate } from './officersApi'
 import useClubRefresh from './useClubRefresh'
 import { StudentClubStatus } from './StudentClubVisuals'
 import useMembershipAction from './useMembershipAction'
 
-function PermissionFields({ invites, members, busy, onInvites, onMembers }: {
-  invites: boolean; members: boolean; busy: boolean; onInvites: (value: boolean) => void; onMembers: (value: boolean) => void
-}) {
-  return <>
-    <label className="clubs-checkbox"><input type="checkbox" checked={members || invites} disabled={busy || members}
-      onChange={(event) => onInvites(event.target.checked)} />Manage Invitations</label>
-    <label className="clubs-checkbox"><input type="checkbox" checked={members} disabled={busy}
-      onChange={(event) => onMembers(event.target.checked)} />Manage Members</label>
-    <small>Manage Members includes Manage Invitations. All accepted officers can publish posts.</small>
-  </>
-}
-
-function OfficerPermissionEditor({ officer, busy, save, cancel }: {
-  officer: ManagedOfficer; busy: boolean; save: (invites: boolean, members: boolean) => Promise<boolean>; cancel: () => void
-}) {
-  const [invites, setInvites] = useState(officer.manage_invitations)
-  const [members, setMembers] = useState(officer.manage_members)
-  return (
-    <form className="auth-form clubs-form clubs-officer-editor" aria-label={'Edit permissions for ' + (officer.full_name || 'officer')}
-      onSubmit={(event) => { event.preventDefault(); if (!busy) void save(invites, members).then((saved) => { if (saved) cancel() }) }}>
-      <PermissionFields {...{ invites, members, busy }} onInvites={setInvites} onMembers={setMembers} />
-      <div className="clubs-actions">
-        <button className="auth-button" disabled={busy}>Save</button>
-        <button type="button" className="clubs-secondary" disabled={busy} onClick={cancel}>Cancel</button>
-      </div>
-    </form>
-  )
-}
-
-function OfficerSection({ clubId, status, revision, busy, save, dismiss }: {
+function OfficerSection({ clubId, status, revision, busy, checkLeader, dismiss }: {
   clubId: string; status: 'pending' | 'accepted'; revision: number; busy: boolean
-  save: (officer: ManagedOfficer, invites: boolean, members: boolean) => Promise<boolean>
+  checkLeader: () => Promise<void>
   dismiss: (officer: ManagedOfficer) => Promise<void>
 }) {
   const [page, setPage] = useState(0)
   const [retry, setRetry] = useState(0)
   const [editingId, setEditingId] = useState<string>()
-  const load = useCallback((signal: AbortSignal) => getManagedOfficers(clubId, status, page, signal), [clubId, status, page])
-  const result = useAsyncLoad(load, 'Could not load officers.', revision + retry, 0, officerReadError)
+  const [notice, setNotice] = useState('')
+  const trigger = useRef<HTMLElement | null>(null)
+  const load = useCallback(async (signal: AbortSignal) => {
+    const list = await getManagedOfficers(clubId, status, page, signal)
+    const rows = await Promise.all(list.slice(0, clubsPageSize).map(async officer => ({
+      officer,
+      events: status === 'accepted' && officer.eligible_now
+        ? await readOfficerEventPermissions(clubId, officer.appointment_id, signal).catch(() => undefined)
+        : undefined,
+    })))
+    return { count: list.length, rows }
+  }, [clubId, status, page])
+  const result = useAsyncLoad(load, 'Could not load officers.', revision + retry, 0, officerReadError, true, false)
+  const recheck = () => setRetry(value => value + 1)
+  const editing = result?.data?.rows.some(({ officer }) => officer.appointment_id === editingId && officer.eligible_now)
+  function closeEditor() { setEditingId(undefined); trigger.current?.focus() }
   const label = status === 'pending' ? 'Pending Officer Invitations' : 'Current Officers'
   return (
-    <section className="clubs-management" aria-label={label} id={status === 'pending' ? 'pending-officers' : undefined}>
+    <section className="clubs-management officer-directory" aria-label={label} id={status === 'pending' ? 'pending-officers' : undefined}>
       <h4>{label}</h4>
+      {notice && <p className="officer-permission-success" role="status">{notice}</p>}
       {!result && <p role="status">Loading {label.toLowerCase()}…</p>}
       {result?.error && <ClubLoadError message={result.error} retry={() => setRetry((value) => value + 1)} />}
       {result?.data && <>
-        {!result.data.length && <p>{status === 'pending'
+        {!result.data.count && <p>{status === 'pending'
           ? page ? 'No pending officer invitations on this page.' : 'No pending officer invitations.'
           : page ? 'No current officers on this page.' : 'No accepted officers.'}</p>}
         <ul className="clubs-member-list">
-          {result.data.slice(0, clubsPageSize).map((officer) => (
+          {result.data.rows.map(({ officer, events }) => (
             <li className="clubs-officer-item" key={officer.appointment_id}>
               <div className="clubs-officer-row">
+                <VisualAvatar name={officer.full_name || 'Name unavailable'} />
                 <div className="clubs-member-identity">
                   <strong>{officer.full_name || 'Name unavailable'}</strong>
                   <small>{officer.title}</small>
-                  <small>{status === 'pending'
-                    ? permissionDescription(officer.manage_invitations, officer.manage_members)
-                    : officer.manage_members ? 'Manage Members · Manage Invitations'
-                      : officer.manage_invitations ? 'Manage Invitations' : 'Posting permissions only'}</small>
+                  <small>{officerPermissionSummary(officer, events)}</small>
                   {officer.status === 'pending' && <small>Sent <ClubDateTime value={officer.appointed_at} /></small>}
                   {!officer.eligible_now && <small>Membership is no longer eligible. Officer privileges are inactive.</small>}
                 </div>
                 <ManagementMenu label={'Officer actions for ' + (officer.full_name || 'officer')} actions={[
-                  ...(status === 'accepted' && officer.eligible_now ? [{ label: editingId === officer.appointment_id ? 'Close editor' : 'Edit', disabled: busy, run: () => setEditingId(editingId === officer.appointment_id ? undefined : officer.appointment_id) }] : []),
-                  { label: status === 'pending' ? 'Cancel Appointment' : 'Dismiss Officer', disabled: busy, run: () => { void dismiss(officer) } },
+                  ...(status === 'accepted' && officer.eligible_now ? [{ label: 'Edit permissions', disabled: busy || editing, run: () => {
+                    trigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+                    setNotice('')
+                    setEditingId(officer.appointment_id)
+                  } }] : []),
+                  { label: status === 'pending' ? 'Cancel Appointment' : 'Dismiss Officer', disabled: busy || editing, run: () => { void dismiss(officer) } },
                 ]} />
               </div>
-              {status === 'accepted' && officer.eligible_now && <EventOfficerPermissions club={clubId} appointment={officer.appointment_id} />}
               {editingId === officer.appointment_id && status === 'accepted' && officer.eligible_now && (
-                <OfficerPermissionEditor
-                  key={[officer.appointment_id, officer.manage_invitations, officer.manage_members].join(':')}
-                  officer={officer} busy={busy} save={(invites, members) => save(officer, invites, members)}
-                  cancel={() => setEditingId(undefined)} />
+                <OfficerPermissionEditor key={officer.appointment_id} {...{ clubId, officer, page, checkLeader }}
+                  onSaved={() => { closeEditor(); setNotice('Permissions updated for ' + (officer.full_name || 'this Officer') + '.'); recheck() }}
+                  onRecheck={recheck} cancel={closeEditor} />
               )}
             </li>
           ))}
         </ul>
-        <ManagementPages page={page} count={result.data.length} disabled={busy}
-          onPage={(next) => { setEditingId(undefined); setPage(next) }} />
+        <ManagementPages page={page} count={result.data.count} disabled={busy || editing}
+          onPage={setPage} />
       </>}
     </section>
   )
@@ -121,7 +110,7 @@ export function ManageOfficers({ clubId, userId }: { clubId: string; userId: str
 
   async function checkLeader() {
     const club = await getClub(clubId, new AbortController().signal)
-    if (!club || club.leader_id !== userId || club.status !== 'active') throw { code: '42501' }
+    if (!club || club.id !== clubId || club.leader_id !== userId || club.status !== 'active') throw { code: '42501' }
   }
   function close() {
     setOpen(false); setQuery(''); setSubmittedId(''); setSearchMode('name'); setSelected(undefined); setInvites(false); setMembers(false); setValidation('')
@@ -193,24 +182,15 @@ export function ManageOfficers({ clubId, userId }: { clubId: string; userId: str
         <form className="auth-form clubs-form" onSubmit={appoint}>
         {selected && <p>Selected member <strong>{selected.full_name || 'Name unavailable'}</strong></p>}
         <label>Position title<input name="title" required maxLength={100} disabled={action.busy} /></label>
-        <PermissionFields {...{ invites, members, busy: action.busy }} onInvites={setInvites} onMembers={setMembers} />
-        <p>Position titles describe the role. Permissions come from the selected checkboxes.</p>
+        <ClubPermissionFields {...{ invites, members, busy: action.busy }} onInvites={setInvites} onMembers={setMembers} />
+        <p>Event permissions can be assigned after the Officer accepts.</p>
         {validation && <p className="auth-error" role="alert">{validation}</p>}
         <button className="auth-button" disabled={!selected || action.busy}>Send appointment invitation</button>
         </form>
       </div>}
       {(['accepted', 'pending'] as const).map((status) => (
         <OfficerSection key={status} clubId={clubId} status={status} revision={revision} busy={action.busy}
-            save={async (officer, invitationPermission, memberPermission) => {
-              return confirmation.confirm({ title:'Change officer permissions', confirmLabel:'Save Permissions', description:<><strong>{officer.full_name || 'Name unavailable'}</strong><p>{permissionDescription(invitationPermission, memberPermission)}. Changes take effect immediately.</p></> }, async () => {
-              let saved = false
-              await action.run(async () => {
-              await checkLeader(); await updateOfficer(clubId, officer.appointment_id, invitationPermission, memberPermission)
-                saved = true
-              }, 'Officer permissions updated.')
-              return saved
-              })
-            }}
+            checkLeader={checkLeader}
             dismiss={async (officer) => {
               const question = officer.status === 'pending'
                 ? `Cancel the ${officer.title} appointment invitation for ${officer.full_name || 'this member'}? They will no longer be able to accept it. Their membership continues.`
@@ -228,11 +208,11 @@ export default function ClubOfficerPage({ userId }: { userId: string }) {
   const { clubId = '' } = useParams()
   const focus = useClubRefresh()
   const load = useCallback((signal: AbortSignal) => getClub(clubId, signal), [clubId])
-  const result = useAsyncLoad(load, 'Could not verify officer management access.', focus.revision)
+  const result = useAsyncLoad(load, 'Could not verify officer management access.', focus.revision, 0, officerReadError, true, false)
   if (!result) return <p role="status">Checking officer management access…</p>
   if (result.error) return <ClubLoadError message={result.error} retry={focus.refresh} />
   const club = result.data
-  if (!club || club.status !== 'active' || club.leader_id !== userId) {
+  if (!club || club.id !== clubId || club.status !== 'active' || club.leader_id !== userId) {
     return <p role="alert">Only the current leader of an active club can manage officers. <Link to={'/clubs/' + clubId}>Back to club</Link></p>
   }
   return (
@@ -240,7 +220,7 @@ export default function ClubOfficerPage({ userId }: { userId: string }) {
       <Link to={'/clubs/' + clubId}>Back to club details</Link>
       <h2>Manage Officers</h2>
       <p>{club.name}</p>
-      <ManageOfficers clubId={clubId} userId={userId} />
+      <ManageOfficers key={clubId + ':' + userId} clubId={clubId} userId={userId} />
     </section>
   )
 }

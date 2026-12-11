@@ -170,3 +170,5 @@ Use the shared lifecycle badge and a short hold notice for frozen and cancelled 
 Use Midnight Blue surfaces across all workspaces. Light uses background `#F8FAFC`, surface `#FFFFFF`, primary `#2563EB`, text `#0F172A`, and secondary surface `#F1F5F9`. Dark uses background `#0F172A`, surface `#111827`, primary `#3B82F6`, text `#F8FAFC`, and secondary surface `#1E293B`. Keep routine counts neutral and reserve green, amber, and red for actual outcomes or warnings.
 
 Use background and text colour for active tabs and action hover states. Preserve underlines in prose, visible keyboard focus and meaningful form, calendar and table boundaries. Use compact shared actions, with at least 44px touch targets on narrow or touch layouts. Show the date once when a time range starts and ends on the same Malaysia calendar day.
+
+Open Officer permissions from the named record’s contextual menu. Keep Club and Event groups in one editor and identify the appointment by name and position. Show partial-write feedback separately from success and reload the saved permissions before retrying.

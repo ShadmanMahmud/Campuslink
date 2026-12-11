@@ -307,13 +307,6 @@
   gap: 0.2rem;
 }
 
-.clubs-officer-editor {
-  margin-top: 0.85rem;
-  max-width: 34rem;
-  padding: 1rem;
-  border: 1px solid var(--cl-border);
-  border-radius: 0.4rem;
-}
 .club-admin-tabs { display: flex; flex-wrap: wrap; gap: var(--cl-space-1); margin-block: var(--cl-space-2) var(--cl-space-3); }
 .club-admin-tabs a[aria-current="page"] { background: var(--cl-selected); color: var(--cl-link); }
 .club-admin-tabs a:focus-visible { outline: 2px solid var(--cl-focus); outline-offset: -2px; }

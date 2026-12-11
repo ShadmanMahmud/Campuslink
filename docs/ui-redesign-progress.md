@@ -1223,10 +1223,12 @@ Batch 1 validation covered build, lint, TypeScript and 44 frontend tests. Headle
 
 ### Priority Event operations
 
-- [x] Correction 1 — Officer Event discovery. Awaiting independent review.
-- [ ] Correction 2 — Individual Officer permission editor.
+- [x] Correction 1 — Officer Event discovery. Independently approved.
+- [x] Correction 2 — Individual Officer permission editor. Awaiting independent review.
 - [ ] Correction 3 — Dedicated Event attendance roster.
 
 The repository's `discover_club_events` started period returns both ongoing Events and elapsed scheduled starts awaiting actual commencement. The frontend now accepts both with distinct labels. Club Management checks per-Event capabilities across a bounded discovery window and keeps a continuation when more candidates remain. The Propose Events permission controls proposal actions only. The existing server checks continue to use accepted appointments, current membership, assigned permissions, Event audience and lifecycle. Build, lint, seven focused suites and synthetic Edge role checks passed. [Correction 1 screenshots](https://github.com/ShadmanMahmud/campuslink_ui_review/tree/main/priority-event-correction-1/current)
 
 The affected hosted appointment and deployed RPC definitions were outside this verification. If the hosted discovery call omits an otherwise eligible Event, compare its deployed definition and the appointment's assigned flags, membership term and Event audience before changing permissions. If server-side organizer pagination is needed, propose a dedicated club-scoped read that applies existing organizer capabilities before pagination and returns only Event summary fields. Keep the existing detail and write checks and obtain approval before deploying changes to that contract.
+
+The Officers directory now opens one editor per accepted, eligible appointment. Club and Event changes use their existing separate writes, skip unchanged groups, and reread saved values after a failed or uncertain write. Event permissions remain assignable after acceptance because the appointment contract accepts only Club flags. Build, lint, focused regressions and synthetic Edge checks covered distinct Officer grants, revocation and partial failure. Hosted writes were outside this verification. [Correction 2 screenshots](https://github.com/ShadmanMahmud/campuslink_ui_review/tree/main/priority-event-correction-2/current)

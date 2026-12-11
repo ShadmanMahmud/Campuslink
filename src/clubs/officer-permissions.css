@@ -1,0 +1,31 @@
+.clubs-management.officer-directory { border: 0; padding-block: 0; }
+.officer-directory .clubs-member-list { display: grid; gap: var(--cl-space-1); }
+.officer-directory .clubs-officer-item { border: 0; padding-block: 0; }
+.officer-directory .clubs-officer-row { min-width: 0; }
+.officer-directory .clubs-officer-row > .cl-visual-avatar,
+.officer-permission-heading > .cl-visual-avatar { inline-size: 36px; block-size: 36px; flex: none; }
+.officer-permission-editor {
+  display: grid;
+  gap: var(--cl-space-2);
+  margin-block: 6px 12px;
+  max-inline-size: 46rem;
+  padding: var(--cl-space-3);
+  color: var(--cl-text);
+  background: var(--cl-surface);
+  border-radius: var(--cl-radius-card);
+}
+.officer-permission-heading { display: flex; align-items: center; gap: var(--cl-space-2); }
+.officer-permission-editor h3 { margin: 0; font-size: var(--cl-type-card); }
+.officer-permission-editor p { margin: 0; font-size: var(--cl-type-body); }
+.officer-permission-heading p, .officer-permission-editor small { color: var(--cl-text-secondary); }
+.officer-permission-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 18px; margin-block: 8px 12px; }
+.officer-permission-groups fieldset { min-width: 0; border: 0; padding: 0; margin: 0; }
+.officer-permission-groups legend { padding: 0; margin-bottom: 3px; color: var(--cl-text); font-size: var(--cl-type-body); font-weight: 700; }
+.officer-permission-editor .officer-permission-groups .clubs-checkbox { display: flex; align-items: center; gap: 8px; min-height: 30px; font-size: var(--cl-type-body); }
+.officer-permission-groups .clubs-checkbox input { width: 16px; height: 16px; flex: none; margin: 0; }
+.officer-permission-editor .auth-error { color: var(--cl-error); }
+.officer-permission-success { color: var(--cl-success); }
+@media (max-width: 40rem) {
+  .officer-permission-groups { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .officer-permission-editor .officer-permission-groups .clubs-checkbox { min-height: var(--cl-touch-target); }
+}
