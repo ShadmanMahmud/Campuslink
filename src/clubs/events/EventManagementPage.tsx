@@ -8,6 +8,7 @@ import {IconButton, CompactPages, CompactSearch, CompactToolbar} from '../../ui/
 import {useConfirmation} from '../../ui/useConfirmation'
 import './event-management.css'
 import { getEventLifecycle } from './eventLifecycleApi'
+import { getExecution } from './eventExecutionApi'
 import Lifecycle from './EventLifecycleWorkspace'
 import { EventPhotos } from './EventPhotos'
 import { dashboardPath, dashboardTabs } from './eventDashboardApi'
@@ -25,7 +26,7 @@ import { EventHoldNotice, EventSchedule, EventStatus } from './StudentEventCompo
 import EventInviteSearch, { type EventCandidateSelection } from './EventInviteSearch'
 import { searchEventParticipants, type InvitationExpiry } from './eventParticipationApi'
 
-const managementTabs = ['overview', 'arrangements', 'participation', 'history'] as const
+const managementTabs = ['overview', 'arrangements', 'participation', 'attendance', 'history'] as const
 
 export default function EventManagementPage({ userId, legacy = false }: { userId: string; legacy?: boolean }) {
   const { eventId: raw = '', clubId = '' } = useParams()
@@ -76,8 +77,16 @@ function Manage({ userId, event, club, legacy }: { userId: string; event: EventI
   const read = useEventRead(userId, load, refresh.revision, 0, true)
   const retained = !revoked ? read?.data : undefined
   const context = read?.revision === refresh.revision ? retained : undefined
-  const tabs = retained?.caps.is_current_leader ? managementTabs : (['overview', 'participation'] as const)
-  const tab = retained && !retained.caps.is_current_leader && !query.has('tab') ? 'participation' : tabs.some(tab => tab === requestedTab) ? requestedTab : 'participation'
+  const canReadExecution = !!(context?.details || context?.caps.is_current_leader)
+  const loadExecution = useCallback((signal: AbortSignal) => canReadExecution ? getExecution(event, signal) : Promise.resolve(null), [event, canReadExecution])
+  const execution = useEventRead(userId, loadExecution, refresh.revision)
+  const executionData = canReadExecution ? execution?.data : undefined
+  const canReadAttendance = !!executionData?.can_search_attendance
+  const baseTabs = context?.caps.is_current_leader ? managementTabs : (['overview', 'participation', 'attendance'] as const)
+  const tabs = baseTabs.filter(tab => tab !== 'attendance' || canReadAttendance)
+  const tab = requestedTab === 'attendance' ? 'attendance' :
+    context && !context.caps.is_current_leader && !query.has('tab') ? 'participation' :
+      tabs.some(tab => tab === requestedTab) ? requestedTab : 'participation'
   const loadParticipation = useCallback(async (signal: AbortSignal) => {
     if (!context?.details || tab !== 'participation') return null
     const {caps, details} = context
@@ -158,9 +167,13 @@ function Manage({ userId, event, club, legacy }: { userId: string; event: EventI
     <Toast message={notice} dismiss={() => setNotice('')} />{error && <p role="alert">{error} No automatic retry was made.</p>}
     {blocked && <p>Reload authoritative state before retrying. An uncertain request may have completed.</p>}
     {(!read || read.revision !== refresh.revision) && <p role="status">Loading Event management…</p>}{read?.error && <p role="alert">{read.error}</p>}{revoked && <p role="alert">Organizer access must be rechecked before continuing.</p>}
-    {retained?.caps.is_current_leader && <div hidden={!context}><Lifecycle key={reloadKey} userId={userId} event={event} club={club} administrator={false} plan={null}
+    {retained?.caps.is_current_leader && tab !== 'attendance' && <div hidden={!context}><Lifecycle key={reloadKey} userId={userId} event={event} club={club} administrator={false} plan={null}
       management={{ tab, caps: retained.caps, details: retained.details, arrangementsPath: tabLink('arrangements') }} /></div>}
-    {retained && (retained.details || (tab === 'history' && retained.caps.is_current_leader)) && <div hidden={!context}><EventExecution key={tab} userId={userId} event={event} tab={tab} leader={retained.caps.is_current_leader} canInvite={retained.caps.can_invite} /></div>}
+    {context && tab === 'attendance' && (!execution ? <p role="status">Checking attendance access…</p> :
+      !canReadAttendance && <p role="alert">Attendance tools are unavailable for this Event or account.</p>)}
+    {context && executionData && tab !== 'arrangements' && (tab !== 'attendance' || canReadAttendance) &&
+      <EventExecution key={tab} userId={userId} event={event} tab={tab} leader={context.caps.is_current_leader} canInvite={context.caps.can_invite}
+        data={executionData} lifecycle={context.caps.effective_status} revision={refresh.revision} attendancePath={canReadAttendance ? tabLink('attendance') : undefined} />}
     {context?.details && tab === 'overview' && <section aria-label="Event details">
       {!context.details.historical_details_unavailable && <>
         <div className="event-management-facts">

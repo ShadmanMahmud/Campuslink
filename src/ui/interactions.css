@@ -36,6 +36,7 @@
 }
 .cl-context .cl-context-action svg { width: 16px; height: 16px; flex: none; }
 .cl-context .cl-context-action:hover:not(:disabled) { background: var(--cl-hover); }
+.cl-context .cl-context-action[aria-pressed="true"] { background: var(--cl-selected); color: var(--cl-link); }
 .cl-context .cl-context-action[data-destructive] { color: var(--cl-error); }
 .cl-context .cl-context-action:disabled { color: var(--cl-disabled); cursor: not-allowed; }
 .cl-context .cl-context-action:focus-visible { outline-offset: -2px; }

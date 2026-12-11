@@ -8,6 +8,8 @@
 
 ## UI design
 
+- Follow the mandatory [CampusLink UI Design Contract](docs/ui-design-contract.md) for all frontend work. Verify the rendered production interface before completion and obtain explicit approval for any deviation.
+
 - Apply compact controls across student, Club Management, and University Administration pages. Replace oversized text buttons with shared Lucide icon buttons for recognizable actions such as search, refresh, filter, sort, history, edit, back, close, and secondary actions.
 - Group multiple secondary record actions in a three-dot contextual menu. Keep concise visible text for important, ambiguous, and destructive actions.
 - Give every icon-only control an accessible name, a tooltip, and visible keyboard focus. Keep mobile touch targets at least 44×44px while keeping the icon, padding, and visible button surface compact. Use borders only where they help identify the control.

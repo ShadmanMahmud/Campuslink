@@ -11,9 +11,10 @@ export type ContextAction = {
   disabledReason?: string
   destructive?: boolean
   separator?: boolean
+  checked?: boolean
 } & ({ to: string; run?: never } | { run: () => void; to?: never })
 
-export function ContextMenu({ label, actions, className = '' }: { label: string; actions: ContextAction[]; className?: string }) {
+export function ContextMenu({ label, actions, className = '', triggerIcon }: { label: string; actions: ContextAction[]; className?: string; triggerIcon?: ReactNode }) {
   const root = useRef<HTMLDetailsElement>(null)
   const trigger = useRef<HTMLElement>(null)
   const panel = useRef<HTMLDivElement>(null)
@@ -98,14 +99,14 @@ export function ContextMenu({ label, actions, className = '' }: { label: string;
     }
   }}>
     <summary ref={trigger} className="activity-icon-button" aria-label={label} title={label} aria-controls={panelId}>
-      <Ellipsis size={18} aria-hidden="true" />
+      {triggerIcon ?? <Ellipsis size={18} aria-hidden="true" />}
     </summary>
     <div ref={panel} id={panelId} className="cl-context-panel" popover={popover ? 'manual' : undefined} role="group" aria-label={label}>
       {actions.map(action => <div className="cl-context-row" data-separator={action.separator || undefined} key={action.label}>
         {action.to && !action.disabled
           ? <Link className="cl-context-action" data-destructive={action.destructive || undefined} to={action.to} onClick={() => close(true)}>{action.icon}{action.label}</Link>
           : <button className="cl-context-action" type="button" data-destructive={action.destructive || undefined}
-              disabled={action.disabled} onClick={() => { close(true); action.run?.() }}>{action.icon}{action.label}</button>}
+              disabled={action.disabled} aria-pressed={action.checked} onClick={() => { close(true); action.run?.() }}>{action.icon}{action.label}</button>}
         {action.disabled && action.disabledReason && <small>{action.disabledReason}</small>}
       </div>)}
     </div>

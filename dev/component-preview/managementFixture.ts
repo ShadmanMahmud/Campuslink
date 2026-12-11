@@ -35,7 +35,8 @@ export function managementPreviewPath(surface: string | null, club?: string | nu
     arrangements: root + '/event-plans/' + draftId + '/arrangements',
     'event-details': root + '/events/' + eventFixtureId(1) + '/manage',
     participants: root + '/events/' + eventFixtureId(1) + '/manage?tab=participation',
-    attendance: maker + '/events/' + live + '/manage?tab=participation',
+    attendance: maker + '/events/' + live + '/manage?tab=attendance',
+    'attendance-completed': maker + '/events/' + eventFixtureId(4) + '/manage?tab=attendance',
     posts: root + '/manage/posts',
     'post-edit': root + '/manage/posts/' + id(121),
     'create-post': root + '/manage/posts?action=create',
@@ -209,6 +210,8 @@ export function createManagementFixture(scenario: string | null) {
       const event = (flag: typeof eventFlags[number]) => review.event(club, flag)
       const state = lifecycle(a.p_event_id)
       const commenced = state === 'started'
+      const completed = state === 'completed'
+      const hasCheckIn = checked || completed
       const open = (state === 'active' || commenced) && a.p_event_id !== eventFixtureId(7) && review.active(club)
       const attend = event('attendance')
       const own = (a.p_club_id ? [a.p_club_id] : [hiking, makers, visitor, id(14), id(15)]) as string[]
@@ -242,20 +245,20 @@ export function createManagementFixture(scenario: string | null) {
           can_cancel_invitations: event('withdrawal') && state === 'active', can_view_participants: event('removal'),
           can_manage_participants: event('removal') && state === 'active', can_edit_arrangements: leader(club) && state === 'active', can_cancel_event: leader(club),
         })
-        case 'get_club_event_execution': return result({ version: 1, started_at: commenced ? startedAt : null, completed_at: null, start_available_at: date,
-          registration_open: open, attendance_open: commenced, attendance_tracked: attend ? commenced : null,
+        case 'get_club_event_execution': return result({ version: 1, started_at: commenced || completed ? startedAt : null, completed_at: null, start_available_at: date,
+          registration_open: open, attendance_open: commenced, attendance_tracked: attend ? commenced || completed : null,
           can_start: leader(club) && state === 'active', can_control: leader(club) && commenced,
           can_check_in: attend && commenced, can_correct: leader(club) && commenced, can_search_attendance: attend,
           can_walk_in: event('walk_ins') && open && a.p_event_id !== eventFixtureId(2),
           invitation_only: a.p_event_id === eventFixtureId(2), fee_myr: 0, confirmed: 1 + Number(walkInRecorded), occupied: 2,
-          walk_ins: leader(club) ? Number(walkInRecorded) : null, checked_in: attend ? Number(checked) : null, historical_attendees: attend ? Number(checked) : null,
+          walk_ins: leader(club) ? Number(walkInRecorded) : null, checked_in: attend ? Number(hasCheckIn) : null, historical_attendees: attend ? Number(hasCheckIn) : null,
         })
-        case 'get_club_event_execution_history': return result(checked ? [{ action: 'check_in', recorded_at: server, actor: 'Aisha Tan', participant: 'Maya Wong', reason: null, settings: null }] : [])
+        case 'get_club_event_execution_history': return result(hasCheckIn && !a.p_offset ? [{ action: 'check_in', recorded_at: completed ? startedAt : server, actor: 'Aisha Tan', participant: 'Maya Wong', reason: null, settings: null }] : [])
         case 'register_club_event_walk_in': walkInRecorded = true; if (a.p_check_in) checked = true; return result(null)
         case 'search_club_event_execution_people': {
           const name = a.p_walk_in ? 'Alex Wong' : 'Maya Wong'
           const hit = a.p_exact ? a.p_search === 'PREVIEW001' : name.toLowerCase().includes(String(a.p_search ?? '').toLowerCase())
-          return result(hit ? [{ person_id: attendanceId, display_name: name, checked_in: !a.p_walk_in && checked }] : [])
+          return result(hit ? [{ person_id: attendanceId, display_name: name, checked_in: !a.p_walk_in && hasCheckIn }] : [])
         }
         case 'search_club_event_invite_candidates': return result([{ student_uuid: id(91), display_name: 'Alex Wong', can_invite: true, ambiguous_name: false, has_pending_invitation: false, has_confirmed_registration: false }])
         case 'issue_club_event_invitation': case 'issue_club_event_invitation_with_expiry': eventOfferOpen = true; return result(eventFixtureId(116))

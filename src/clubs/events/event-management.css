@@ -56,6 +56,26 @@
 .event-attendance-tools { margin-block:6px; }
 .event-attendance-tools > h4 { margin:0 0 4px; }
 .event-attendance-tools > form { margin-block:0; }
+.event-attendance { display:grid; gap:var(--cl-space-2); min-width:0; }
+.event-management-workspace[data-management-tab="attendance"] .organizer-event-header h2 { font-size:var(--cl-type-page); }
+.event-management-workspace .event-attendance > :is(h3,p) { margin:0; }
+.event-attendance :is(.event-attendance-tools,.event-attendance-history) { margin-block:var(--cl-space-6) 0; }
+.event-attendance :is(.event-attendance-tools,.event-attendance-history) > h4 { font-size:var(--cl-type-section); }
+.event-attendance-state { display:flex; align-items:center; flex-wrap:wrap; gap:var(--cl-space-2); }
+.event-attendance .event-attendance-state > .cl-status { align-self:center; }
+.event-attendance .event-attendance-summary {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,126px),1fr));
+  gap:var(--cl-space-2);
+  margin:0;
+}
+.event-attendance .event-attendance-summary > div {
+  justify-content:flex-end;
+  padding:var(--cl-space-3);
+  border-radius:var(--cl-radius-card);
+  background:var(--cl-surface-secondary);
+}
+.event-attendance .event-attendance-summary dd { font-size:var(--cl-type-section); }
 .event-management-workspace[data-management-tab="participation"] { gap:8px; }
 .event-management-workspace[data-management-tab="participation"] > :is(h2,p) { margin:0; }
 .event-management-workspace[data-management-tab="participation"] > .event-management-tabs { margin-block:2px; }
@@ -99,15 +119,12 @@
 .event-management-facts p { margin: 0.25rem 0; }
 
 .event-person-search {
-  display: grid;
-  grid-template-columns: minmax(8rem, auto) minmax(10rem, 1fr) auto;
-  gap: 9px;
-  align-items: end;
-  margin-block: 10px;
   max-inline-size: 44rem;
 }
-.event-person-search label, .event-person-selected label { display: grid; gap: 4px; }
-.event-management-workspace .event-person-search :is(input,select),
+.event-person-search .cl-toolbar { flex-wrap:nowrap; }
+.event-person-search label { flex:1; min-width:0; }
+.event-person-selected label { display: grid; gap: 4px; }
+.event-management-workspace .event-person-search input[type=search],
 .event-management-workspace .event-person-selected input:not([type=checkbox]) {
   color: var(--cl-text);
   background: var(--cl-surface);
@@ -115,6 +132,7 @@
   inline-size: 100%;
   box-sizing: border-box;
 }
+.event-management-workspace .event-person-search input[type=search] { min-height:36px; }
 .event-person-results { margin: 8px 0; padding: 0; list-style: none; max-inline-size: 44rem; }
 .event-person-results button {
   inline-size: 100%;
@@ -137,6 +155,10 @@
 .event-management-workspace .event-management-disclosure > .clubs-card :is(h4,p) { margin-block: 2px; }
 
 @media (max-width: 48rem) {
-  .event-person-search { grid-template-columns: minmax(0, 1fr); }
-  .event-management-workspace :is(.event-person-search,.event-person-results,.event-person-selected) button { min-height: 44px; }
+  .event-management-workspace :is(.event-person-search,.event-person-results,.event-person-selected) button,
+  .event-management-workspace .event-person-search input[type=search] { min-height:var(--cl-touch-target); }
+  .event-student-page.event-management-workspace .event-person-search .activity-icon-button {
+    width:var(--cl-touch-target);
+    height:var(--cl-touch-target);
+  }
 }

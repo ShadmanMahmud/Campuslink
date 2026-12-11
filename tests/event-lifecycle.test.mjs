@@ -9,14 +9,14 @@ globalThis.IS_REACT_ACT_ENVIRONMENT=true
 const {createRoot}=await import('react-dom/client')
 const timers=new Map();let timer=0;window.setInterval=fn=>{timers.set(++timer,fn);return timer};window.clearInterval=id=>timers.delete(id)
 let focusOnConfirm=false,media=false,photoReadFailure=false;
-let executionEnabled=false,actualStart=null,executionRegistration=true,executionAttendance=false;
+let executionEnabled=false,actualStart=null,executionRegistration=true,executionAttendance=false,executionTracked=false,checkedIn=false,awaitingStart=false;
 let reclamationEnabled=false,reclaimed=false;
 let confirm=true;window.confirm=()=>{if(focusOnConfirm)window.dispatchEvent(new Event('focus'));return confirm}
 const user='11111111-1111-4111-8111-111111111111',other='22222222-2222-4222-8222-222222222222',club='33333333-3333-4333-8333-333333333333',event='44444444-4444-4444-8444-444444444444',planId='55555555-5555-4555-8555-555555555555',venueId='66666666-6666-4666-8666-666666666666',revId='77777777-7777-4777-8777-777777777777',request='88888888-8888-4888-8888-888888888888',nextId='99999999-9999-4999-8999-999999999999'
 const at='2026-11-26T00:00:00Z',starts='2027-01-02T02:00:00Z',ends='2027-01-02T04:00:00Z'
 let account=user,role='leader',isAdmin=false,clubStatus='active',status='active',version=1,freezeAt=null,deadline=null,revision,history=[],statuses=[],fail='',commitFail=false,activity=false,denied=false,hold=false,release
 const calls=[]
-function reset(){executionEnabled=false;actualStart=null;executionRegistration=true;executionAttendance=false;reclamationEnabled=false;reclaimed=false;focusOnConfirm=false;media=false;photoReadFailure=false;account=user;role='leader';isAdmin=false;clubStatus='active';status='active';version=1;freezeAt=null;deadline=null;history=[];statuses=[];fail='';commitFail=false;activity=false;denied=false;hold=false;confirm=true;revision={id:revId,plan_id:planId,revision_number:1,base_revision_id:null,title:'Effective Event',description:'PRIVATE EFFECTIVE BODY',audience:'club',campus_kind:'off_campus',registration_mode:'invitation_only',fee_myr:5,starts_at:starts,ends_at:ends,venue_id:null,external_location:'Outside Hall',expected_attendance:20,capacity:30,submitted_at:at}}
+function reset(){executionEnabled=false;actualStart=null;executionRegistration=true;executionAttendance=false;executionTracked=false;checkedIn=false;reclamationEnabled=false;reclaimed=false;focusOnConfirm=false;media=false;photoReadFailure=false;account=user;role='leader';isAdmin=false;clubStatus='active';status='active';version=1;freezeAt=null;deadline=null;history=[];statuses=[];fail='';commitFail=false;activity=false;denied=false;hold=false;confirm=true;revision={id:revId,plan_id:planId,revision_number:1,base_revision_id:null,title:'Effective Event',description:'PRIVATE EFFECTIVE BODY',audience:'club',campus_kind:'off_campus',registration_mode:'invitation_only',fee_myr:5,starts_at:starts,ends_at:ends,venue_id:null,external_location:'Outside Hall',expected_attendance:20,capacity:30,submitted_at:at}}
 reset()
 const leader=()=>account===user&&role==='leader'&&!denied
 const admin=()=>account===user&&isAdmin&&!denied
@@ -27,7 +27,7 @@ function lifecycle(){return{event_id:event,version,club_status:clubStatus,status
  can_admin_cancel:admin() && ['active','started','frozen'].includes(status), can_resume:admin() && status==='frozen' && !reclaimed,
  freeze_reason:'University maintenance', reclamation:reclaimed?{reason:'Hall needed',reclaimed_at:at,venue_name:'University Hall',freeze_deadline:starts,freeze_reason:'University maintenance'}:null,
  }:{}),arrangements:admin()||clubStatus==='active'?{...revision}:null}}
-function caps(){return{event_id:event,effective_status:status,server_now:at,registration_id:null,registration_status:null,confirmed_registration_id:null,pending_invitation_id:null,pending_invitation_expires_at:null,invitation_milliseconds_remaining:null,is_current_leader:leader(),is_current_organizer:leader()&&clubStatus==='active',can_register:false,can_respond:false,can_withdraw:false,can_invite:false,can_view_participants:leader()&&clubStatus==='active',can_view_invitations:leader()&&clubStatus==='active',can_manage_participants:false,can_cancel_invitations:false,can_edit_arrangements:canEdit(),can_cancel_event:canCancel()}}
+function caps(){return{event_id:event,effective_status:status,server_now:at,registration_id:null,registration_status:null,confirmed_registration_id:null,pending_invitation_id:null,pending_invitation_expires_at:null,invitation_milliseconds_remaining:null,is_current_leader:leader(),is_current_organizer:(leader()||['attendance','walk-in'].includes(role))&&clubStatus==='active',waiting_to_start:awaitingStart,can_register:false,can_respond:false,can_withdraw:false,can_invite:false,can_view_participants:leader()&&clubStatus==='active',can_view_invitations:leader()&&clubStatus==='active',can_manage_participants:false,can_cancel_invitations:false,can_edit_arrangements:canEdit(),can_cancel_event:canCancel()}}
 function detail(){return{event_id:event,club_id:club,club_name:'Organizing Club',title:revision.title,description:revision.description,status,essential_only:false,starts_at:revision.starts_at,ends_at:revision.ends_at,location:'Outside Hall',fee_myr:revision.fee_myr,club_status:clubStatus,frozen_at:freezeAt,effective_cancelled_at:null,audience:revision.audience,registration_mode:revision.registration_mode,capacity:revision.capacity,occupied:10}}
 function plan(){return{id:planId,club_id:club,title:revision.title,description:revision.description,audience:revision.audience,campus_kind:revision.campus_kind,registration_mode:revision.registration_mode,fee_myr:revision.fee_myr,status:'published',origin:'leader',version:1,created_at:at,updated_at:at,closed_at:at,proposer_name_snapshot:'Leader',concept_decision:'accepted',concept_leader_name_snapshot:'Leader',concept_decided_at:at,concept_rejection_reason:null}}
 function published(){return{id:event,plan_id:planId,club_id:club,effective_revision_id:revision.id,version,status:status==='completed'?'completed':status==='cancelled'?'cancelled':'published',published_at:at,frozen_at:freezeAt,freeze_cancellation_at:deadline,cancelled_at:status==='cancelled'?at:null,cancelled_by_system:false,cancellation_reason:null,inactive_club_deadline:null}}
@@ -38,11 +38,17 @@ async function payload(name,args){
  if(denied||account!==user)return{error:{code:'42501',message:'PRIVATE INTERNAL ERROR'},data:null}
  if(name==='get_club_event_execution')return executionEnabled?{data:{
   version,started_at:actualStart,completed_at:null,start_available_at:starts,registration_open:executionRegistration,
-  attendance_open:executionAttendance,attendance_tracked:executionAttendance,can_start:leader()&&!actualStart,
-  can_control:leader()&&!!actualStart,can_check_in:executionAttendance,can_correct:!!actualStart,
-  can_search_attendance:true,can_walk_in:executionRegistration,invitation_only:false,fee_myr:0,confirmed:10,occupied:11,walk_ins:0,checked_in:0,historical_attendees:0
+  attendance_open:executionAttendance,attendance_tracked:executionTracked,can_start:leader()&&!actualStart,
+  can_control:leader()&&!!actualStart,can_check_in:executionAttendance&&role!=='walk-in',can_correct:leader()&&!!actualStart,
+  can_search_attendance:role!=='walk-in',can_walk_in:executionRegistration,invitation_only:false,fee_myr:0,confirmed:10,occupied:11,walk_ins:leader()?1:null,checked_in:role!=='walk-in'?Number(checkedIn):null,historical_attendees:role!=='walk-in'?Number(checkedIn):null
  },error:null}:{data:null,error:{code:'PGRST202'}}
- if(name==='search_club_event_execution_people')return {data:[{person_id:other,display_name:'Fixture Student',checked_in:false}],error:null}
+ if(name==='search_club_event_execution_people')return {data:[{person_id:other,display_name:'Fixture Student',checked_in:checkedIn}],error:null}
+ if(name==='get_club_event_execution_history')return {data:[{action:'check_in',recorded_at:at,participant:'Fixture Student',actor:'Fixture Officer',reason:null,settings:null}],error:null}
+ if(name==='record_club_event_attendance'){
+  assert.equal(args.p_registration_id,other);assert.equal(status,'started')
+  if(args.p_correction_reason){assert.ok(leader());checkedIn=false}else{assert.ok(executionAttendance);checkedIn=true}
+  return {data:null,error:null}
+ }
  if(name==='register_club_event_walk_in'){
   assert.equal(args.p_student_id,other);assert.equal(args.p_consent,true);assert.equal(args.p_check_in,true)
   return {data:null,error:null}
@@ -51,7 +57,7 @@ async function payload(name,args){
   assert.ok(leader());assert.equal(args.p_expected_version,version)
   if(args.p_action==='start'){assert.equal(args.p_registration_open,true);assert.equal(args.p_attendance_open,false);actualStart=at;status='started'}
   if(args.p_registration_open!==null)executionRegistration=args.p_registration_open
-  if(args.p_attendance_open!==null)executionAttendance=args.p_attendance_open
+  if(args.p_attendance_open!==null){executionAttendance=args.p_attendance_open;executionTracked ||= executionAttendance}
   version++;return{data:null,error:null}
  }
  if(name==='get_club_event_participants'||name==='get_club_event_invitations')return{data:[],error:null}
@@ -164,7 +170,7 @@ await act(async()=>[...host.querySelectorAll('dialog button')].find(b=>b.textCon
 assert.ok(host.textContent.includes('Actual commencement'));assert.ok(host.textContent.includes('Attendance Not Tracked'))
 await tab('Participation');await click('Close Registration');assert.ok(host.textContent.includes('Registration closed'))
 assert.equal(calls.filter(c=>c.name==='control_club_event_execution').length,2)
-await click('Reopen Registration');await click('Enable Attendance')
+await click('Reopen Registration');await tab('Attendance');await click('Enable Attendance');await tab('Participation')
 const walkIn=[...host.querySelectorAll('details')].find(details=>details.querySelector('summary')?.textContent==='Register Walk-in Participant')
 assert.ok(walkIn)
 await act(async()=>walkIn.querySelector('summary').click())
@@ -176,6 +182,51 @@ const consent=[...walkIn.querySelectorAll('label')].find(label=>label.textConten
 const immediate=[...walkIn.querySelectorAll('label')].find(label=>label.textContent.includes('Mark as attended')).querySelector('input')
 await act(async()=>consent.click());await act(async()=>immediate.click());await click('Register & Mark Attended')
 assert.equal(calls.filter(call=>call.name==='register_club_event_walk_in').length,1)
+await tab('Attendance')
+assert.ok(host.textContent.includes('The full attendance roster is unavailable'))
+assert.ok(host.textContent.includes('Attendance records may be partial'))
+assert.ok(host.textContent.includes('Confirmed walk-ins (included)'))
+assert.ok(host.textContent.includes('Fixture Student'))
+assert.equal(host.querySelector('form[aria-label="Walk-in search"]'),null)
+assert.ok(!calls.some(c=>c.name==='search_club_event_execution_people' && !c.args.p_search))
+await input('Find a registered participant','Fixture')
+await act(async()=>host.querySelector('form[role=search]').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true})));await settle()
+await click('Fixture StudentNo current check-in')
+await click('Mark Attended')
+assert.equal(checkedIn,true)
+await click('Pause Attendance')
+assert.ok(host.textContent.includes('Attendance paused'))
+await input('Find a registered participant','Fixture')
+await act(async()=>host.querySelector('form[role=search]').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true})));await settle()
+await click('Fixture StudentChecked in')
+await input('Correction reason','Recorded in error')
+await click('Correct Check-in')
+assert.equal(checkedIn,false)
+await click('Enable Attendance')
+assert.ok(host.textContent.includes('Attendance open'))
+const attendanceRoute=`/clubs/${club}/events/${event}/manage?tab=attendance`
+entry=attendanceRoute
+status='active';awaitingStart=true;await mount()
+assert.match(host.querySelector('.organizer-event-header').textContent,/Awaiting commencement/)
+assert.match(host.querySelector('.event-attendance-state').textContent,/Available after commencement/)
+assert.equal([...host.querySelectorAll('button')].some(b=>['Pause Attendance','Enable Attendance','Start Event'].includes(b.textContent)),false)
+awaitingStart=false
+for (const stage of ['active','frozen','completed','cancelled']) {
+  status=stage;await mount()
+  assert.ok(host.querySelector('.event-attendance'),stage)
+  assert.ok(host.textContent.includes('Fixture Student'),stage)
+  assert.ok(![...host.querySelectorAll('button')].some(b=>['Enable Attendance','Pause Attendance','Mark Attended','Start Event'].includes(b.textContent)),stage)
+}
+status='started';role='attendance';await mount()
+assert.ok(host.querySelector('form[aria-label="Attendance search"]'))
+assert.ok(!host.textContent.includes('Pause Attendance'))
+role='walk-in';await act(async()=>window.dispatchEvent(new Event('focus')));await settle()
+assert.equal(host.querySelector('form[aria-label="Attendance search"]'),null)
+assert.match(host.textContent,/Attendance tools are unavailable/)
+assert.ok(!host.textContent.includes('Fixture Student'))
+role='attendance';entry=`/clubs/${other}/events/${event}/manage?tab=attendance`;await mount()
+assert.equal(host.querySelector('form[aria-label="Attendance search"]'),null)
+assert.ok(!host.textContent.includes('Fixture Student'))
 
 entry=null;
 assert.ok(!calls.some(c=>c.name==='reconcile_club_event_lifecycles'),'Never invoke maintenance from the interface')
