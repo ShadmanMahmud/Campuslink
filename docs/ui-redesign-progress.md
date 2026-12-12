@@ -1265,3 +1265,7 @@ The batch adds three reviewed migrations and metadata preflight/verification. Di
 ## Prototype Completion Batch 3
 
 Corrected mobile Messaging, server-verified Club communication affordances, Club identity and member directory, and the layout and notice selection of dynamic Home. Added administrator Students and Marketplace inspection and a read-only audit directory with announcement-history access. The user-facing activity and audit surfaces preserve existing authorization and do not add moderation powers. Independent native PostgreSQL 17 sessions verified all nine priority race cases. Hosted installation and real-account verification remain pending. [Consolidated deployment checklist](prototype-deployment-checklist.md)
+
+## Phase 4A security hardening
+
+Prepared the reviewed Profile hardening and added Marketplace database and Storage restrictions. The frontend requests only the seller identities shown on the current listing page and preserves image bytes when deleting a listing or recovering a failed save. Native PostgreSQL verifies Profile creation and eligibility races and reruns the Messaging and Forum cases with the security migrations installed. Storage policy checks use simulated operations. A protected backup and restore drill, hosted compatibility checks and approval remain required. [Security and recovery](phase-4a-security-recovery.md)
