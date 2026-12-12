@@ -82,7 +82,7 @@ export function ClubMembership({ club, userId, isLeader }: {
   const result = useAsyncLoad(load, 'Could not load membership information.', action.revision + focus.revision)
   const { settings, term, restricted, permissions } = result?.data ?? {}
   return (
-    <section className="clubs-management student-membership-card" aria-label="Club membership">
+    <section id="club-membership" className="clubs-management student-membership-card" aria-label="Club membership">
       <div className="clubs-card-heading"><h3>Membership</h3>{result?.data && <StudentClubStatus
         status={restricted ? 'restricted' : term && club.status !== 'active' ? 'hold' : isLeader || permissions?.can_post || term ? 'current' : 'none'}
         label={restricted ? 'Rejoin restricted' : isLeader ? 'Club Leader' : permissions?.can_post ? 'Club Officer' : term ? 'Member' : 'Not a member'} />}</div>

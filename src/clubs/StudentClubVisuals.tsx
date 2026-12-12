@@ -1,4 +1,5 @@
 import { } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { StatusBadge } from '../ui/InteractionControls'
 import { VisualAvatar } from '../ui/VisualMedia'
@@ -65,7 +66,7 @@ export function StudentClubCard({ club, led, membership }: { club: Club; led: bo
   </article>
 }
 
-export function StudentClubHero({ club, membershipLink }: { club: Club; membershipLink: boolean }) {
+export function StudentClubHero({ club, membership }: { club: Club; membership?: ReactNode }) {
   return <header className="student-club-hero">
     <ClubCover name={club.name} />
     <div className="student-club-hero-content">
@@ -73,7 +74,7 @@ export function StudentClubHero({ club, membershipLink }: { club: Club; membersh
       <div className="student-club-hero-copy">
         <div><h2>{club.name}</h2><StudentClubStatus status={club.status} /></div>
         <p className="clubs-description">{club.description}</p>
-        {membershipLink && <Link to={`/clubs/${club.id}/about`} className="student-club-text-link">View membership</Link>}
+        {membership}
       </div>
     </div>
   </header>

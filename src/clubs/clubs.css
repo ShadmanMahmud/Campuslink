@@ -320,3 +320,7 @@
   .club-admin-tabs a span { display: none; }
   .club-admin-tabs a::after { content: attr(data-compact-label); }
 }
+
+.member-directory-heading { justify-content:space-between; align-items:center; }
+.member-directory-heading h2 { margin:0; font-size:20px; margin-inline-end:auto; }
+.student-club-hero .club-communication .clubs-actions { margin-block:8px 0; }

@@ -11,7 +11,7 @@ import EventDiscoveryPage from './events/EventDiscoveryPage'
 import { PostsFeed } from './ClubPosts'
 import useAsyncLoad from '../lib/useAsyncLoad'
 import { ApplicationCard, ClubDateTime, ClubLoadError, ClubPageControls } from './ClubComponents'
-import { ClubCommunication } from './ClubCommunication'
+import { ClubAboutContacts, ClubCommunication } from './ClubCommunication'
 import { clubJoiningLabel, clubSummaries } from './clubCommunicationApi'
 import { ClubMembership, JoinedClubs } from './ClubMembership'
 import { ClubDiscoveryBanner, StudentClubCard, StudentClubHero } from './StudentClubVisuals'
@@ -145,10 +145,15 @@ function ClubDetailsContent({ userId, about }: { userId: string; about: boolean 
 
   const club = result.data
   const isLeader = club.leader_id === userId
+  const leaderIdentity = <div className="student-club-identity-row">
+    <VisualAvatar name={club.leaderName} />
+    <div><strong>{club.leader_id ? club.leaderName ?? 'Name unavailable' : 'Leadership vacant'}</strong>
+      <div className="student-club-meta">Club Leader · Founded <time dateTime={club.created_at}>{clubDate.format(new Date(club.created_at))}</time></div>
+    </div>
+  </div>
   return (
     <article className={`student-club-page ${about ? 'club-management-surface club-about' : 'club-home'}`}>
-      <StudentClubHero club={club} membershipLink={!about} />
-      {active && <ClubCommunication clubId={club.id} about={about} /> }
+      <StudentClubHero club={club} membership={active ? <ClubCommunication clubId={club.id} /> : undefined} />
       {about && club.status !== 'active' && (
         <InactiveClubNotice
           key={`${club.id}:${club.status}`}
@@ -158,11 +163,7 @@ function ClubDetailsContent({ userId, about }: { userId: string; about: boolean 
         />
       )}
       <section className="student-club-leadership" aria-label="Club leadership">
-        <div className="student-club-identity-row">
-          <VisualAvatar name={club.leaderName} />
-          <div><strong>{club.leader_id ? club.leaderName ?? 'Name unavailable' : 'Leadership vacant'}</strong>
-            <div className="student-club-meta">Club Leader · Founded <time dateTime={club.created_at}>{clubDate.format(new Date(club.created_at))}</time></div></div>
-        </div>
+        {active && about ? <ClubAboutContacts clubId={club.id} fallback={leaderIdentity} /> : leaderIdentity}
         {management?.data && <Link className="cl-button" data-variant="primary" to={`/clubs/${club.id}/manage`}><Settings size={16} aria-hidden="true" />Open Club Management</Link>}
           {about && !club.leader_id && <p>A pending nomination grants leadership only after acceptance. Existing memberships keep their terms.</p>}
       </section>

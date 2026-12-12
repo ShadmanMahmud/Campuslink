@@ -1,9 +1,10 @@
+import { messagesRpc } from '../messaging/messagingApi'
 import MessageAction from '../messaging/MessageAction'
 import { useConfirmation } from '../ui/useConfirmation'
-import { RefreshCw, UserMinus, Contact } from 'lucide-react'
+import { ArrowDownUp, RefreshCw, UserMinus, Contact } from 'lucide-react'
 import { ContextMenu, type ContextAction } from '../ui/ContextMenu'
 import { VisualAvatar } from '../ui/VisualMedia'
-import { IconButton } from '../ui/CompactControls'
+import { CompactToolbar, IconButton } from '../ui/CompactControls'
 import { ManagementPages } from './ClubManagementControls'
 import { useCallback, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
@@ -47,14 +48,18 @@ function MemberDetails({ clubId, memberId, path }: { clubId: string; memberId: s
   </section>
 }
 
-function MemberGroup({ clubId, role, label, latest, selectedId, revision, busy, remove, path, actor, representative, management, hasLeader }: {
+function MemberGroup({ clubId, role, label, latest, selectedId, revision, busy, remove, path, management }: {
   clubId: string; role: DirectoryRole; label: string; latest: boolean; selectedId: string | null
-  revision: number; busy: boolean; path: string; actor: string; representative: boolean; management: boolean; hasLeader: boolean; remove: (member: RoleMember) => void
+  revision: number; busy: boolean; path: string; management: boolean; remove: (member: RoleMember) => void
 }) {
   const [page, setPage] = useState(0)
   const [retry, setRetry] = useState(0)
-  const load = useCallback((signal: AbortSignal) => getRoleDirectory(clubId, role, latest, page, selectedId, signal),
-    [clubId, role, latest, page, selectedId])
+  const load = useCallback(async (signal: AbortSignal) => {
+    const members=await getRoleDirectory(clubId,role,latest,page,selectedId,signal)
+    const allowed=members.length ? await messagesRpc<string[]>('campuslink_club_message_targets',
+      {p_club:clubId,p_members:members.map(member=>member.member_uuid),p_management:management},signal).catch(()=>[]) : []
+    return members.map(member=>({...member,canMessage:allowed.includes(member.member_uuid)}))
+  },[clubId,role,latest,page,selectedId,management])
   const result = useAsyncLoad(load, 'Could not load this directory section. Check your membership and the officer interface database update.', revision + retry)
   return (
     <section className="clubs-management club-member-group" aria-label={label}>
@@ -74,7 +79,7 @@ function MemberGroup({ clubId, role, label, latest, selectedId, revision, busy, 
                 <VisualAvatar name={member.full_name} />
                 <div className="clubs-member-identity"><strong>{name}</strong><small>{member.position_label}</small></div>
               </div>
-              <div className="clubs-actions">{member.member_uuid!==actor && (representative || member.role_kind==='leader' || (hasLeader && member.role_kind==='officer')) && <MessageAction kind="club" subject={clubId} contact={member.member_uuid} scope={management?'club':'student'} iconOnly label={'Message '+name} />}<ContextMenu label={`Actions for ${name}`} actions={actions} /></div>
+              <div className="clubs-actions">{member.canMessage && <MessageAction kind="club" subject={clubId} contact={member.member_uuid} scope={management?'club':'student'} iconOnly label={'Message '+name} />}<ContextMenu label={`Actions for ${name}`} actions={actions} /></div>
             </li>
           })}
         </ul>
@@ -84,8 +89,8 @@ function MemberGroup({ clubId, role, label, latest, selectedId, revision, busy, 
   )
 }
 
-function MemberDirectory({ clubId, canManage, showRestrictions, path, actor, representative, management, hasLeader }: {
-  clubId: string; canManage: boolean; showRestrictions: boolean; path: string; actor: string; representative: boolean; management: boolean; hasLeader: boolean
+function MemberDirectory({ clubId, canManage, showRestrictions, path, management, heading }: {
+  clubId: string; canManage: boolean; showRestrictions: boolean; path: string; management: boolean; heading: string
 }) {
   const [restrictions, setRestrictions] = useState(showRestrictions && canManage)
   const [latest, setLatest] = useState(true)
@@ -111,10 +116,16 @@ function MemberDirectory({ clubId, canManage, showRestrictions, path, actor, rep
   return <>
     {confirmation.dialog}
     <Feedback {...action.feedback} />
-    <div className="clubs-actions">
-      <button type="button" className="clubs-secondary" aria-pressed={!restrictions} onClick={() => setRestrictions(false)}>Current members</button>
+    <div className="clubs-actions member-directory-heading"><h2>{heading}</h2>
+      {canManage && <button type="button" className="clubs-secondary" aria-pressed={!restrictions} onClick={() => setRestrictions(false)}>Current members</button>}
       {canManage && <button type="button" className="clubs-secondary" aria-pressed={restrictions} onClick={() => { setRestrictions(true); setPage(0) }}>Rejoin Restrictions</button>}
-      <IconButton label="Refresh members" disabled={action.busy} onClick={focus.refresh}><RefreshCw size={18} aria-hidden="true" /></IconButton>
+      <CompactToolbar aria-label="Member directory controls">
+      {!restrictions && <><ClubMemberSearch key={canManage ? 'management' : 'readonly'} clubId={clubId} revision={revision} busy={action.busy} canManage={canManage} select={setSelectedId} />
+      <ContextMenu label="Sort members" triggerIcon={<ArrowDownUp size={17} />} actions={[
+        {label:'Latest Joined First',checked:latest,run:()=>setLatest(true)},
+        {label:'Earliest Joined First',checked:!latest,run:()=>setLatest(false)},
+      ]} /></>}
+      <IconButton label="Refresh members" disabled={action.busy} onClick={focus.refresh}><RefreshCw size={18} aria-hidden="true" /></IconButton></CompactToolbar>
     </div>
     {restrictions && canManage ? <>
       {!result && <p role="status">Loading restrictions…</p>}
@@ -142,14 +153,8 @@ function MemberDirectory({ clubId, canManage, showRestrictions, path, actor, rep
         <ManagementPages page={page} count={result.data.length} disabled={action.busy} onPage={setPage} />
       </>}
     </> : <>
-      <div className="club-directory-toolbar">
-        <select aria-label="Sort by join date within each section" value={latest ? 'latest' : 'earliest'} disabled={action.busy} onChange={(event) => setLatest(event.target.value === 'latest')}>
-          <option value="latest">Latest Joined First</option><option value="earliest">Earliest Joined First</option>
-        </select>
-        <ClubMemberSearch key={canManage ? 'management' : 'readonly'} clubId={clubId} revision={revision} busy={action.busy} canManage={canManage} select={setSelectedId} />
-      </div>
       <div className="club-member-groups">{memberGroups.map(([role, label]) => (
-        <MemberGroup key={role + ':' + latest + ':' + selectedId} {...{ clubId, role, label, latest, selectedId, revision, remove, path, actor, representative, management, hasLeader }} busy={action.busy} />
+        <MemberGroup key={role + ':' + latest + ':' + selectedId} {...{ clubId, role, label, latest, selectedId, revision, remove, path, management }} busy={action.busy} />
       ))}</div>
     </>}
   </>
@@ -174,10 +179,9 @@ export default function ClubMembers({ userId, management = false }: { userId: st
     return <p role="alert">Current membership in an active club is required. <Link to="/clubs/mine">My Clubs</Link></p>
   }
   return (
-    <section className="section-card clubs-card club-management-surface student-club-members">
-      <h2>{club.name} members</h2>
-      {memberId ? <MemberDetails clubId={clubId} memberId={memberId} path={path} /> :
-        <MemberDirectory key={String(permissions.manage_members)} clubId={clubId} path={path} canManage={permissions.manage_members} actor={userId} representative={permissions.can_post} management={management} hasLeader={!!club.leader_id}
+    <section className="club-management-surface student-club-members">
+      {memberId ? <><h2>{club.name} members</h2><MemberDetails clubId={clubId} memberId={memberId} path={path} /></> :
+        <MemberDirectory key={String(permissions.manage_members)} clubId={clubId} path={path} canManage={permissions.manage_members} heading={club.name+' members'} management={management}
           showRestrictions={searchParams.get('view') === 'restrictions'} />}
     </section>
   )
