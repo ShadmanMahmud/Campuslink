@@ -43,13 +43,17 @@ globalThis.__studentExperience = {
   discoverEvents: async () => [],
   getMyEventInvitations: async () => account === 'first' ? [{ invitation_id:'invite', can_respond:true, expires_at:future, event }] : [],
   getInvitations: async () => ({ invitations:[], asOf:Date.now() }),
-  getEventNotifications: async () => account === 'first' ? [
-    { notification_id: 'notice', event, notice: 'Venue confirmed', effective_at:future },
-    { notification_id: 'older', event: { ...event, title: 'Earlier event notice', current_status_unavailable: true }, notice: 'See the Event Updates feed', effective_at:future },
+  getLatestEventNotifications: async () => account === 'first' ? [
+    { notification_id: 'notice', event_id:'event',status:'arrangements_changed',event, notice: 'Venue confirmed', effective_at:future },
+    { notification_id:'old-cancelled',event_id:'past-cancelled',status:'cancelled',
+      event:{...event,status:'cancelled',title:'Prior briefing'},notice:'Full cancellation notice',effective_at:'2021-01-01T00:00:00Z' },
+    { notification_id:'old-routine',event_id:'past-routine',status:'arrangements_changed',
+      event:{...event,title:'Old scheduling notice'},notice:'Old text',effective_at:'2021-01-01T00:00:00Z' },
+    { notification_id: 'older', event_id:'older-event',status:'arrangements_changed',event: { ...event, title: 'Earlier event notice', current_status_unavailable: true }, notice: 'See the Event Updates feed', effective_at:future },
   ] : [],
   getMyTerms: async () => account !== 'first' ? { terms:[], asOf:0 } :
     { terms:[{club_id:'joined', started_at:'2020-01-01', clubs:{ status:'active' }}], asOf:Date.now() },
-  loadPosts: async club => club === 'joined' ? [post] : [],
+  rpc: async () => account==='first' ? [post] : [],
 }
 const mocks = {
   '/clubs/officersApi.ts':'export async function getOfficerAppointments(){return []}',
@@ -63,10 +67,10 @@ const mocks = {
 for (const [path, names] of Object.entries({
   '/profile/studentProfile.ts': 'loadStudentProfileName,loadStudentProfile,saveStudentProfile',
   '/clubs/events/eventParticipationApi.ts': 'getMyEvents,getMyEventInvitations,discoverEvents',
-  '/clubs/events/eventLifecycleApi.ts': 'getEventNotifications',
+  '/clubs/events/eventLifecycleApi.ts': 'getLatestEventNotifications',
   '/clubs/invitationsApi.ts': 'getInvitations',
   '/clubs/membershipApi.ts': 'getMyTerms',
-  '/clubs/postsApi.ts': 'loadPosts',
+  '/clubs/postsApi.ts': 'rpc',
 })) mocks[path] = 'export const {' + names + '} = globalThis.__studentExperience'
 const compile = frontendLoader(mocks)
 const { default: Home } = await import(await compile('src/profile/StudentHome.tsx'))
@@ -93,7 +97,8 @@ test('Home scopes reads to the account and uses authorized links and separate lo
     ['Requires your attention','My Event updates','From your clubs','Upcoming Events'])
   assert.ok(host.querySelector('a[href="/clubs/event-updates"]'))
   assert.ok(host.querySelector('a[href="/clubs/joined/events/event"]'))
-  assert.doesNotMatch(host.textContent, /Cancelled fixture|Restricted location/)
+  assert.match(host.textContent,/Event cancelled.*Prior briefing/s)
+  assert.doesNotMatch(host.textContent, /Cancelled fixture|Restricted location|Full cancellation notice|Old scheduling notice/)
   account = 'empty'
   await render(Home, 'second')
   assert.doesNotMatch(host.textContent, /Upcoming fixture|Joined club update|, First/)
