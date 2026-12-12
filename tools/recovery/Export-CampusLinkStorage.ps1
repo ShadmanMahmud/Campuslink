@@ -43,28 +43,18 @@ if ($LocalRestore) {
 function Invoke-RecoveryCli {
     param([string[]]$CliArguments, [string]$Step)
     # CLI errors can echo filenames or connection details. Keep output in memory.
-    $result = @(& npx.cmd --no-install supabase @CliArguments --workdir $root.FullName --agent=no 2>$null)
-    if ($LASTEXITCODE -ne 0) { throw "Supabase CLI failed during $Step." }
-    return ($result -join [Environment]::NewLine)
+    Push-Location -LiteralPath $root.FullName
+    try {
+        $result = @(& npx.cmd --no-install supabase @CliArguments --workdir $root.FullName --agent=no 2>$null)
+        if ($LASTEXITCODE -ne 0) { throw "Supabase CLI failed during $Step." }
+        return ($result -join [Environment]::NewLine)
+    } finally { Pop-Location }
 }
 
-$inventoryQuery = @'
-select current_database() as database_name,
-  (select count(*) from storage.objects where archived_at is not null or is_delete_marker) as unsupported_versions,
-  (select count(*) from storage.buckets) as bucket_count,
-  (select count(*) from storage.objects where archived_at is null and not is_delete_marker) as object_count,
-  (select coalesce(jsonb_agg(to_jsonb(b) order by b.id), '[]'::jsonb)
-   from (select id, name, public, file_size_limit, allowed_mime_types, owner, owner_id,
-                versioning_status, lifecycle_configuration, type from storage.buckets) b) as buckets,
-  (select coalesce(jsonb_agg(to_jsonb(o) order by o.bucket_id, o.name), '[]'::jsonb)
-   from (select bucket_id, name, owner, owner_id, version,
-                metadata->>'size' as byte_size, metadata->>'mimetype' as mime_type,
-                metadata->>'eTag' as etag, metadata->>'cacheControl' as cache_control
-         from storage.objects where archived_at is null and not is_delete_marker) o) as objects;
-'@
+$inventoryQuery = Join-Path $PSScriptRoot 'Read-CampusLinkStorageInventory.sql'
 
 function Read-Inventory {
-    $json = Invoke-RecoveryCli -CliArguments (@('db','query','--read-only','-o','json',$inventoryQuery) + $target) -Step 'the inventory read'
+    $json = Invoke-RecoveryCli -CliArguments (@('db','query') + $target + @('--read-only','-o','json','--file',$inventoryQuery)) -Step 'the inventory read'
     $rows = ConvertFrom-Json -InputObject $json
     if (@($rows).Count -ne 1 -or $rows.database_name -ne 'postgres' -or $rows.unsupported_versions -ne 0 -or
         @($rows.buckets).Count -ne $rows.bucket_count -or @($rows.objects).Count -ne $rows.object_count) {
@@ -94,8 +84,9 @@ $manifest = foreach ($item in $source.objects) {
     $ordinal++
     $name = '{0:d8}.bin' -f $ordinal
     $file = Join-Path $staging.FullName $name
+    $relativeFile = "$($export.Name)/objects/$name"
     $remoteKey = 'ss:///' + $item.bucket_id + '/' + $item.name
-    $null = Invoke-RecoveryCli -CliArguments (@('storage','cp','--experimental',$remoteKey,$file) + $target) -Step "object $ordinal"
+    $null = Invoke-RecoveryCli -CliArguments (@('storage','cp','--experimental') + $target + @($remoteKey,$relativeFile)) -Step "object $ordinal"
     if ((Get-Item -LiteralPath $file).Length -ne [long]$item.byte_size) { throw "Byte count mismatch at object $ordinal." }
     $hash = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash
     $etag = ([string]$item.etag).Trim('"')
@@ -103,7 +94,7 @@ $manifest = foreach ($item in $source.objects) {
         if ((Get-FileHash -LiteralPath $file -Algorithm MD5).Hash -ne $etag) { throw "Origin ETag mismatch at object $ordinal." }
     } else {
         $verification = Join-Path $export.FullName 'verification.bin'
-        $null = Invoke-RecoveryCli -CliArguments (@('storage','cp','--experimental',$remoteKey,$verification) + $target) -Step "independent download of object $ordinal"
+        $null = Invoke-RecoveryCli -CliArguments (@('storage','cp','--experimental') + $target + @($remoteKey,"$($export.Name)/verification.bin")) -Step "independent download of object $ordinal"
         if ((Get-FileHash -LiteralPath $verification -Algorithm SHA256).Hash -ne $hash) { throw "Repeat download mismatch at object $ordinal." }
         Remove-Item -LiteralPath $verification
     }

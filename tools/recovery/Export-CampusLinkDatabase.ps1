@@ -64,7 +64,7 @@ try {
     if ($connection.PGHOST -cne "db.$ExpectedProject.supabase.co" -and
         ($connection.PGHOST -cnotmatch '^[a-z0-9.-]+\.pooler\.supabase\.com$' -or
         $connection.PGUSER -cne "cli_login_postgres.$ExpectedProject")) { throw 'The temporary connection could not be pinned to this project.' }
-    foreach ($key in $override) { [Environment]::SetEnvironmentVariable($key,$null,'Process') }
+    foreach ($key in $override) { Remove-Item -LiteralPath "Env:$key" -ErrorAction SilentlyContinue }
     foreach ($key in $connection.Keys) { [Environment]::SetEnvironmentVariable($key,$connection[$key],'Process') }
     Remove-Variable raw,connection,line,match -ErrorAction SilentlyContinue
     $env:PGSSLMODE = 'verify-full'
@@ -79,9 +79,19 @@ select current_user='postgres' and current_database()='postgres',
     and has_table_privilege('storage.objects','SELECT') and has_table_privilege('public.profiles','SELECT'),
   current_setting('server_version_num')::int between 170000 and 179999;
 '@
-    $result = @(& $psql -X -w -q -At -v ON_ERROR_STOP=1 -c $check 2>$null)
-    if ($LASTEXITCODE -ne 0 -or ($result -join '').Trim() -ne 't|t|t|t') {
-        throw 'Project, TLS, database version, or source permissions could not be verified.'
+    $result = @(& $psql -X -w -q -At -v ON_ERROR_STOP=1 -c $check 2>&1)
+    $probeExit = $LASTEXITCODE
+    $checks = ($result | Where-Object { $_ -cmatch '^[tf]\|[tf]\|[tf]\|[tf]$' } | Select-Object -Last 1)
+    if ($probeExit -ne 0 -or $checks -cne 't|t|t|t') {
+        $kind = if ($result -match 'password authentication failed') { 'authentication' }
+            elseif ($result -match 'certificate|SSL') { 'TLS' }
+            elseif ($result -match 'service.*not found') { 'service lookup' }
+            elseif ($result -match 'timeout|timed out') { 'timeout' }
+            elseif ($result -match 'connect|connection') { 'connection' }
+            elseif ($result -match 'permission denied') { 'permissions' }
+            elseif ($checks) { "checks=$checks" }
+            else { "client exit=$probeExit" }
+        throw "Project, TLS, database version, or source permissions could not be verified ($kind)."
     }
 
     $export = New-Item -ItemType Directory -Path (Join-Path $root.FullName ('database-' + [guid]::NewGuid().ToString('N')))
@@ -105,6 +115,9 @@ select current_user='postgres' and current_database()='postgres',
     } | Export-Csv -LiteralPath (Join-Path $export.FullName 'checksums.csv') -NoTypeInformation
     Write-Output 'Native database archive and protected role reference written. Disposable restoration is still required.'
 } finally {
-    foreach ($key in $override) { [Environment]::SetEnvironmentVariable($key,$previous[$key],'Process') }
+    foreach ($key in $override) {
+        if ($null -eq $previous[$key]) { Remove-Item -LiteralPath "Env:$key" -ErrorAction SilentlyContinue }
+        else { [Environment]::SetEnvironmentVariable($key,$previous[$key],'Process') }
+    }
     Remove-Variable raw,connection,line,match,previous -ErrorAction SilentlyContinue
 }
