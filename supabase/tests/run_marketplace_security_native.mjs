@@ -44,6 +44,18 @@ try {
   for (let j=0;j<3;j++) {const db=cluster.getPgClient();await db.connect();clients.push(db)}
   const [owner,a,b]=clients
   await owner.query(await sql('tests/marketplace_security_bootstrap.sql'))
+  await owner.query(await sql('maintenance/hold_marketplace_before_prototype.sql'))
+  const {rows:[hold]}=await owner.query(`select
+    not has_function_privilege('authenticated','public.get_marketplace_sellers()','EXECUTE') as legacy_closed,
+    to_regprocedure('public.get_marketplace_sellers_for_listings(uuid[])') is null as replacement_absent,
+    (select count(*)=2 from pg_policy where polname in ('marketplace_incident_hold','marketplace_media_incident_hold')
+      and not polpermissive) as restrictive_holds`)
+  assert.deepEqual(hold,{legacy_closed:true,replacement_absent:true,restrictive_holds:true})
+  await assert.rejects(owner.query('select public.get_marketplace_sellers_for_listings(array[]::uuid[])'),{code:'42883'})
+  await owner.query(`drop policy marketplace_incident_hold on public.marketplace_listings;
+    drop policy marketplace_media_incident_hold on storage.objects;
+    grant execute on function public.get_marketplace_sellers() to authenticated;`)
+  console.log('PASS pre-installation hold against the legacy Marketplace RPC and private bucket')
   await verifyPublicRelationDefaults(owner)
   const migrations = [
     '20261205000000_profile_identity_hardening.sql','20261212000100_student_entry_requirements.sql',
