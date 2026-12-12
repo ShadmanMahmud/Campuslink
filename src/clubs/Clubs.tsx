@@ -36,6 +36,7 @@ const EventShell = lazy(() => import('./events/EventShell'))
 const AdminEventReviews = lazy(() => import('./events/AdminEventReviews'))
 const VenueAlternativePage = lazy(() => import('./events/VenueAlternativePage'))
 const AdminEventVenues = lazy(() => import('./events/AdminEventVenues'))
+const AdminInspection = lazy(() => import('../admin/AdminInspection'))
 const UniversityAnnouncements = lazy(() => import('../announcements/UniversityAnnouncements'))
 const Messaging = lazy(() => import('../messaging/Messaging'))
 const AcademicForums = lazy(() => import('../forums/AcademicForums'))
@@ -79,6 +80,9 @@ function ClubsContent({ userId, managementPreviews }: { userId: string; manageme
         <Route path="applications" element={<ClubApplications userId={userId} />} />
         <Route path="admin" element={administratorView(hash === '#manage-clubs' ? <Navigate replace to="/clubs/admin/clubs?tab=manage-clubs#manage-clubs" /> : <AdminOverview />)} />
         <Route path="admin/clubs" element={administratorView(<ClubsAdmin recheckAccess={recheckAccess} />)} />
+        <Route path="admin/students/*" element={administratorView(<AdminInspection kind="students" />)} />
+        <Route path="admin/marketplace/*" element={administratorView(<AdminInspection kind="marketplace" />)} />
+        <Route path="admin/audit/*" element={administratorView(<AdminInspection kind="audit" />)} />
         <Route path="admin/university-announcements/*" element={administratorView(<UniversityAnnouncements admin />)} />
         <Route path="admin/messages" element={administratorView(<Messaging scope="administrator" userId={userId} />)} />
         <Route path="admin/academic-forums/*" element={administratorView(<AcademicForums userId={userId} admin />)} />
@@ -128,7 +132,7 @@ function ClubsContent({ userId, managementPreviews }: { userId: string; manageme
   </ClubManagementWorkspace>
 
   if (adminWorkspace) return <main className="clubs admin-workspace-content">
-    {route !== '/clubs/admin/clubs' && route !== '/clubs/admin/messages' && !route.startsWith('/clubs/admin/academic-forums') && <h1 className={route === '/clubs/admin' ? undefined : 'activity-sr-only'}>{route === '/clubs/admin' ? 'University Administration' : route.startsWith('/clubs/admin/events') ? 'Events' : route.startsWith('/clubs/admin/event-venues') ? 'Venues' : route.startsWith('/clubs/admin/announcements') ? 'Moderation' : 'University Administration'}</h1>}
+    {route !== '/clubs/admin/clubs' && route !== '/clubs/admin/messages' && !['students','marketplace','audit','university-announcements'].some(section=>route.startsWith('/clubs/admin/'+section)) && !route.startsWith('/clubs/admin/academic-forums') && <h1 className={route === '/clubs/admin' ? undefined : 'activity-sr-only'}>{route === '/clubs/admin' ? 'University Administration' : route.startsWith('/clubs/admin/events') ? 'Events' : route.startsWith('/clubs/admin/event-venues') ? 'Venues' : route.startsWith('/clubs/admin/announcements') ? 'Moderation' : 'University Administration'}</h1>}
     {isAdmin && route.startsWith('/clubs/admin/events') && <TabNavigation className="admin-section-tabs" aria-label="Event administration sections">
       <Link to="/clubs/admin/events/reviews" aria-current={/\/events\/(reviews|requests)(\/|$)/.test(route) ? 'page' : undefined}>Event Review Queue</Link>
       <Link to="/clubs/admin/events" aria-current={!/\/events\/(reviews|requests)(\/|$)/.test(route) ? 'page' : undefined}>Event Inspection</Link>

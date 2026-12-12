@@ -10,16 +10,16 @@ export const studentDestinations = [
 
 export const administratorDestinations = [
   { to: '/clubs/admin', label: 'Overview', icon: House },
-  { to: '/clubs/admin/students', label: 'Students', icon: ContactRound, preview: true },
+  { to: '/clubs/admin/students', label: 'Students', icon: ContactRound },
   { to: '/clubs/admin/clubs', label: 'Clubs & Societies', icon: UsersRound },
   { to: '/clubs/admin/events', label: 'Events', icon: CalendarDays },
   { to: '/clubs/admin/event-venues', label: 'Venues', icon: Building2 },
-  { to: '/clubs/admin/marketplace', label: 'Marketplace', icon: ShoppingBag, preview: true },
+  { to: '/clubs/admin/marketplace', label: 'Marketplace', icon: ShoppingBag },
   { to: '/clubs/admin/academic-forums', label: 'Academic Forums', icon: GraduationCap },
   { to: '/clubs/admin/messages', label: 'Messages', icon: MessageSquare },
   { to: '/clubs/admin/announcements', label: 'Moderation', icon: ShieldCheck },
   { to: '/clubs/admin/university-announcements', label: 'Announcements', icon: Megaphone },
-  { to: '/clubs/admin/audit', label: 'Audit Logs', icon: ScrollText, preview: true },
+  { to: '/clubs/admin/audit', label: 'Audit Logs', icon: ScrollText },
 ] as const
 
 export const secondaryDestinations = [

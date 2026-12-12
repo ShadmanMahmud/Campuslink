@@ -23,3 +23,7 @@ For local preview, run `npm run dev:components` and open `http://localhost:5188/
 ## Prototype Completion Batch 2
 
 Official Messages now has an operational application route backed by participant-scoped RPCs. The dedicated recipient lookup is administrator-only and exposed solely for official communication. Reports retrieve only submitted evidence. University Announcements is a separate directory and editor with draft, publish, edit and audited archive. The existing Club post moderation route is retained. These routes require the Batch 2 database installation and hosted smoke tests described in the [deployment review](prototype-batch-2-deployment.md).
+
+## Prototype Completion Batch 3
+
+The administrator Students directory and details, Marketplace listing inspection, consolidated Audit Logs and announcement-history view now have production routes. Their read RPCs check platform administrator authority on every request. Marketplace inspections use current listing data and existing authorized Storage. They expose neither Messaging nor enforcement controls. Audit coverage is deliberately limited to the documented authoritative sources. [Deployment and audit coverage](prototype-deployment-checklist.md)

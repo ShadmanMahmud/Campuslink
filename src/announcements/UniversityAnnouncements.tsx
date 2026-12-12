@@ -72,7 +72,7 @@ function Record({admin,base}:{admin:boolean;base:string}) {
           },async reason=>{await save(row.id,row.version,'archive',undefined,undefined,reason);refresh(value=>value+1)})}]:[]),
         ]} />}
       </header>
-      {admin && <Status row={row} />}
+      {admin && <><Status row={row} /> <Link className="cl-button" data-variant="ghost" to={'/clubs/admin/audit?announcement='+row.id}>History</Link></>}
       <h1>{row.title}</h1><p className="ua-body">{row.body}</p>
     </article>}{dialog.dialog}
   </>
