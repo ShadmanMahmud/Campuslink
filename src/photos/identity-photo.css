@@ -1,0 +1,6 @@
+.identity-photo-controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cl-space-2); }
+.identity-photo-controls > p { flex-basis: 100%; margin: 0; }
+.identity-photo-loading { margin: 0; color: var(--cl-text-secondary); }
+.identity-photo-preview { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--cl-space-3); }
+.identity-photo-preview img { width: auto; max-width: 100%; max-height: 8rem; border-radius: var(--cl-radius-control); }
+.identity-photo-preview > div { display: flex; flex-wrap: wrap; gap: var(--cl-space-2); }

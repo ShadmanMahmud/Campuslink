@@ -56,6 +56,7 @@ globalThis.__studentExperience = {
   rpc: async () => account==='first' ? [post] : [],
 }
 const mocks = {
+  '/lib/supabase.ts':'export const supabase = new Proxy({}, { get(){ throw Error("Disabled photos must not access Supabase") } })',
   '/clubs/officersApi.ts':'export async function getOfficerAppointments(){return []}',
   '/clubs/events/EventPhotos.tsx':'export function EventPhotos(){return null}',
   '/clubs/leadershipInvitationsApi.ts':'export async function getLeadershipInvitations(){return []}',

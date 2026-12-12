@@ -118,6 +118,7 @@ async function run() {
     await db.exec('rollback')
     await db.exec('update campuslink_private.identity_photo_rollout set uploads_enabled=false')
     console.log('PASS read-only preflight and post-installation checks')
+    await db.exec(read('migrations/20261212001300_identity_photo_validation_request.sql'))
     await db.exec(read('tests/identity_photo_foundation.sql'))
     console.log('PASS identity photo lifecycle, policies and role regressions (serialized local engine)')
   } finally {

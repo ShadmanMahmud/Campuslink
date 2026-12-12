@@ -39,6 +39,8 @@ begin
   set local role anon;
   begin perform public.get_identity_photo('student_avatar',student); raise exception 'Anonymous RPC allowed';
   exception when insufficient_privilege then null; end;
+  begin perform public.get_my_identity_photo_validation_state(gen_random_uuid()); raise exception 'Anonymous worker request allowed';
+  exception when insufficient_privilege then null; end;
   begin insert into storage.objects(bucket_id,name) values('student-avatars','arbitrary.webp'); raise exception 'Anonymous upload allowed';
   exception when insufficient_privilege then null; end;
   reset role;
@@ -79,6 +81,10 @@ begin
   r2:=public.reserve_identity_photo('student_avatar',student,0,gen_random_uuid(),'image/png');
   rejected:=public.reserve_identity_photo('student_avatar',student,0,gen_random_uuid(),'image/webp');
   asset:=(r->>'asset_id')::uuid; next_asset:=(r2->>'asset_id')::uuid;
+  assert public.get_my_identity_photo_validation_state(asset)='reserved';
+  perform set_config('request.jwt.claim.sub',unrelated::text,true);
+  assert public.get_my_identity_photo_validation_state(asset) is null;
+  perform set_config('request.jwt.claim.sub',student::text,true);
   begin perform public.finalize_identity_photo(asset,0); raise exception 'Unvalidated image published';
   exception when sqlstate 'PT422' then null; end;
   begin insert into storage.objects(bucket_id,name) values('student-avatars','forged.webp'); raise exception 'Forged path uploaded';

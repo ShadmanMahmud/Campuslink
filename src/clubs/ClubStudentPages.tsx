@@ -153,7 +153,7 @@ function ClubDetailsContent({ userId, about }: { userId: string; about: boolean 
   </div>
   return (
     <article className={`student-club-page ${about ? 'club-management-surface club-about' : 'club-home'}`}>
-      <StudentClubHero club={club} membership={active ? <ClubCommunication clubId={club.id} /> : undefined} />
+      <StudentClubHero club={club} userId={userId} membership={active ? <ClubCommunication clubId={club.id} /> : undefined} />
       {about && club.status !== 'active' && (
         <InactiveClubNotice
           key={`${club.id}:${club.status}`}

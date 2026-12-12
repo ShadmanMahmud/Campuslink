@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { loadStudentProfile, saveStudentProfile } from './studentProfile'
 import { StudentProfileView } from './StudentProfileView'
+import { IdentityPhotoSlot } from '../photos/IdentityPhotoSlot'
 
 export default function ProfilePage({ userId, onSaved }: { userId: string; onSaved?: () => void }) {
   const [profile, setProfile] = useState<Awaited<ReturnType<typeof loadStudentProfile>> | null>(null)
@@ -20,13 +21,16 @@ export default function ProfilePage({ userId, onSaved }: { userId: string; onSav
   }, [userId, attempt])
 
   const current = profile?.id === userId ? profile : null
-  return <StudentProfileView key={userId} profile={current} loadError={loadError} retry={() => {
-    setLoadError('')
-    setAttempt(value => value + 1)
-  }} saveDetails={async details => {
-    if (!current) return
-    const saved = await saveStudentProfile(current.id, details)
-    setProfile({ ...current, ...saved })
-    onSaved?.()
-  }} />
+  return <IdentityPhotoSlot kind="student_avatar" actorId={current?.id} subject={userId} label="Profile photo" manage>
+    {(photoSrc, photoControls) => <StudentProfileView key={userId} profile={current} photoSrc={photoSrc}
+      photoControls={photoControls} loadError={loadError} retry={() => {
+        setLoadError('')
+        setAttempt(value => value + 1)
+      }} saveDetails={async details => {
+        if (!current) return
+        const saved = await saveStudentProfile(current.id, details)
+        setProfile({ ...current, ...saved })
+        onSaved?.()
+      }} />}
+  </IdentityPhotoSlot>
 }

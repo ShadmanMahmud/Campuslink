@@ -3,13 +3,14 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { StatusBadge } from '../ui/InteractionControls'
 import { VisualAvatar } from '../ui/VisualMedia'
+import { IdentityPhotoSlot } from '../photos/IdentityPhotoSlot'
 import type { Club } from './clubsApi'
 import './student-clubs.css'
 
 const tones = ['blue', 'sage', 'amber'] as const
 const avatarName = (name: string) => name.replace(/[^\p{L}\p{N}\s]/gu, ' ')
 
-function ClubCover({ name, banner = false }: { name: string; banner?: boolean }) {
+function ClubCover({ name, banner = false, photoSrc }: { name: string; banner?: boolean; photoSrc?: string }) {
   const tone = banner ? 'blue' : tones[[...name].reduce((total, char) => total + (char.codePointAt(0) ?? 0), 0) % tones.length]
   return <div className="student-club-cover" data-tone={tone} aria-hidden="true">
     <svg viewBox="0 0 480 200" preserveAspectRatio="xMidYMid slice" focusable="false">
@@ -29,6 +30,7 @@ function ClubCover({ name, banner = false }: { name: string; banner?: boolean })
       <path d="M263 199V97a45 45 0 0 1 90 0v102M45 66h24M57 54v24m334 34h18m-9-9v18" stroke="currentColor" fill="none" opacity=".7" />
       </>}
     </svg>
+    {photoSrc && <img key={photoSrc} src={photoSrc} alt="" onError={event => { event.currentTarget.hidden = true }} />}
   </div>
 }
 
@@ -66,16 +68,23 @@ export function StudentClubCard({ club, led, membership }: { club: Club; led: bo
   </article>
 }
 
-export function StudentClubHero({ club, membership }: { club: Club; membership?: ReactNode }) {
-  return <header className="student-club-hero">
-    <ClubCover name={club.name} />
-    <div className="student-club-hero-content">
-      <VisualAvatar name={avatarName(club.name)} className="student-club-logo" />
-      <div className="student-club-hero-copy">
-        <div><h2>{club.name}</h2><StudentClubStatus status={club.status} /></div>
-        <p className="clubs-description">{club.description}</p>
-        {membership}
-      </div>
-    </div>
-  </header>
+export function StudentClubHero({ club, userId, membership }: { club: Club; userId?: string; membership?: ReactNode }) {
+  const actorId = club.status === 'active' ? userId : undefined
+  return <IdentityPhotoSlot kind="club_cover" actorId={actorId} subject={club.id} label="Club cover" manage>
+    {(coverSrc, coverControls) => <IdentityPhotoSlot kind="club_avatar" actorId={actorId} subject={club.id} label="Club logo" manage>
+      {(logoSrc, logoControls) => <header className="student-club-hero">
+        <ClubCover name={club.name} photoSrc={coverSrc} />
+        <div className="student-club-hero-content">
+          <VisualAvatar name={avatarName(club.name)} className="student-club-logo" photoSrc={logoSrc} />
+          <div className="student-club-hero-copy">
+            <div><h2>{club.name}</h2><StudentClubStatus status={club.status} /></div>
+            <p className="clubs-description">{club.description}</p>
+            {membership}
+            {logoControls}
+            {coverControls}
+          </div>
+        </div>
+      </header>}
+    </IdentityPhotoSlot>}
+  </IdentityPhotoSlot>
 }

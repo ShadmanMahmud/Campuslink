@@ -1269,3 +1269,7 @@ Corrected mobile Messaging, server-verified Club communication affordances, Club
 ## Phase 4A security hardening
 
 Prepared the reviewed Profile hardening and added Marketplace database and Storage restrictions. The frontend requests only the seller identities shown on the current listing page and preserves image bytes when deleting a listing or recovering a failed save. Native PostgreSQL verifies Profile creation and eligibility races and reruns the Messaging and Forum cases with the security migrations installed. Storage policy checks use simulated operations. A protected backup and restore drill, hosted compatibility checks and approval remain required. [Security and recovery](phase-4a-security-recovery.md)
+
+## Final prototype preparation
+
+Verified the linked Supabase read-only connection and prepared the exact migration manifest, pre-install Marketplace hold and Vercel SPA routing. Local verification covers the 14 reviewed migrations and the separately gated Profile and Club photo candidate. The photo check uses a real decoder with synthetic Supabase transport. Recovery, hosted installation, remaining membership approval and payment-proof workflows, and scoped peer photos remain pending. [Final prototype readiness](final-prototype-readiness.md)
