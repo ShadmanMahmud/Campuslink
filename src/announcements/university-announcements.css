@@ -1,0 +1,22 @@
+.ua-page { max-width: 1200px; margin-inline: auto; padding: 24px 16px; }
+.ua-header,.ua-actions { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; }
+.ua-page h1 { font-size:26px; margin: 0 0 12px; }
+.ua-header h1 { margin:0; }
+.ua-page > .cl-toolbar { margin-block: 16px 8px; }
+.ua-list { display:grid; gap:8px; list-style:none; padding:0; margin: 12px 0; }
+.ua-list li { display:flex; align-items:center; gap:8px; border-radius: 10px; padding: 0 8px; background:var(--app-card,#fff); }
+.ua-list li > a { flex:1; display:grid; padding: 12px 4px; text-decoration:none; color:inherit; min-width:0; }
+.ua-list li > a:hover { text-decoration:none; }
+.ua-header small { display:inline-flex; align-items:center; gap:8px; }
+.ua-list small,.ua-header small { font-size:13px; }
+.ua-status { text-transform:capitalize; font-size:12px; background:var(--cl-editorial-muted-surface,#f1f5f9); padding:4px 8px; border-radius: 6px; }
+.ua-editor,.ua-record { max-width: 760px; margin: 0 auto; }
+.ua-editor form { display:grid; gap:14px; }
+.ua-editor input { min-height:38px; }
+.ua-editor .ua-actions { justify-content:flex-end; }
+.ua-record .ua-header { margin: 12px 0; }
+.ua-record h1 { margin: 12px 0; }
+.ua-body { white-space:pre-wrap; overflow-wrap:anywhere; }
+:root[data-theme=dark] .ua-list li { background:#111827; }
+:root[data-theme=dark] .ua-status { background:#1e293b; }
+@media (max-width:700px) { .ua-page { padding: 16px 12px; } .ua-editor input { min-height:44px; } }
