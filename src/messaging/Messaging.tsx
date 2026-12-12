@@ -21,12 +21,18 @@ const filters = {
 }
 const localDate = new Intl.DateTimeFormat('en-MY', { timeZone: 'Asia/Kuala_Lumpur', dateStyle: 'medium' })
 const localTime = new Intl.DateTimeFormat('en-MY', { timeZone: 'Asia/Kuala_Lumpur', hour: 'numeric', minute: '2-digit' })
-const relative = new Intl.RelativeTimeFormat('en', { numeric: 'auto', style: 'short' })
+const calendarDay = new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Kuala_Lumpur',dateStyle:'short'})
 const timeAgo = (iso: string) => {
   const minutes = Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 60_000))
-  return minutes < 1 ? 'Just now' : minutes < 60 ? relative.format(-minutes,'minute') :
-    minutes < 1440 ? relative.format(-Math.floor(minutes/60),'hour') : localDate.format(new Date(iso))
+  const now=Date.now()
+  if (minutes < 60) return Math.max(1,minutes)+'m'
+  if (calendarDay.format(now)===calendarDay.format(new Date(iso))) return Math.floor(minutes/60)+'h'
+  if (calendarDay.format(now-86_400_000)===calendarDay.format(new Date(iso))) return 'Yesterday'
+  return localDate.format(new Date(iso))
 }
+const threadContext=(thread:Thread)=>thread.kind==='university'
+  ? (thread.name===labels.university ? '' : 'Official')
+  : [labels[thread.kind],thread.kind!=='group'?thread.context:null].filter(Boolean).join(' · ')
 const unavailable = (message: Pick<Message,'removed'|'body'>) =>
   message.removed === 'moderated' ? 'Message removed by a moderator.' : message.removed === 'deleted' ? 'This message was deleted.' : message.body
 
@@ -47,8 +53,18 @@ function Inbox({ scope, clubId }: { scope: Scope; clubId?: string }) {
   const load = useCallback((signal: AbortSignal) => inbox(scope,clubId,search,filter,page*30,signal),[scope,clubId,search,filter,page])
   const result = useAsyncLoad(load,'Could not load conversations.',revision+retry,150,undefined,true,false)
   const choose = (id: string) => setParams(id ? { thread: id } : {})
+  const pane=useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (!selected || scope!=='student' || !window.visualViewport) return
+    const viewport=window.visualViewport
+    const element=pane.current
+    const resize=()=>element?.style.setProperty('--cm-viewport',viewport.height+'px')
+    resize()
+    viewport.addEventListener('resize',resize)
+    return ()=>{ viewport.removeEventListener('resize',resize); element?.style.removeProperty('--cm-viewport') }
+  },[selected,scope])
   const heading = scope === 'administrator' ? 'Official Messages' : 'Messages'
-  return <section className="campus-messaging" data-selected={!!selected} data-reports={showReports}>
+  return <section ref={pane} className="campus-messaging" data-selected={!!selected} data-reports={showReports}>
     <aside className="cm-inbox" aria-label="Inbox">
       <header className="cm-inbox-header"><h1>{heading}</h1>
         {scope === 'administrator' && <IconButton label="New official message" onClick={() => setCompose(true)}><SquarePen size={19} /></IconButton>}
@@ -71,9 +87,9 @@ function Inbox({ scope, clubId }: { scope: Scope; clubId?: string }) {
             data-unread={thread.unread} aria-current={thread.id===selected ? 'true' : undefined} onClick={() => choose(thread.id)}>
             <ThreadAvatar thread={thread} />
             <span className="cm-thread-text"><strong>{thread.name}</strong>
-              <small>{labels[thread.kind]}{thread.kind==='marketplace' && thread.context ? ' · '+thread.context : ''}</small>
-              <span>{thread.latest ?? (thread.kind==='group' ? 'Club conversations and updates' : 'No messages yet')}</span></span>
-            <span className="cm-thread-meta"><time dateTime={thread.activity}>{timeAgo(thread.activity)}</time>
+              {threadContext(thread) && <small>{threadContext(thread)}</small>}
+              </span><span className="cm-thread-preview">{thread.latest ?? (thread.kind==='group' ? 'Club conversations and updates' : 'No messages yet')}</span>
+            <span className="cm-thread-meta"><time dateTime={thread.activity} title={localDate.format(new Date(thread.activity))+' · '+localTime.format(new Date(thread.activity))+' MYT'} aria-label={localDate.format(new Date(thread.activity))+' at '+localTime.format(new Date(thread.activity))+' Malaysia time'}>{timeAgo(thread.activity)}</time>
               {thread.unread && <span className="cm-dot" role="img" aria-label="Unread" />}</span>
           </button>)}
         </div>
@@ -122,7 +138,10 @@ function Conversation({ id, scope, clubId, back }: { id: string; scope: Scope; c
     const frame = window.requestAnimationFrame(() => {
       setEntryMarker(marker)
       const list = history.current
-      if (marker) list?.querySelector('[data-message="' + marker + '"]')?.scrollIntoView({block:'start'})
+      if (marker && list) {
+        const item=list.querySelector('[data-message="'+marker+'"]')
+        if (item) list.scrollTop += item.getBoundingClientRect().top-list.getBoundingClientRect().top
+      }
       else if (list) list.scrollTop = list.scrollHeight
       if (!cursor.after && !cursor.before && data.messages[0]) setCursor({after:(BigInt(data.messages[0].id)-1n).toString()})
     })

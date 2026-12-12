@@ -29,7 +29,7 @@ export default function WorkspaceLayout(props: WorkspaceProps) {
   return <Workspace key={props.userId || 'guest'} {...props} />
 }
 function Workspace({ userId, authRevision, profileRevision, accountControls, children, administratorPreview = false, limited = false }: WorkspaceProps) {
-  const { pathname } = useLocation(), navigate = useNavigate()
+  const { pathname, search } = useLocation(), navigate = useNavigate()
   const adminPath = isAdministratorPath(pathname)
   const management = userId ? clubManagementRoute(pathname) : null
   const managementPath = Boolean(management)
@@ -83,10 +83,11 @@ function Workspace({ userId, authRevision, profileRevision, accountControls, chi
   const [adminCompact, setAdminCompact] = useState(() => window.matchMedia?.('(min-width: 701px) and (max-width: 1010px)')?.matches ?? false)
   const authPath = ['/login', '/signup'].includes(workspacePathname(pathname))
   const showNavigation = !authPath && !managementPath && !adminPath && !limited
+  const studentThread = showNavigation && workspacePathname(pathname) === '/messages' && Boolean(new URLSearchParams(search).get('thread'))
   const sidebar = adminWorkspace ? (adminCompact ? 'compact' : 'expanded') : showNavigation ? (collapsed ? 'compact' : 'expanded') : 'hidden'
   const messagesPath = adminWorkspace ? '/clubs/admin/messages' : management ? `/clubs/${management.clubId}/manage/messages` : '/messages'
   return <WorkspaceAccessContext.Provider value={{ recheck, deny }}>
-    <div className="workspace-shell" data-workspace={adminPath ? 'administrator' : managementPath ? 'club-management' : 'student'} data-sidebar={sidebar} data-admin-authorized={adminWorkspace || undefined}>
+    <div className="workspace-shell" data-workspace={adminPath ? 'administrator' : managementPath ? 'club-management' : 'student'} data-sidebar={sidebar} data-student-thread={studentThread || undefined} data-admin-authorized={adminWorkspace || undefined}>
       <a className="workspace-skip" href="#workspace-content">Skip to content</a>
       <header className="site-header workspace-header">
         <div className="workspace-brand">

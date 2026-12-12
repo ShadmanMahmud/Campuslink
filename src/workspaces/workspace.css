@@ -286,3 +286,8 @@
   font-size: 12px;
   font-weight: 650;
 }
+
+@media (max-width: 48rem) {
+  .workspace-shell[data-student-thread] .workspace-navigation { display: none; }
+  .workspace-shell[data-student-thread]:not([data-sidebar="hidden"]) .workspace-content { padding-bottom: 0; }
+}

@@ -96,3 +96,22 @@
   .cm-history,.cm-conversation-header,.cm-context,.cm-composer { padding-inline: 8px; }
   .cm-filters button,.cm-search input,.cm-compose-row textarea,.cm-dialog .cl-field input,.cm-dialog .cl-field select { min-height: 44px; }
 }
+
+.cm-thread { grid-template-rows: auto auto; column-gap: 8px; row-gap: 2px; }
+.cm-thread > :first-child { grid-row: 1 / span 2; }
+.cm-thread-meta { grid-column: 3; grid-row: 1; }
+.cm-thread-preview { grid-column: 2 / -1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; color: var(--cm-muted); }
+.cm-thread[data-unread="true"] .cm-thread-preview { font-weight: 650; color: inherit; }
+.cm-compose-row { background: var(--cm-subtle); border-radius: 14px; padding: 2px 4px 2px 2px; align-items: end; }
+.cm-compose-row:focus-within { outline: 1px solid var(--cm-dot); }
+.cm-compose-row textarea { background: transparent; border: 0; resize: none; padding: 9px 12px; field-sizing: content; }
+.cm-compose-row textarea:focus-visible { outline:none; }
+@media (max-width: 48rem) {
+  .workspace-shell[data-student-thread] .campus-messaging { height: calc(var(--cm-viewport,100dvh) - 56px); grid-template-columns: minmax(0,1fr); }
+  .workspace-shell[data-student-thread] .cm-inbox { display: none; }
+  .workspace-shell[data-student-thread] .cm-back { display: inline-grid; }
+  .workspace-shell[data-student-thread] .cm-composer { padding-bottom: max(8px,env(safe-area-inset-bottom)); }
+  .cm-compose-row textarea { font-size: 16px; }
+}
+
+.cm-compose-row textarea::placeholder { color:var(--cm-muted); opacity:1; }
