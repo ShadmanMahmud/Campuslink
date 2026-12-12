@@ -5,10 +5,13 @@ import useAsyncLoad from '../lib/useAsyncLoad'
 import useMembershipAction from './useMembershipAction'
 import { ClubDateTime, ClubLoadError, ClubPageControls } from './ClubComponents'
 import { clubsPageSize, type Club } from './clubsApi'
-import { getMembership, getMyTerms, membershipAction, type Settings } from './membershipApi'
+import { decideJoinApproval, getJoinApprovals, getMembership, getMyTerms, joinPoliciesEnabled, joinPolicyLabels, membershipAction, requestJoinApproval, type JoinPolicy, type Settings } from './membershipApi'
 import { getOfficerPermissions, permissionDescription } from './officersApi'
 import useClubRefresh from './useClubRefresh'
-import { ResultState } from '../ui/InteractionControls'
+import { ActionButton, ResultState, StatusBadge } from '../ui/InteractionControls'
+import { CompactPages } from '../ui/CompactControls'
+import { useConfirmation } from '../ui/useConfirmation'
+import { ManagementRecord } from '../ui/ManagementRecord'
 import { VisualAvatar } from '../ui/VisualMedia'
 import { StudentClubStatus } from './StudentClubVisuals'
 
@@ -20,7 +23,8 @@ export function Feedback({ error, notice }: { error: string; notice: string }) {
 }
 
 export function SettingsForm({ settings, busy, save, cancel }: { settings: Settings | null; busy: boolean; save: (value: Settings) => void; cancel: () => void }) {
-  const [mode, setMode] = useState(settings?.mode ?? 'open')
+  const [selection, setSelection] = useState(settings?.policy ?? settings?.mode ?? 'open')
+  const mode = selection === 'open' ? 'open' : 'restricted'
   const [error, setError] = useState('')
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -33,14 +37,16 @@ export function SettingsForm({ settings, busy, save, cancel }: { settings: Setti
       return
     }
     setError('')
-    save({ mode, duration_months: mode === 'restricted' ? duration : null, fee_myr: mode === 'restricted' ? fee : 0 })
+    const policy = selection !== 'open' && selection !== 'restricted' ? selection : undefined
+    save({ mode, policy, duration_months: mode === 'restricted' ? duration : null, fee_myr: mode === 'restricted' ? fee : 0 })
   }
   return (
     <form className="auth-form clubs-form" onSubmit={submit}>
       <label>Membership type
-        <select value={mode} disabled={busy} onChange={(event) => setMode(event.target.value === 'restricted' ? 'restricted' : 'open')}>
+        <select value={selection} disabled={busy} onChange={(event) => setSelection(event.target.value as typeof selection)}>
           <option value="open">Open</option>
           <option value="restricted">Restricted</option>
+          {joinPoliciesEnabled && Object.entries(joinPolicyLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
       </label>
       {mode === 'open' ? <p>Free to join with no expiration.</p> : <>
@@ -80,7 +86,7 @@ export function ClubMembership({ club, userId, isLeader }: {
     return { ...membership, permissions }
   }, [club.id, userId])
   const result = useAsyncLoad(load, 'Could not load membership information.', action.revision + focus.revision)
-  const { settings, term, restricted, permissions } = result?.data ?? {}
+  const { settings, term, restricted, permissions, requestStatus } = result?.data ?? {}
   return (
     <section id="club-membership" className="clubs-management student-membership-card" aria-label="Club membership">
       <div className="clubs-card-heading"><h3>Membership</h3>{result?.data && <StudentClubStatus
@@ -97,8 +103,8 @@ export function ClubMembership({ club, userId, isLeader }: {
           !settings ? <p>Joining is not configured yet.</p> :
             settings.mode === 'open' ? <p className="student-membership-terms">Open · Free to join</p> :
               <>
-                <p className="student-membership-terms">Restricted · {settings.duration_months} months · {settings.fee_myr > 0 ? `RM ${Number(settings.fee_myr).toFixed(2)}` : 'Free'}</p>
-                {!isLeader && (club.leader_id ? <details className="club-details"><summary>Membership policy</summary><p>Membership is by invitation. Contact the Club Leader{club.leaderName ? ` (${club.leaderName})` : ''} to arrange membership. Any payment arrangements take place outside CampusLink.</p></details> : <p>Restricted membership invitations are paused until a club leader is in place.</p>)}
+                <p className="student-membership-terms">{settings.policy ? joinPolicyLabels[settings.policy] : 'Restricted'} · {settings.duration_months} months · {settings.fee_myr > 0 ? `RM ${Number(settings.fee_myr).toFixed(2)}` : 'Free'}</p>
+                {!isLeader && (club.leader_id ? <details className="club-details"><summary>Membership policy</summary><p>{settings.policy === 'request_approval' ? 'The Club Leader reviews your request before sending an invitation.' : <>Membership is by invitation. Contact the Club Leader{club.leaderName ? ` (${club.leaderName})` : ''} to arrange membership.</>} Any payment arrangements take place outside CampusLink.</p></details> : <p>Restricted membership invitations are paused until a club leader is in place.</p>)}
               </>}
         {!isLeader && term && <p>{club.status === 'active' ? 'Current member' : 'Membership on hold'}{term.expires_at && <> · Expires <ClubDateTime value={term.expires_at} /></>}</p>}
         {!isLeader && !term && !restricted && <p>No current membership. <Link to="/clubs/mine">View membership history</Link>.</p>}
@@ -117,9 +123,53 @@ export function ClubMembership({ club, userId, isLeader }: {
             {action.busy ? 'Joining…' : 'Join Club'}
           </button>
         )}
+        {!isLeader && !term && !restricted && club.status === 'active' && club.leader_id && settings?.policy === 'request_approval' && <>
+          {requestStatus === 'pending' && <div role="status"><StatusBadge state="pending" tone="warning">Awaiting Leader approval</StatusBadge></div>}
+          {requestStatus === 'approved' && <Link to="/clubs/invitations">Check your invitations</Link>}
+          {requestStatus === 'rejected' && <p>Your previous request was declined.</p>}
+          {requestStatus !== 'pending' && requestStatus !== 'approved' && <ActionButton variant="primary"
+            pending={action.busy} pendingLabel="Sending request…" onClick={() => void action.run(() => requestJoinApproval(club.id), 'Membership request sent.')}>Request membership</ActionButton>}
+        </>}
       </>}
     </section>
   )
+}
+
+export function ClubJoinApprovals({ clubId, policy, fee }: { clubId: string; policy: JoinPolicy; fee: number }) {
+  const [page, setPage] = useState(0)
+  const action = useMembershipAction()
+  const confirmation = useConfirmation()
+  const load = useCallback((signal: AbortSignal) => getJoinApprovals(clubId, page, signal), [clubId, page])
+  const result = useAsyncLoad(load, 'Could not load membership approvals.', action.revision)
+  return <section className="club-join-approvals" aria-label="Membership approvals">
+    <h3>{policy === 'request_approval' ? 'Membership requests' : 'Officer invitation approvals'}</h3>
+    {confirmation.dialog}
+    <Feedback {...action.feedback} />
+    {!result && <ResultState kind="loading">Loading approvals…</ResultState>}
+    {result?.error && <ClubLoadError message={result.error} retry={action.refresh} />}
+    {result?.data && <>
+      {!result.data.length && <ResultState kind="empty">No pending approvals on this page.</ResultState>}
+      <div className="clubs-list">{result.data.slice(0, 20).map(request => <ManagementRecord key={request.id}
+        title={request.recipient_name ?? 'Student'} heading="h4" meta={<ClubDateTime value={request.created_at} />}
+        actions={<div className="clubs-actions">
+          <ActionButton variant="primary" disabled={action.busy} onClick={() => {
+            const send = () => action.run(() => decideJoinApproval(clubId, request.id, true), 'Invitation sent.')
+            if (fee > 0) void confirmation.confirm({
+              title: 'Approve and send an invitation?',
+              description: `Verify the RM ${Number(fee).toFixed(2)} membership payment outside CampusLink before sending.`,
+              confirmLabel: 'Payment verified and send',
+            }, send)
+            else void send()
+          }}>Approve and invite</ActionButton>
+          <ActionButton disabled={action.busy} onClick={() => void confirmation.confirm({
+            title: 'Decline membership request?',
+            description: `No invitation will be issued to ${request.recipient_name ?? 'this student'}.`,
+            confirmLabel: 'Decline request',
+          }, () => action.run(() => decideJoinApproval(clubId, request.id, false), 'Request declined.'))}>Decline</ActionButton>
+        </div>} />)}</div>
+      <CompactPages page={page} more={result.data.length > 20} busy={action.busy} change={setPage} />
+    </>}
+  </section>
 }
 
 export function JoinedClubs({ userId }: { userId: string }) {

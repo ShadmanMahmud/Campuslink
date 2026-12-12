@@ -2,6 +2,16 @@
 
 The Free project has no verified usable restore. Run this procedure only with owner authorization, before hosted schema installation. Use an encrypted local volume with operator-only access. SQL exports exclude image bytes. [Supabase CLI backup and restore](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore)
 
+## Approved temporary-login workflow
+
+The operator approved the supported CLI temporary login for backup and recovery. The native PostgreSQL connection passed `verify-full`, confirmed SSL from `pg_stat_ssl`, and could assume the owner role with the required read access. The protected directory has an operator-only ACL. Volume encryption could not be verified from the current process. No hosted export or disposable restore has been run. An approved, verified write-free window and verified encrypted storage are prerequisites for confidential exports.
+
+1. Run [Export-CampusLinkDatabase.ps1](../tools/recovery/Export-CampusLinkDatabase.ps1) in the protected workspace during the coordinated window. It pins the project, checks TLS and permissions, archives schema and data excluding Storage payload metadata, exports role definitions without password hashes, and checks the archive stream and expected Auth and application entries. The temporary credential exists only in the child process environment and is left to expire.
+2. Run [Export-CampusLinkStorage.ps1](../tools/recovery/Export-CampusLinkStorage.ps1) in the same window. It inventories buckets and current object metadata using a read-only query, downloads bytes with the authenticated CLI, checks file size and integrity, and confirms the inventory did not change. Unsupported bucket versioning, key formats, and inventory discrepancies stop the export. The Storage manifest retains original ownership privately.
+3. After export, review the archive TOC against an isolated, matching Supabase stack. Reconcile protected system roles and existing managed-schema definitions before selecting restore entries. Replay only into an unlinked loopback stack with outbound integrations disabled. See the restore procedure below for re-uploading objects under the original local owner identity. Use `Export-CampusLinkStorage.ps1 -LocalRestore` to download the disposable snapshot, then run [Compare-CampusLinkStorageRestore.ps1](../tools/recovery/Compare-CampusLinkStorageRestore.ps1) against both manifests. It checks bucket settings, exact keys, bytes and original owner fields. Database replay and ownership-preserving uploads still need the restored Supabase project and reviewed source archive.
+
+The first two steps produce separate private artifacts. A disposable PostgreSQL 17 rehearsal successfully restored a synthetic Auth row, function, per-role grant and RLS policy. The offline Storage comparator verified matching files and rejected an ownership mismatch. The hosted archive, restored objects and original ownership still require the complete Supabase drill.
+
 ## 1. Check and install only missing tools
 
 ```powershell

@@ -324,3 +324,9 @@
 .member-directory-heading { justify-content:space-between; align-items:center; }
 .member-directory-heading h2 { margin:0; font-size:20px; margin-inline-end:auto; }
 .student-club-hero .club-communication .clubs-actions { margin-block:8px 0; }
+
+.club-join-approvals { margin-block: 12px; }
+.club-join-approvals + .clubs-management { padding-top: 0; border-top: 0; }
+@media (max-width: 40rem) {
+  .club-join-approvals .management-record-row { flex-direction: column; align-items: stretch; padding-bottom: 9px; }
+}

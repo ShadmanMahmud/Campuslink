@@ -9,6 +9,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT=true
 const {createRoot}=await import('react-dom/client')
 const club='11111111-1111-4111-8111-111111111111',user='22222222-2222-4222-8222-222222222222',member='33333333-3333-4333-8333-333333333333'
 let role='leader',active=true,confirm=false,restricted=false,accepted=true,pending=true,mode='restricted',hasTerm=true
+let joinPolicy,requestStatus,approvalPending=false
 const calls=[];window.confirm=()=>confirm
 const clubRead=()=>({id:club,name:'Example Club',description:'A club description.',status:active?'active':'suspended',leader_id:role==='leader'?user:'another-leader',leaderName:'Current Leader',created_at:'2026-01-01T00:00:00Z'})
 const permission=()=>({manage_invitations:role==='leader'||role==='manager',manage_members:role==='leader'||role==='manager',can_post:role!=='member'})
@@ -42,10 +43,18 @@ globalThis.__officerPermissionRpc={rpc(name,args){
   }
   return { abortSignal(){return this}, then(resolve,reject){return Promise.resolve(respond()).then(resolve,reject)} }
 }}
+const readLegacyMembership=globalThis.__managementMembership.getMembership
+Object.assign(globalThis.__managementMembership,{
+ getMembership:async()=>{const data=await readLegacyMembership();return {...data,settings:{...data.settings,policy:joinPolicy},requestStatus}},
+ requestJoinApproval:async(...args)=>{calls.push(['join-request',...args]);requestStatus='pending'},
+ getJoinApprovals:async()=>approvalPending?[{id:'fixture-request',recipient_name:'Requesting Student',created_at:'2026-12-01T00:00:00Z'}]:[],
+ decideJoinApproval:async(...args)=>{calls.push(['join-decision',...args]);approvalPending=false},
+})
 const compile=frontendLoader({
  '/lib/supabase.ts':'export const supabase=globalThis.__officerPermissionRpc',
  '/clubs/clubsApi.ts':'export const {clubsPageSize,getClub,getMyApplications,submitClubApplication,withdrawClubApplication,dismissClubApplication,getActiveClubs,getLedClubs,getClubInactiveNotice}=globalThis.__managementClubs',
- '/clubs/membershipApi.ts':'export const {getMembership,getRestrictions,membershipAction,membershipError,saveSettings,getMyTerms,searchClubMembers}=globalThis.__managementMembership',
+ '/clubs/membershipApi.ts':`export const {getMembership,getRestrictions,membershipAction,membershipError,saveSettings,getMyTerms,searchClubMembers,requestJoinApproval,getJoinApprovals,decideJoinApproval}=globalThis.__managementMembership;
+ export const joinPoliciesEnabled=true, joinPolicyLabels={request_approval:'Membership request',officer_approval:'Officer invitation with Leader approval',leader_only:'Leader-only invitation'};`,
  '/clubs/officersApi.ts':'export const {getOfficerPermissions,permissionDescription,getManagedOfficers,officerReadError,getOfficerAppointments,respondToOfficer,getRoleDirectory,requireOfficerPermission,searchOfficerCandidates,appointOfficer,updateOfficer,dismissOfficer}=globalThis.__managementOfficers',
  '/clubs/ClubPosts.tsx':'export function PostsFeed(){return null}',
  '/clubs/events/EventDiscoveryPage.tsx':'export default function Discovery(){return null}',
@@ -153,5 +162,22 @@ await click(button('Open confirmation'));await click(host.querySelector('dialog'
 await click(button('Open confirmation'));await click(button('Confirm Remove Member'));assert.equal(writes,1);assert.equal(button('Cancel').disabled,true);assert.equal(button('Processing…').disabled,true);await act(async()=>button('Processing…').dispatchEvent(new MouseEvent('click',{bubbles:true})));assert.equal(writes,1);await act(async()=>host.querySelector('dialog').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true})));assert.ok(host.querySelector('dialog'));await act(async()=>release());await settle();assert.equal(host.querySelector('dialog'),null);assert.equal(document.activeElement,host.querySelector('section[aria-label="Confirmation test"]'))
 role='leader';await mount(React.createElement(Members,{userId:user}));await openMemberMenu();await click(button('Remove Regular Student'));const beforeDenied=calls.filter(c=>c[1]==='remove_club_member').length;role='member';await click(button('Confirm Remove Member'));assert.equal(calls.filter(c=>c[1]==='remove_club_member').length,beforeDenied);assert.ok(host.querySelector('[role=alert]').textContent.includes('Permission denied'))
 active=false;await mount(React.createElement(Members,{userId:user}));assert.equal(host.querySelector('.clubs-member-list'),null)
+active=true;joinPolicy='request_approval';hasTerm=false;role='member'
+await mount(React.createElement(ClubMembership,{club:clubRead(),userId:user,isLeader:false}))
+await click(button('Request membership'))
+assert.deepEqual(calls.find(c=>c[0]==='join-request'),['join-request',club])
+assert.match(host.textContent,/Awaiting Leader approval/)
+assert.equal(button('Request membership'),undefined)
+role='manager';approvalPending=true
+await mount(React.createElement(ManagementPage,{userId:user,kind:'invitations'}))
+assert.equal(host.querySelector('[aria-label="Membership approvals"]'),null)
+role='leader'
+await mount(React.createElement(ManagementPage,{userId:user,kind:'invitations'}))
+assert.match(host.querySelector('[aria-label="Membership approvals"]').textContent,/Requesting Student/)
+await click(button('Decline'));await click(button('Cancel'))
+assert.ok(!calls.some(c=>c[0]==='join-decision'))
+await click(button('Approve and invite'))
+assert.deepEqual(calls.find(c=>c[0]==='join-decision'),['join-decision',club,'fixture-request',true])
+assert.match(host.textContent,/Invitation sent/)
 await act(async()=>root.unmount());await window.happyDOM.abort()
 console.log('PASS club management menu/focus, officer permissions/appointment/cancellation, member search/sort/removal/restrictions, role navigation, settings, application validation/history and inactive denial (mocked APIs)')

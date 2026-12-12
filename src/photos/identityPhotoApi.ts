@@ -2,8 +2,9 @@ import { supabase } from '../lib/supabase'
 import { identityPhotoId, identityPhotoMime, identityPhotoSpecs, isIdentityPhotoMime, type IdentityPhotoKind } from '../../supabase/functions/_shared/identityPhotoSpec'
 
 export const showIdentityPhotos = import.meta.env?.VITE_IDENTITY_PHOTOS === 'true'
+export const showMarketplacePeerAvatars = showIdentityPhotos && import.meta.env?.VITE_MARKETPLACE_PEER_AVATARS === 'true'
 
-type PhotoSlot = { version: number; asset_id: string | null; bucket: string | null; path: string | null; can_manage: boolean; uploads_enabled: boolean }
+type PhotoSlot = { version: number; asset_id: string | null; bucket: string | null; path: string | null; can_manage: boolean; uploads_enabled: boolean; allow_feature_display?: boolean }
 type Reservation = { asset_id: string; bucket: string; path: string }
 const activePath = /^active\/[0-9a-f-]+\.(jpg|png|webp)$/
 
@@ -17,11 +18,25 @@ export async function readIdentityPhoto(kind: IdentityPhotoKind, subject: string
   return slot
 }
 
-export async function downloadIdentityPhoto(kind: IdentityPhotoKind, slot: PhotoSlot, signal: AbortSignal) {
+export async function downloadIdentityPhoto(kind: IdentityPhotoKind, slot: Pick<PhotoSlot, 'bucket' | 'path'>, signal: AbortSignal) {
   if (!slot.path || slot.bucket !== identityPhotoSpecs[kind].bucket || !activePath.test(slot.path)) return undefined
   const { data, error } = await supabase.storage.from(slot.bucket).download(slot.path, {}, { signal, cache: 'no-store' })
   if (error) throw error
   return isIdentityPhotoMime(data.type) && data.size <= identityPhotoSpecs[kind].limit ? data : undefined
+}
+
+export async function readMarketplacePeerAvatar(listingId: string, signal: AbortSignal) {
+  if (!showMarketplacePeerAvatars || !identityPhotoId.test(listingId)) return undefined
+  const { data, error } = await supabase.rpc('get_marketplace_listing_avatar', { p_listing_id: listingId }).abortSignal(signal)
+  if (error || typeof data !== 'string') return undefined
+  return downloadIdentityPhoto('student_avatar', { path: data, bucket: 'student-avatars' }, signal)
+}
+
+export async function setAvatarVisibility(actorId: string, visible: boolean) {
+  const { data: auth, error: authError } = await supabase.auth.getUser()
+  if (authError || auth.user?.id !== actorId) throw new Error('Photo access has changed.')
+  const { error } = await supabase.rpc('set_my_avatar_feature_visibility', { p_opt_in: visible })
+  if (error) throw error
 }
 
 export async function saveIdentityPhoto(actorId: string, kind: IdentityPhotoKind, subject: string, version: number, file: Blob) {

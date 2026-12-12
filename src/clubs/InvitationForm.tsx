@@ -14,7 +14,7 @@ const membershipLabels = {
   not_a_member: 'Not a member.',
 }
 
-export default function InvitationForm({ clubId, duration, fee, busy, membershipRevision, onIssue, onClose, initialCandidate }: {
+export default function InvitationForm({ clubId, duration, fee, busy, membershipRevision, onIssue, onClose, initialCandidate, renewalsOnly, requiresApproval }: {
   clubId: string
   duration: number
   fee: number
@@ -23,6 +23,8 @@ export default function InvitationForm({ clubId, duration, fee, busy, membership
   onIssue: (candidate: InviteCandidate, purpose: InvitePurpose, renewalMonths: number | null) => void
   onClose: () => void
   initialCandidate?: InviteCandidate
+  renewalsOnly?: boolean
+  requiresApproval?: boolean
 }) {
   const [mode, setMode] = useState<InviteMode>('name')
   const [input, setInput] = useState('')
@@ -43,6 +45,7 @@ export default function InvitationForm({ clubId, duration, fee, busy, membership
     ? getInvitationEligibility(clubId, selectedId, signal) : Promise.resolve(null), [clubId, selectedId])
   const eligibility = useAsyncLoad(loadEligibility, 'Could not check invitation eligibility.', membershipRevision + eligibilityRetry)
   const purpose = eligibility?.data?.purpose
+  const allowedPurpose = purpose && (purpose === 'renew' || !renewalsOnly)
   const matches = result?.data ?? []
   const maxDuration = Math.max(36, duration)
   const offeredDuration = purpose === 'renew' ? Number(customDuration ?? duration) : duration
@@ -119,7 +122,7 @@ export default function InvitationForm({ clubId, duration, fee, busy, membership
       )}
       <form className="auth-form clubs-form" onSubmit={(event) => {
         event.preventDefault()
-        if (selected && purpose && validDuration && !busy) onIssue(selected, purpose, purpose === 'renew' ? offeredDuration : null)
+        if (selected && allowedPurpose && validDuration && !busy) onIssue(selected, purpose, purpose === 'renew' ? offeredDuration : null)
       }}>
         {selected && <p role="status">Selected student <strong>{selected.display_name || 'Name unavailable'}</strong></p>}
         {selected && !eligibility && <p role="status">Checking membership eligibility…</p>}
@@ -131,6 +134,7 @@ export default function InvitationForm({ clubId, duration, fee, busy, membership
               : eligibility.data.membership_status === 'current' && ' This membership cannot be renewed.'}
           </p>
         )}
+        {purpose === 'join' && renewalsOnly && <p>Use the Club’s current joining policy for new memberships.</p>}
         {purpose === 'renew' && (
           <label>Renewal duration in months
             <input type="number" min={1} max={maxDuration} step={1} required disabled={busy}
@@ -144,7 +148,7 @@ export default function InvitationForm({ clubId, duration, fee, busy, membership
         </dl>}
         {Number(fee) > 0 && <p>Arrange and verify payment outside CampusLink before sending.</p>}
         <div className="clubs-actions">
-          <button type="submit" className="auth-button" disabled={!selected || !purpose || !validDuration || busy}>{busy ? 'Please wait…' : 'Send Invitation'}</button>
+          <button type="submit" className="auth-button" disabled={!selected || !allowedPurpose || !validDuration || busy}>{busy ? 'Please wait…' : purpose === 'join' && requiresApproval ? 'Request Leader approval' : 'Send Invitation'}</button>
           <button type="button" className="clubs-secondary" disabled={busy} onClick={onClose}>Cancel</button>
         </div>
       </form>

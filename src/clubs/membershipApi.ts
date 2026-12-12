@@ -1,7 +1,16 @@
 import { supabase } from '../lib/supabase'
 import { clubsPageSize, type Club } from './clubsApi'
 
-export type Settings = { mode: 'open' | 'restricted'; duration_months: number | null; fee_myr: number }
+export const joinPoliciesEnabled = import.meta.env?.VITE_CLUB_JOIN_POLICIES === 'true'
+export const joinPolicyLabels = {
+  request_approval: 'Membership request',
+  officer_approval: 'Officer invitation with Leader approval',
+  leader_only: 'Leader-only invitation',
+} as const
+export type JoinPolicy = keyof typeof joinPolicyLabels
+type JoinState = { policy: JoinPolicy | null; request_status: 'pending' | 'approved' | 'rejected' | null }
+export type JoinApproval = { id: string; recipient_name: string | null; policy: JoinPolicy; created_at: string }
+export type Settings = { mode: 'open' | 'restricted'; duration_months: number | null; fee_myr: number; policy?: JoinPolicy }
 export type Term = { id: string; club_id: string; started_at: string; expires_at: string | null; ended_at: string | null; end_reason: string | null }
 type HistoryTerm = Term & { clubs: Pick<Club, 'id' | 'name' | 'status'> & { leader_id: string | null } | null }
 type DatedHistoryTerm = HistoryTerm & { as_of: string }
@@ -15,13 +24,18 @@ async function readMyTerms(clubId: string | null, page: number, history: boolean
 }
 
 export async function getMembership(clubId: string, userId: string, signal: AbortSignal) {
-  const [settings, terms, restriction] = await Promise.all([
+  const [settings, terms, restriction, joinState] = await Promise.all([
     supabase.from('club_membership_settings').select('mode, duration_months, fee_myr').eq('club_id', clubId).abortSignal(signal).maybeSingle(),
     readMyTerms(clubId, 0, false, 1, signal),
     supabase.from('club_rejoin_restrictions').select('club_id').eq('club_id', clubId).eq('student_id', userId).abortSignal(signal).maybeSingle(),
+    joinPoliciesEnabled ? supabase.rpc('get_club_join_state', { p_club_id: clubId }).abortSignal(signal) : null,
   ])
-  if (settings.error || restriction.error) throw new Error('Membership unavailable')
-  return { settings: settings.data as Settings | null, term: terms[0] ?? null, restricted: Boolean(restriction.data) }
+  if (settings.error || restriction.error || joinState?.error) throw new Error('Membership unavailable')
+  const state = joinState?.data as JoinState | null
+  return {
+    settings: settings.data ? { ...settings.data, policy: state?.policy ?? undefined } as Settings : null,
+    term: terms[0] ?? null, restricted: Boolean(restriction.data), requestStatus: state?.request_status ?? null,
+  }
 }
 
 export async function getMyTerms(page: number, history: boolean, signal: AbortSignal) {
@@ -58,8 +72,31 @@ export async function getRestrictions(clubId: string, page: number, signal: Abor
 }
 
 export async function saveSettings(clubId: string, settings: Settings) {
-  const { error } = await supabase.rpc('set_club_membership_settings', {
-    p_club_id: clubId, p_mode: settings.mode, p_duration_months: settings.duration_months, p_fee_myr: settings.fee_myr,
+  const { error } = await supabase.rpc(joinPoliciesEnabled ? 'set_club_join_policy' : 'set_club_membership_settings', {
+    p_club_id: clubId, p_duration_months: settings.duration_months, p_fee_myr: settings.fee_myr,
+    ...(joinPoliciesEnabled ? { p_policy: settings.policy ?? settings.mode } : { p_mode: settings.mode }),
+  })
+  if (error) throw error
+}
+
+export async function requestJoinApproval(clubId: string, recipientId?: string) {
+  const { error } = await supabase.rpc('request_club_join_approval', {
+    p_club_id: clubId, ...(recipientId ? { p_recipient_id: recipientId } : {}),
+  })
+  if (error) throw error
+}
+
+export async function getJoinApprovals(clubId: string, page: number, signal: AbortSignal) {
+  const { data, error } = await supabase.rpc('get_club_join_approvals', {
+    p_club_id: clubId, p_offset: page * 20,
+  }).abortSignal(signal)
+  if (error) throw error
+  return data as JoinApproval[]
+}
+
+export async function decideJoinApproval(clubId: string, requestId: string, approve: boolean) {
+  const { error } = await supabase.rpc('decide_club_join_approval', {
+    p_club_id: clubId, p_request_id: requestId, p_approve: approve,
   })
   if (error) throw error
 }

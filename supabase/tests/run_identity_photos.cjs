@@ -11,7 +11,7 @@ async function run() {
   const db = await PGlite.create()
   try {
     await db.exec(`
-      create role anon; create role authenticated; create role service_role bypassrls;
+      create role anon; create role authenticated; create role service_role bypassrls; create role supabase_auth_admin;
       create schema auth; create schema storage;
       create table auth.users(id uuid primary key, email text, email_confirmed_at timestamptz);
       create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
@@ -121,6 +121,22 @@ async function run() {
     await db.exec(read('migrations/20261212001300_identity_photo_validation_request.sql'))
     await db.exec(read('tests/identity_photo_foundation.sql'))
     console.log('PASS identity photo lifecycle, policies and role regressions (serialized local engine)')
+    await db.exec(read('migrations/20261212000100_student_entry_requirements.sql'))
+    await db.exec(`
+      create function campuslink_private.marketplace_eligible()
+      returns boolean language sql stable security definer set search_path='' as $$
+        select coalesce(campuslink_private.student_profile_complete(auth.uid()),false)
+      $$;
+      revoke all on function campuslink_private.marketplace_eligible() from public,anon,authenticated,service_role;
+      grant execute on function campuslink_private.marketplace_eligible() to authenticated;
+    `)
+    await db.exec(read('migrations/20261212001400_marketplace_peer_avatars.sql'))
+    await db.exec(read('tests/marketplace_peer_avatars.sql'))
+    console.log('PASS scoped Marketplace peer avatar visibility (simulated Storage operations)')
+    await db.exec(read('migrations/20261116000200_club_officer_membership_permissions.sql'))
+    await db.exec(read('migrations/20261212001500_club_joining_approval_flows.sql'))
+    await db.exec(read('tests/club_joining_approval_flows.sql'))
+    console.log('PASS joining policy, invitation and Leader approval regressions (serialized local engine)')
   } finally {
     await db.close()
   }

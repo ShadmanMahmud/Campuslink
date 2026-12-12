@@ -13,6 +13,7 @@ import { VisualAvatar } from '../ui/VisualMedia'
 import { StudentClubStatus } from './StudentClubVisuals'
 import { RefreshCw } from 'lucide-react'
 import { IconButton } from '../ui/CompactControls'
+import { requestJoinApproval, type JoinPolicy } from './membershipApi'
 const EventInvitations = lazy(() => import('./events/StudentEventLists'))
 
 function invitationError(error: unknown, fallback: string) {
@@ -50,24 +51,34 @@ function InvitationFeedback({ feedback }: { feedback?: { message: string; error:
   return <p className={feedback.error ? 'auth-error' : 'profile-success'} role={feedback.error ? 'alert' : 'status'}>{feedback.message}</p>
 }
 
-export function ManageInvitations({ clubId, duration, fee }: { clubId: string; duration: number; fee: number }) {
+export function ManageInvitations({ clubId, duration, fee, isLeader, policy }: {
+  clubId: string; duration: number; fee: number; isLeader?: boolean; policy?: JoinPolicy
+}) {
   const { state } = useLocation()
   const proposed = state?.membershipContact as { id?: string; name?: string } | undefined
   const initialCandidate: InviteCandidate | undefined = proposed && typeof proposed.name==='string' && typeof proposed.id==='string' && /^[a-f\d-]{36}$/i.test(proposed.id) ?
     {student_uuid:proposed.id,display_name:proposed.name,ambiguous_name:false,restricted:false} : undefined
-  const [open, setOpen] = useState(true)
+  const renewalsOnly = policy === 'request_approval' || (policy === 'leader_only' && !isLeader)
+  const [open, setOpen] = useState(!renewalsOnly)
   const [revision, setRevision] = useState(0)
   const action = useInvitationAction()
 
   return (
     <section className="clubs-management" aria-label="Manage Invitations">
       <InvitationFeedback feedback={action.feedback} />
-      <InvitationManagementNav clubId={clubId} onInvite={() => { action.clear(); setOpen(true) }} />
+      <InvitationManagementNav clubId={clubId} inviteLabel={renewalsOnly ? 'Renew Membership' : 'Invite Student'} onInvite={() => { action.clear(); setOpen(true) }} />
       {open && (
         <InvitationForm initialCandidate={initialCandidate} clubId={clubId} duration={duration} fee={fee} busy={action.busy} membershipRevision={revision}
           onClose={() => { setOpen(false); action.clear() }}
+          renewalsOnly={renewalsOnly}
+          requiresApproval={policy === 'officer_approval' && !isLeader}
           onIssue={(candidate, purpose, months) => void action.run(async () => {
             await requireOfficerPermission(clubId, 'manage_invitations')
+            if (purpose === 'join' && policy === 'officer_approval' && !isLeader) {
+              await requestJoinApproval(clubId, candidate.student_uuid)
+              setOpen(false)
+              return 'Invitation submitted for Leader approval.'
+            }
             await issueInvitation(clubId, candidate.student_uuid, purpose, months)
             setOpen(false)
             return purpose === 'renew' ? 'Renewal invitation sent.' : 'Membership invitation sent.'
@@ -77,10 +88,10 @@ export function ManageInvitations({ clubId, duration, fee }: { clubId: string; d
   )
 }
 
-function InvitationManagementNav({ clubId, onInvite }: { clubId: string; onInvite?: () => void }) {
+function InvitationManagementNav({ clubId, onInvite, inviteLabel = 'Invite Student' }: { clubId: string; onInvite?: () => void; inviteLabel?: string }) {
   const path = `/clubs/${clubId}/invitations`
   return <nav className="clubs-actions club-invitation-nav" aria-label="Invitation management">
-    {onInvite ? <button className="clubs-secondary" type="button" aria-current="page" onClick={onInvite}>Invite Student</button> :
+    {onInvite ? <button className="clubs-secondary" type="button" aria-current="page" onClick={onInvite}>{inviteLabel}</button> :
       <Link className="clubs-secondary" to={path}>Invite Student</Link>}
     <Link className="clubs-secondary" aria-current={onInvite ? undefined : 'page'} to={path + '/pending'}>Pending Invitations</Link>
   </nav>

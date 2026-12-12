@@ -14,10 +14,11 @@ URL.createObjectURL=()=>`blob:marketplace-${++nextUrl}`;URL.revokeObjectURL=url=
 const seller='11111111-1111-4111-8111-111111111111',id='22222222-2222-4222-8222-222222222222'
 const row={id,seller_id:seller,title:'Campus textbook',description:'A useful textbook for students.',price:15,is_negotiable:true,category:'Textbooks',item_condition:'Good',status:'Available',image_paths:[`${seller}/book.jpg`,`${seller}/second.jpg`],created_at:'2026-12-01T00:00:00Z'}
 let releaseSuggestion,slowSuggestion=false,finishCreate
-let listing={...row},hasNext=true,allowed=true,fail=false,confirm=false
+let listing={...row},hasNext=true,allowed=true,fail=false,confirm=false,peerPhoto
 const calls=[];window.confirm=()=>confirm
 globalThis.__market={
  searchDelay:1,calls,
+ async readPeer(photoListing){calls.push(['peer-avatar',photoListing]);return peerPhoto},
  async browseListings(filters){calls.push(['browse',filters]);if(fail)throw Error('private error');return {items:listing?[listing]:[],hasNext}},
  async getMarketplaceSellers(){return [{id:seller,fullName:'Student Seller',university:"Taylor's University"}]},
  async getSeller(){return {fullName:'Student Seller',university:"Taylor's University"}},
@@ -29,7 +30,11 @@ globalThis.__market={
  async deleteListing(user,key){calls.push(['delete',user,key]);if(!allowed)throw Error('denied');listing=null;return true},
  photos:{async download(){return {data:new File(['jpeg'],'book.jpg',{type:'image/jpeg'}),error:null}}}
 }
-const compile=frontendLoader({ '/messaging/MessageAction.tsx':'export default function MessageAction(){return null}','/marketplace/marketplaceApi.ts':`const api=globalThis.__market;export const {searchDelay,browseListings,getMarketplaceSellers,getSeller,suggestListingTitles,safePhotoPaths,getListing,updateListing,createListing,deleteListing,photos}=api`})
+const compile=frontendLoader({
+ '/messaging/MessageAction.tsx':'export default function MessageAction(){return null}',
+ '/photos/identityPhotoApi.ts':'export const readMarketplacePeerAvatar=globalThis.__market.readPeer',
+ '/marketplace/marketplaceApi.ts':`const api=globalThis.__market;export const {searchDelay,browseListings,getMarketplaceSellers,getSeller,suggestListingTitles,safePhotoPaths,getListing,updateListing,createListing,deleteListing,photos}=api`,
+})
 const {default:Marketplace}=await import(await compile('src/marketplace/Marketplace.tsx'))
 const host=document.createElement('div');document.body.append(host);let root
 const button=name=>[...host.querySelectorAll('button')].find(el=>(el.getAttribute('aria-label')??el.textContent)===name)
@@ -67,6 +72,14 @@ await click(button('Delete listing'));assert.ok(!calls.some(c=>c[0]==='delete'))
 confirm=true;await click(button('Delete listing'));await click(button('Delete'));assert.equal(calls.filter(c=>c[0]==='delete').at(-1)[1],seller);assert.ok(host.textContent.includes('haven’t created'));listing={...row};confirm=false
 await mount(`/marketplace/${id}`);await click(button('Next photo'));assert.ok(host.textContent.includes('2 / 2'));await click(button('Previous photo'));assert.ok(host.textContent.includes("Taylor's University"));assert.equal(host.querySelectorAll(`a[href="/marketplace/${id}/edit"]`).length,1);assert.ok(host.querySelector('.listing-detail-heading summary'));assert.ok(!button('Delete listing'));await click(host.querySelector('summary'));assert.equal(host.querySelector('details').open,true);await act(async()=>document.body.dispatchEvent(new window.Event('pointerdown',{bubbles:true})));assert.equal(host.querySelector('details').open,false);await click(host.querySelector('summary'));await act(async()=>host.querySelector('summary').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true})));assert.equal(document.activeElement,host.querySelector('summary'));assert.equal(host.querySelector('details').open,false);await click(host.querySelector('summary'));await click(host.querySelector(`a[href="/marketplace/${id}/edit"]`));assert.ok(host.querySelector('[data-path]').textContent.endsWith('/edit'));await mount(`/marketplace/${id}`,'other');assert.equal(host.querySelector('summary'),null);assert.ok(!host.querySelector(`a[href="/marketplace/${id}/edit"]`))
 allowed=false;await mount(`/marketplace/${id}/edit`);assert.equal(host.querySelector('form'),null);allowed=true
+peerPhoto=new Blob(['fixture'],{type:'image/webp'})
+await mount(`/marketplace/${id}`,'other')
+assert.deepEqual(calls.filter(call=>call[0]==='peer-avatar').at(-1),['peer-avatar',id])
+const peerUrl=host.querySelector('.listing-seller img').src
+await mount(`/marketplace/${id}`,seller)
+assert.equal(host.querySelector('.listing-seller img'),null)
+assert.ok(revoked.includes(peerUrl))
+peerPhoto=undefined
 await mount('/marketplace/new');let form=host.querySelector('form');assert.deepEqual([...form.querySelectorAll('legend')].map(el=>el.textContent),['Product photos','Product information','Pricing']);const title=form.querySelector('[name=title]');await value(title,'Textbook bundle');await value(form.querySelector('[name=description]'),'Useful books in good condition.');await value(form.querySelector('[name=price]'),'20');await value(form.querySelector('[name=category]'),'Textbooks');await value(form.querySelector('[name=condition]'),'Good')
 const input=form.querySelector('[name=photos]')
 const photo=name=>new File(['jpeg'],name,{type:'image/jpeg',lastModified:100})

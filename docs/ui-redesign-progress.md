@@ -1273,3 +1273,7 @@ Prepared the reviewed Profile hardening and added Marketplace database and Stora
 ## Final prototype preparation
 
 Verified the linked Supabase read-only connection and prepared the exact migration manifest, pre-install Marketplace hold and Vercel SPA routing. Local verification covers the 14 reviewed migrations and the separately gated Profile and Club photo candidate. The photo check uses a real decoder with synthetic Supabase transport. Recovery, hosted installation, remaining membership approval and payment-proof workflows, and scoped peer photos remain pending. [Final prototype readiness](final-prototype-readiness.md)
+
+### Optional prototype follow-up
+
+Added Club joining policy selection, student membership requests and Leader decisions, and Officer invitation proposals in the existing membership and invitations screens. Paid invitations retain external verification. Added seller opt-in to the existing photo panel and conditional avatars to Marketplace listing details. The reviewed prototype batch and hosted settings remain untouched. Disposable SQL checks cover the authorization and lifecycle contracts. The two frontend features are disabled by default. [Follow-up and deployment boundaries](final-prototype-readiness.md#optional-club-membership-and-marketplace-avatar-follow-up)

@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useId, useRef, useState, type ReactNode } from 'react'
 import { ImagePlus } from 'lucide-react'
 import useAsyncLoad from '../lib/useAsyncLoad'
 import { IconButton } from '../ui/CompactControls'
 import { ActionButton } from '../ui/InteractionControls'
 import { useConfirmation } from '../ui/useConfirmation'
 import type { IdentityPhotoKind } from '../../supabase/functions/_shared/identityPhotoSpec'
-import { downloadIdentityPhoto, prepareIdentityPhoto, readIdentityPhoto, removeIdentityPhoto, saveIdentityPhoto, showIdentityPhotos } from './identityPhotoApi'
+import { downloadIdentityPhoto, prepareIdentityPhoto, readIdentityPhoto, removeIdentityPhoto, saveIdentityPhoto, setAvatarVisibility, showIdentityPhotos, showMarketplacePeerAvatars } from './identityPhotoApi'
+import usePhotoUrl from './usePhotoUrl'
 import './identity-photo.css'
 
 export function IdentityPhotoSlot({ actorId, kind, subject, label, manage = false, children }: {
@@ -18,18 +19,6 @@ export function IdentityPhotoSlot({ actorId, kind, subject, label, manage = fals
 }) {
   if (!showIdentityPhotos || !actorId) return children?.()
   return <LiveIdentityPhotoSlot key={`${actorId}:${kind}:${subject}`} {...{ actorId, kind, subject, label, manage, children }} />
-}
-
-function usePhotoUrl(blob: Blob | undefined) {
-  const [stored, setStored] = useState<{ source: Blob, url: string }>()
-  useEffect(() => {
-    if (!blob) return
-    const url = URL.createObjectURL(blob)
-    let current = true
-    queueMicrotask(() => { if (current) setStored({ source: blob, url }) })
-    return () => { current = false; URL.revokeObjectURL(url) }
-  }, [blob])
-  return stored?.source === blob ? stored?.url : undefined
 }
 
 function LiveIdentityPhotoSlot({ actorId, kind, subject, label, manage, children }: {
@@ -107,6 +96,11 @@ function LiveIdentityPhotoSlot({ actorId, kind, subject, label, manage, children
       </div>}
       {error && <p role="alert">{error}</p>}
     </div>}
+    {showMarketplacePeerAvatars && manage && kind === 'student_avatar' && slot?.can_manage && slot.asset_id && !pending &&
+      <label className="identity-photo-visibility"><input type="checkbox" checked={slot.allow_feature_display === true} disabled={busy}
+        onChange={event => { const checked = event.target.checked; void change(() => setAvatarVisibility(actorId, checked)) }} />
+        Show my photo to eligible Marketplace viewers
+      </label>}
   </>
   return children ? children(photoSrc, controls) : controls
 }

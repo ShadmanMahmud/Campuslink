@@ -283,6 +283,7 @@
   border-top: 1px solid var(--cl-border);
 }
 .listing-seller { display: flex; align-items: center; gap: var(--cl-space-2); min-width: 0; }
+.listing-seller .cl-visual-avatar:has(img) { width: 2.5rem; height: 2.5rem; overflow: hidden; }
 .listing-seller > div { min-width: 0; overflow-wrap: anywhere; }
 .listing-seller small { display: block; color: var(--cl-text-secondary); font-size: var(--cl-type-meta); }
 .listing-card .listing-seller { font-size: var(--cl-type-meta); color: var(--cl-text-secondary); }

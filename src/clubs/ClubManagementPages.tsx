@@ -4,9 +4,9 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import useAsyncLoad from '../lib/useAsyncLoad'
 import { ClubLoadError } from './ClubComponents'
 import { getClub } from './clubsApi'
-import { Feedback, SettingsForm } from './ClubMembership'
+import { ClubJoinApprovals, Feedback, SettingsForm } from './ClubMembership'
 import { ManageInvitations } from './ClubInvitations'
-import { getMembership, saveSettings } from './membershipApi'
+import { getMembership, saveSettings, joinPolicyLabels } from './membershipApi'
 import { getOfficerPermissions } from './officersApi'
 import useClubRefresh from './useClubRefresh'
 import useMembershipAction from './useMembershipAction'
@@ -50,12 +50,17 @@ export default function ClubManagementPage({ userId, kind, preview }: { userId: 
             if (current?.leader_id !== userId || current.status !== 'active') throw { code: '42501' }
             await saveSettings(clubId, value)
           }, 'Membership settings saved.')
-            const changed = value.mode !== settings?.mode || value.duration_months !== settings?.duration_months || Number(value.fee_myr) !== Number(settings?.fee_myr)
-            if (changed) void confirmation.confirm({ title:'Change membership settings', confirmLabel:'Save Membership Settings', description:<><p>{value.mode === 'open' ? 'Open membership with no expiration.' : `Restricted membership · ${value.duration_months} months · RM ${Number(value.fee_myr).toFixed(2)}.`}</p><p>Existing membership terms keep their original dates.</p></> }, save)
+            const changed = value.mode !== settings?.mode || value.policy !== settings?.policy || value.duration_months !== settings?.duration_months || Number(value.fee_myr) !== Number(settings?.fee_myr)
+            if (changed) void confirmation.confirm({ title:'Change membership settings', confirmLabel:'Save Membership Settings', description:<><p>{value.mode === 'open' ? 'Open membership with no expiration.' : `${value.policy ? joinPolicyLabels[value.policy] : 'Restricted membership'} · ${value.duration_months} months · RM ${Number(value.fee_myr).toFixed(2)}.`}</p><p>Existing membership terms keep their original dates.</p></> }, save)
             else void save()
           }} /></section>
       ) : settings?.duration_months != null && (
-        <ManageInvitations clubId={clubId} duration={settings.duration_months} fee={settings.fee_myr} />
+        <>
+          {club.leader_id === userId && (settings.policy === 'request_approval' || settings.policy === 'officer_approval') &&
+            <ClubJoinApprovals key={settings.policy} clubId={clubId} policy={settings.policy} fee={settings.fee_myr} />}
+          <ManageInvitations key={settings.policy ?? 'restricted'} clubId={clubId} duration={settings.duration_months} fee={settings.fee_myr}
+            isLeader={club.leader_id === userId} policy={settings.policy} />
+        </>
       )}
       {kind === 'settings' && preview}
     </section>

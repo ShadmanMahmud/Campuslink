@@ -9,9 +9,9 @@ export function ListingStatus({ status }: { status: Listing['status'] }) {
   return <StatusBadge className="listing-status" state={status} tone={tone}>{status}</StatusBadge>
 }
 
-export function ListingSeller({ name, university }: { name?: string; university?: string }) {
+export function ListingSeller({ name, university, photoSrc }: { name?: string; university?: string; photoSrc?: string }) {
   return <div className="listing-seller">
-    <VisualAvatar name={name} />
+    <VisualAvatar name={name} photoSrc={photoSrc} />
     <div><span>{name || 'CampusLink student'}</span>{university && <small>{university}</small>}</div>
   </div>
 }

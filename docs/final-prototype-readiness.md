@@ -15,10 +15,18 @@ The reviewed migration baseline is `5b788af754ebadf5a2f6f4eb43cb2665bb58bdce`. T
 | --- | --- |
 | Student identity | Client uses verified exact-domain Auth and mandatory onboarding. Hosted protection of identity fields depends on the reviewed migrations and real Auth smoke. Signup hook activation requires separate approval. |
 | Marketplace | Existing browse and owner tools plus the reviewed eligibility, scoped seller and retained-image contracts. Hosted migration and authenticated Storage verification are pending. |
-| Clubs | Existing application/approval, leadership, appointments, Open enrollment, Restricted invitation acceptance and renewal. Existing fee instructions direct payment outside CampusLink. The reviewed implementation has no separate membership request approval, Officer-to-Leader invite approval, configurable Leader-only policy, or receipt submission and review workflow. Keep these out of the operating demonstration until completed. |
+| Clubs | Existing application/approval, leadership, appointments, Open enrollment, Restricted invitation acceptance and renewal. An optional local migration adds the three explicit joining policies below. Receipt submission and review still require a separate workflow. |
 | Events and Attendance | Existing approved operations remain. The roster RPC is part of the 14-file install. |
 | Forums, Messaging, Home and Administration | Production routes and permission-scoped SQL are implemented. Verify them with the dedicated real-account checklist after the 14-file install. |
-| Identity photos | A separate client and validator candidate handles the student's own avatar and active Club logos and covers. Hosted activation, real Storage/Edge runtime validation, and feature-scoped peer avatar reads remain pending. |
+| Identity photos | A separate client and validator candidate handles the student's own avatar and active Club logos and covers. The optional Marketplace peer-avatar read is implemented locally. Hosted activation and real Storage and Edge runtime validation are pending. |
+
+## Optional Club membership and Marketplace avatar follow-up
+
+The 14-file prototype migration baseline is independent of these follow-up migrations. Both new frontend switches are off by default.
+
+- [Marketplace peer avatars](../supabase/migrations/20261212001400_marketplace_peer_avatars.sql) follows Marketplace security and the identity-photo migrations. A verified student with a complete profile can see an opted-in seller's validated photo on a Marketplace listing detail page. Authenticated Storage download and metadata reads recheck opt-in and current Marketplace access. The generic profile photo endpoint remains self-only. Turn on `VITE_MARKETPLACE_PEER_AVATARS` only after hosted access tests and approval of the existing identity-photo rollout.
+- [Club joining approvals](../supabase/migrations/20261212001500_club_joining_approval_flows.sql) follows the existing membership, Officer permission and leadership-revision contracts. Clubs can choose student requests reviewed by the current Leader, Officer proposals requiring Leader approval, or Leader-only invitations. An approval issues an ordinary invitation that the student must accept. Existing Open and Restricted settings, outstanding offers, renewal permissions and membership dates retain their existing behavior. New requests are throttled per actor and Club. Policy and leadership changes invalidate pending approvals. Turn on `VITE_CLUB_JOIN_POLICIES` only after separate deployment approval and hosted verification. If disabling it later, account for Clubs already using explicit policies and for their outstanding approvals.
+- Paid memberships still use external payment. The Leader approval interface prompts the Leader to verify payment externally before sending a paid invitation. Document submission, retention and adjudication require a separate protected workflow.
 
 ## Vercel and cutover
 
