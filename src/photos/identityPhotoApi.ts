@@ -3,6 +3,12 @@ import { identityPhotoId, identityPhotoMime, identityPhotoSpecs, isIdentityPhoto
 
 export const showIdentityPhotos = import.meta.env?.VITE_IDENTITY_PHOTOS === 'true'
 export const showMarketplacePeerAvatars = showIdentityPhotos && import.meta.env?.VITE_MARKETPLACE_PEER_AVATARS === 'true'
+export const showClubMessagingPeerAvatars = showIdentityPhotos && import.meta.env?.VITE_CLUB_MESSAGING_PEER_AVATARS === 'true'
+export const peerAvatarLabels = {
+  clubs: 'Show my photo in Club directories and on my Club posts',
+  messaging: 'Show my photo next to my messages',
+} as const
+export type PeerAvatarFeature = keyof typeof peerAvatarLabels
 
 type PhotoSlot = { version: number; asset_id: string | null; bucket: string | null; path: string | null; can_manage: boolean; uploads_enabled: boolean; allow_feature_display?: boolean }
 type Reservation = { asset_id: string; bucket: string; path: string }
@@ -37,6 +43,52 @@ export async function setAvatarVisibility(actorId: string, visible: boolean) {
   if (authError || auth.user?.id !== actorId) throw new Error('Photo access has changed.')
   const { error } = await supabase.rpc('set_my_avatar_feature_visibility', { p_opt_in: visible })
   if (error) throw error
+}
+
+export async function readPeerAvatarConsents(signal: AbortSignal): Promise<PeerAvatarFeature[]> {
+  if (!showClubMessagingPeerAvatars) return []
+  const { data, error } = await supabase.rpc('get_my_peer_avatar_consents').abortSignal(signal)
+  if (error) throw error
+  return Array.isArray(data) ? data.filter(value => value === 'clubs' || value === 'messaging') : []
+}
+
+export async function setPeerAvatarConsent(actorId: string, feature: PeerAvatarFeature, enabled: boolean) {
+  const { data: auth, error: authError } = await supabase.auth.getUser()
+  if (authError || auth.user?.id !== actorId) throw new Error('Photo access has changed.')
+  const { error } = await supabase.rpc('set_my_peer_avatar_consent', { p_feature: feature, p_enabled: enabled })
+  if (error) throw error
+}
+
+export async function readClubPeerAvatar(clubId: string, memberId: string, signal: AbortSignal) {
+  if (!showClubMessagingPeerAvatars) return
+  const { data, error } = await supabase.rpc('get_club_member_avatar', { p_club: clubId, p_member: memberId }).abortSignal(signal)
+  if (!error && typeof data === 'string') return downloadIdentityPhoto('student_avatar', { path: data, bucket: 'student-avatars' }, signal)
+}
+
+export async function readClubPostAvatar(postId: string, signal: AbortSignal) {
+  if (!showClubMessagingPeerAvatars) return
+  const { data, error } = await supabase.rpc('get_club_post_author_avatar', { p_post: postId }).abortSignal(signal)
+  if (!error && typeof data === 'string') return downloadIdentityPhoto('student_avatar', { path: data, bucket: 'student-avatars' }, signal)
+}
+
+export async function readMessagePeerAvatars(scope: string, clubId: string | undefined, thread: string, ids: string[], signal: AbortSignal) {
+  const result = new Map<string, Blob>()
+  if (!showClubMessagingPeerAvatars || scope === 'administrator' || !ids.length) return result
+  const { data, error } = await supabase.rpc('get_conversation_message_avatars', {
+    p_scope: scope, p_club: clubId ?? null, p_thread: thread, p_messages: ids,
+  }).abortSignal(signal)
+  if (error || !Array.isArray(data)) return result
+  const paths = new Map<string, Promise<Blob | undefined>>()
+  for (const row of data as { message_id: string; path: string }[]) {
+    if (!paths.has(row.path)) paths.set(row.path, downloadIdentityPhoto('student_avatar', {
+      path: row.path, bucket: 'student-avatars',
+    }, signal).catch(() => undefined))
+  }
+  await Promise.all((data as { message_id: string; path: string }[]).map(async ({ message_id, path }) => {
+    const blob = await paths.get(path)
+    if (blob) result.set(message_id, blob)
+  }))
+  return result
 }
 
 export async function saveIdentityPhoto(actorId: string, kind: IdentityPhotoKind, subject: string, version: number, file: Blob) {

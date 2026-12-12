@@ -14,6 +14,8 @@ import { StudentClubStatus } from './StudentClubVisuals'
 import { RefreshCw } from 'lucide-react'
 import { IconButton } from '../ui/CompactControls'
 import { requestJoinApproval, type JoinPolicy } from './membershipApi'
+import { ClubPaymentProofSubmission } from './ClubPaymentProofs'
+import { showClubPaymentProofs } from './paymentProofApi'
 const EventInvitations = lazy(() => import('./events/StudentEventLists'))
 
 function invitationError(error: unknown, fallback: string) {
@@ -307,7 +309,10 @@ function ClubMembershipInbox({ userId }: { userId: string }) {
                 </details>
                 {status === 'pending' && <>
                   <div className="clubs-actions">
-                    <button type="button" className="auth-button" disabled={action.busy || invitation.clubs?.status !== 'active'} onClick={() => respond(invitation, 'accept')}>Accept</button>
+                    {showClubPaymentProofs && Number(invitation.fee_myr) > 0 && invitation.clubs?.status === 'active'
+                      ? <ClubPaymentProofSubmission invitationId={invitation.id} invitationRevision={revision} accept={<button type="button" className="auth-button"
+                        disabled={action.busy} onClick={() => respond(invitation, 'accept')}>Accept</button>} />
+                      : <button type="button" className="auth-button" disabled={action.busy || invitation.clubs?.status !== 'active'} onClick={() => respond(invitation, 'accept')}>Accept</button>}
                     <button type="button" className="clubs-secondary" disabled={action.busy} onClick={() => respond(invitation, 'decline')}>Decline</button>
                   </div>
                   {invitation.clubs?.status !== 'active' && <p>This club is unavailable for acceptance.</p>}

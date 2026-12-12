@@ -3,7 +3,7 @@ import MessageAction from '../messaging/MessageAction'
 import { useConfirmation } from '../ui/useConfirmation'
 import { ArrowDownUp, RefreshCw, UserMinus, Contact } from 'lucide-react'
 import { ContextMenu, type ContextAction } from '../ui/ContextMenu'
-import { VisualAvatar } from '../ui/VisualMedia'
+import { ClubPeerAvatar } from '../photos/PeerAvatar'
 import { CompactToolbar, IconButton } from '../ui/CompactControls'
 import { ManagementPages } from './ClubManagementControls'
 import { useCallback, useState } from 'react'
@@ -35,7 +35,7 @@ function MemberDetails({ clubId, memberId, path }: { clubId: string; memberId: s
     {result?.error && <ClubLoadError message={result.error} retry={focus.refresh} />}
     {result && !result.error && !member && <p>This member is unavailable in this club.</p>}
     {member && <>
-      <header className="student-club-identity-row"><VisualAvatar name={member.full_name} /><div>
+      <header className="student-club-identity-row"><ClubPeerAvatar clubId={clubId} studentId={member.member_uuid} name={member.full_name} revision={focus.revision} /><div>
         <h3>{member.full_name || 'Name unavailable'}</h3><p>{member.position_label}</p>
       </div></header>
       <dl><dt>Joined</dt><dd>{member.joined_at ? <ClubDateTime value={member.joined_at} /> : 'No recorded join date'}</dd>
@@ -76,7 +76,7 @@ function MemberGroup({ clubId, role, label, latest, selectedId, revision, busy, 
               run: () => remove(member), icon: <UserMinus size={16} aria-hidden="true" /> })
             return <li className="clubs-member-row" key={member.member_uuid}>
               <div className="student-club-identity-row">
-                <VisualAvatar name={member.full_name} />
+                <ClubPeerAvatar clubId={clubId} studentId={member.member_uuid} name={member.full_name} revision={revision + retry} />
                 <div className="clubs-member-identity"><strong>{name}</strong><small>{member.position_label}</small></div>
               </div>
               <div className="clubs-actions">{member.canMessage && <MessageAction kind="club" subject={clubId} contact={member.member_uuid} scope={management?'club':'student'} iconOnly label={'Message '+name} />}<ContextMenu label={`Actions for ${name}`} actions={actions} /></div>

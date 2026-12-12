@@ -197,6 +197,14 @@ try {
   await race('Forum archive against an author edit',
     ()=>a.query("select public.write_academic_forum('archive',$1,p_expected_version=>1,p_body=>'Synthetic reason')",[question]),
     ()=>b.query("select public.write_academic_forum('edit',$1,p_expected_version=>1,p_title=>'Stale edit',p_module=>'CS100',p_course=>'Computing',p_body=>'Stale body')",[question]),conflict)
+  await owner(a)
+  await a.query('alter table storage.buckets enable row level security')
+  for (const version of ['20261205000100','20261205000200','20261212001300','20261212001400',
+    '20261212001500','20261212001600','20261212001700']) await install(a,version)
+  await a.query(await readFile('supabase/tests/club_payment_proofs.sql','utf8'))
+  console.log('PASS private payment proof submission, review, renewal guard and cleanup eligibility')
+  await a.query(await readFile('supabase/tests/club_messaging_peer_avatars.sql','utf8'))
+  console.log('PASS scoped peer consent, Club membership, Messaging history and Storage access')
 } finally {
   for(const c of clients) await c.end().catch(()=>{})
   await cluster.stop().catch(()=>{})

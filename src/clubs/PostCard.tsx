@@ -8,12 +8,12 @@ import { Link, useNavigate } from 'react-router-dom'
 import { audience, postError, type Actions, type Post } from './postsApi'
 import RichPostText from './RichPostText'
 import PostImages from './PostImages'
-import { VisualAvatar } from '../ui/VisualMedia'
+import { ClubPostPeerAvatar } from '../photos/PeerAvatar'
 
 export function StudentPostIdentity({ post, showClub }: { post: Post; showClub: boolean }) {
   const published = new Intl.DateTimeFormat('en-MY', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kuala_Lumpur' }).format(new Date(post.created_at))
   return <div className="student-post-identity">
-    <VisualAvatar name={post.author_name} />
+    <ClubPostPeerAvatar postId={post.post_id} name={post.author_name} />
     <div>
       {showClub && <Link className="post-club-link" to={`/clubs/${post.club_id}`}>{post.club_name || 'Club announcement'}</Link>}
       <strong>{post.author_name || 'Name unavailable'}</strong>

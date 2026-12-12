@@ -7,6 +7,7 @@ import { useConfirmation } from '../ui/useConfirmation'
 import type { IdentityPhotoKind } from '../../supabase/functions/_shared/identityPhotoSpec'
 import { downloadIdentityPhoto, prepareIdentityPhoto, readIdentityPhoto, removeIdentityPhoto, saveIdentityPhoto, setAvatarVisibility, showIdentityPhotos, showMarketplacePeerAvatars } from './identityPhotoApi'
 import usePhotoUrl from './usePhotoUrl'
+import { peerAvatarLabels, readPeerAvatarConsents, setPeerAvatarConsent, showClubMessagingPeerAvatars, type PeerAvatarFeature } from './identityPhotoApi'
 import './identity-photo.css'
 
 export function IdentityPhotoSlot({ actorId, kind, subject, label, manage = false, children }: {
@@ -39,8 +40,9 @@ function LiveIdentityPhotoSlot({ actorId, kind, subject, label, manage, children
   const load = useCallback(async (signal: AbortSignal) => {
     const slot = await readIdentityPhoto(kind, subject, signal)
     const image = await downloadIdentityPhoto(kind, slot, signal).catch(() => undefined)
-    return { slot, image }
-  }, [kind, subject])
+    const consents = kind === 'student_avatar' && manage ? await readPeerAvatarConsents(signal).catch(() => null) : null
+    return { slot, image, consents }
+  }, [kind, subject, manage])
   const result = useAsyncLoad(load, `Could not load ${label}.`, revision)
   const photoSrc = usePhotoUrl(result?.data?.image)
   const preview = usePhotoUrl(pending)
@@ -101,6 +103,12 @@ function LiveIdentityPhotoSlot({ actorId, kind, subject, label, manage, children
         onChange={event => { const checked = event.target.checked; void change(() => setAvatarVisibility(actorId, checked)) }} />
         Show my photo to eligible Marketplace viewers
       </label>}
+    {showClubMessagingPeerAvatars && manage && kind === 'student_avatar' && slot?.can_manage && slot.asset_id && !pending &&
+      result?.data?.consents ? (Object.keys(peerAvatarLabels) as PeerAvatarFeature[]).map(feature =>
+        <label key={feature} className="identity-photo-visibility"><input type="checkbox" disabled={busy}
+          checked={result.data?.consents?.includes(feature) ?? false}
+          onChange={event => { const checked = event.target.checked; void change(() => setPeerAvatarConsent(actorId, feature, checked)) }} />
+          {peerAvatarLabels[feature]}</label>) : null}
   </>
   return children ? children(photoSrc, controls) : controls
 }

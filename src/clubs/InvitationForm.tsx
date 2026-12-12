@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import useAsyncLoad from '../lib/useAsyncLoad'
 import { ClubLoadError } from './ClubComponents'
 import { getInvitationEligibility, searchInviteCandidates, type InviteCandidate, type InviteMode, type InvitePurpose } from './invitationsApi'
+import { showClubPaymentProofs } from './paymentProofApi'
 
 const labels = { name: 'Student Name', student_id: 'Student ID' }
 const membershipLabels = {
@@ -146,7 +147,7 @@ export default function InvitationForm({ clubId, duration, fee, busy, membership
           <div><dt>Membership duration</dt><dd>{offeredDuration} {offeredDuration === 1 ? 'month' : 'months'}</dd></div>
           <div><dt>Fee</dt><dd>{Number(fee) > 0 ? `RM ${Number(fee).toFixed(2)}` : 'Free'}</dd></div>
         </dl>}
-        {Number(fee) > 0 && <p>Arrange and verify payment outside CampusLink before sending.</p>}
+        {Number(fee) > 0 && <p>{showClubPaymentProofs ? 'Arrange payment outside CampusLink.' : 'Arrange and verify payment outside CampusLink before sending.'}</p>}
         <div className="clubs-actions">
           <button type="submit" className="auth-button" disabled={!selected || !allowedPurpose || !validDuration || busy}>{busy ? 'Please wait…' : purpose === 'join' && requiresApproval ? 'Request Leader approval' : 'Send Invitation'}</button>
           <button type="button" className="clubs-secondary" disabled={busy} onClick={onClose}>Cancel</button>

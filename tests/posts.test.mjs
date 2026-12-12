@@ -62,7 +62,8 @@ let visualCode = visuals.code.replace(/^import ["']\.\/editorial\.css["'];?$/m, 
 for (const dependency of ['react/jsx-runtime', 'lucide-react', 'react']) {
   visualCode = visualCode.replaceAll(JSON.stringify(dependency), JSON.stringify(pathToFileURL(require.resolve(dependency)).href))
 }
-card = card.replaceAll('"../ui/VisualMedia"', JSON.stringify(url(visualCode)))
+const avatarStub = `export { VisualAvatar as ClubPostPeerAvatar } from ${JSON.stringify(url(visualCode))}`
+card = card.replaceAll('"../photos/PeerAvatar"', JSON.stringify(url(avatarStub)))
 for (const dependency of ['react/jsx-runtime', 'react-router-dom', 'lucide-react', 'react']) {
   card = card.replaceAll(JSON.stringify(dependency), JSON.stringify(pathToFileURL(require.resolve(dependency)).href))
 }

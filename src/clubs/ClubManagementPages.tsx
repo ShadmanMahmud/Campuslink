@@ -10,6 +10,8 @@ import { getMembership, saveSettings, joinPolicyLabels } from './membershipApi'
 import { getOfficerPermissions } from './officersApi'
 import useClubRefresh from './useClubRefresh'
 import useMembershipAction from './useMembershipAction'
+import { ClubPaymentProofQueue } from './ClubPaymentProofs'
+import { showClubPaymentProofs } from './paymentProofApi'
 
 export default function ClubManagementPage({ userId, kind, preview }: { userId: string; kind: 'settings' | 'invitations'; preview?: ReactNode }) {
   const { clubId = '' } = useParams()
@@ -56,6 +58,7 @@ export default function ClubManagementPage({ userId, kind, preview }: { userId: 
           }} /></section>
       ) : settings?.duration_months != null && (
         <>
+          {showClubPaymentProofs && club.leader_id === userId && <ClubPaymentProofQueue clubId={clubId} />}
           {club.leader_id === userId && (settings.policy === 'request_approval' || settings.policy === 'officer_approval') &&
             <ClubJoinApprovals key={settings.policy} clubId={clubId} policy={settings.policy} fee={settings.fee_myr} />}
           <ManageInvitations key={settings.policy ?? 'restricted'} clubId={clubId} duration={settings.duration_months} fee={settings.fee_myr}

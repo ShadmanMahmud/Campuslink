@@ -12,6 +12,7 @@ import { ActionButton, ResultState, StatusBadge } from '../ui/InteractionControl
 import { CompactPages } from '../ui/CompactControls'
 import { useConfirmation } from '../ui/useConfirmation'
 import { ManagementRecord } from '../ui/ManagementRecord'
+import { showClubPaymentProofs } from './paymentProofApi'
 import { VisualAvatar } from '../ui/VisualMedia'
 import { StudentClubStatus } from './StudentClubVisuals'
 
@@ -154,7 +155,7 @@ export function ClubJoinApprovals({ clubId, policy, fee }: { clubId: string; pol
         actions={<div className="clubs-actions">
           <ActionButton variant="primary" disabled={action.busy} onClick={() => {
             const send = () => action.run(() => decideJoinApproval(clubId, request.id, true), 'Invitation sent.')
-            if (fee > 0) void confirmation.confirm({
+            if (fee > 0 && !showClubPaymentProofs) void confirmation.confirm({
               title: 'Approve and send an invitation?',
               description: `Verify the RM ${Number(fee).toFixed(2)} membership payment outside CampusLink before sending.`,
               confirmLabel: 'Payment verified and send',
