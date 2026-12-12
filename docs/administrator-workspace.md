@@ -19,3 +19,7 @@ Stage 11 groups the approved administrator work into a single workspace. The hea
 Key repository definitions include `20261112000200_get_my_clubs_admin_status.sql`, `20261112000500_administrator_club_status_management.sql`, the leadership invitation migrations, `20261114000100_administrator_student_id_search.sql`, `20261126000500_university_administrator_moderation.sql`, `20261128000200_club_application_history_reads.sql`, `20261128000300_official_event_administration_reads.sql`, the venue calendar and review-display migrations, and the Event venue reclamation and execution migrations. Production database state was outside this local review.
 
 For local preview, run `npm run dev:components` and open `http://localhost:5188/?view=administrator`. This localhost-only entry uses the same administration shell and operational components with fictional responses. Preview-only destinations are disabled in production.
+
+## Prototype Completion Batch 2
+
+Official Messages now has an operational application route backed by participant-scoped RPCs. The dedicated recipient lookup is administrator-only and exposed solely for official communication. Reports retrieve only submitted evidence. University Announcements is a separate directory and editor with draft, publish, edit and audited archive. The existing Club post moderation route is retained. These routes require the Batch 2 database installation and hosted smoke tests described in the [deployment review](prototype-batch-2-deployment.md).

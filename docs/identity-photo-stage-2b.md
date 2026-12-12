@@ -41,3 +41,7 @@ Final validation passed in disposable PGlite, including the hosted-policy fixtur
 ## Native concurrency and rollout acceptance
 
 PGlite replays the security rules and version conflicts but serializes database work. Before installation or activation, use two independent SQL sessions in disposable staging to race same-actor reservations across different slots at the quota boundary, competing finalizations at the same version, Officer revocation or leadership transfer against finalize, and parallel cleanup claims against late object arrival. Expect quota errors or serialization retries, one published version, distinct active leases, and zero removal of an active canonical object. Verify actual HTTP upload, download and deletion operations and that old bucket access is preserved. Review query costs and backlog behavior under representative asset counts. The rollout flag stays false until these checks and worker readiness are confirmed.
+
+## Batch 2 communication
+
+Messaging, club and academic identity views use initials and trusted workspace branding where photos are unavailable. Batch 2 adds no cross-account profile-avatar permission, worker, bucket or attachment upload. Scoped thumbnail projections still require independently reviewed, feature-specific authorization and trusted image validation.

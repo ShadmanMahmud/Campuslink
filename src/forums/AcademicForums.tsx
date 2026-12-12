@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react'
-import { ArrowDownUp, ArrowLeft, BookOpen, ChevronRight, ListFilter, MessageCircle, Plus, RefreshCw } from 'lucide-react'
+import { ArrowDownUp, ArrowLeft, BookOpen, ListFilter, MessageCircle, Plus, RefreshCw } from 'lucide-react'
 import { Link, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { CompactPages, CompactSearch, CompactToolbar, IconButton } from '../ui/CompactControls'
 import { ContextMenu } from '../ui/ContextMenu'
@@ -49,7 +49,7 @@ function ForumRecord({ question, base }: {question: ForumQuestion; base: string}
         {question.archivedAt && <StatusBadge state="archived">Archived</StatusBadge>}
       </div>
       <p className="academic-module"><strong>{question.moduleCode}</strong><span>{question.moduleName}</span></p>
-      <h2>{question.title}<ChevronRight size={16} aria-hidden="true" /></h2>
+      <h2>{question.title}</h2>
       <p className="academic-excerpt">{question.ownReplyExcerpt ?? question.body}</p>
       <p className="academic-meta"><MessageCircle size={15} aria-hidden="true" />{question.replyCount} {question.replyCount === 1 ? 'reply' : 'replies'}
         {question.ownReplyDate && <> · Your reply <DateStamp date={question.ownReplyDate} /></>}</p>
@@ -132,8 +132,6 @@ function ForumFeed({ admin, base }: ForumScope) {
         {topics.slice(0,6).map(module=><Link key={module.moduleCode+':'+module.moduleName} to={`${base}?${new URLSearchParams({module:module.moduleCode,course:module.moduleName})}`}>
           <strong>{module.moduleCode}</strong><span>{module.moduleName}</span>
         </Link>)}
-        {rows.length > 1 && <><h2>Discussions on this page</h2>
-          {rows.slice(0,3).map(row=><Link key={row.ownReply ?? row.id} to={detailPath(base,row.id)}>{row.title}</Link>)}</>}
       </aside>}
     </div>
   </>

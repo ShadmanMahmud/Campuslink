@@ -1,6 +1,7 @@
 import { eventFixture, eventFixtureId } from './studentEventFixture'
 import { createManagementFixture } from './managementFixture'
 import { createAdminFixture } from './administratorFixture'
+import { batch2Responses } from './prototypeBatch2Fixture'
 import { createPrototypeCompletionFixture } from './prototypeCompletionFixture'
 type Row = Record<string, unknown>
 const fixtureId = (n: number) => '11700000-0000-4000-8000-' + String(n).padStart(12, '0')
@@ -33,7 +34,9 @@ const managementParams = new URLSearchParams(location.search)
 const adminScenario = managementParams.get('fixture') ?? 'administrator'
 export const adminFixture = managementParams.get('view') === 'administrator' ? createAdminFixture(adminScenario) : null
 const management = managementParams.get('view') === 'management' ? createManagementFixture(managementParams.get('fixture')) : null
-const completion = managementParams.get('view') === 'prototype-completion' ? createPrototypeCompletionFixture(managementParams) : null
+const batch2 = managementParams.get('view') === 'prototype-batch-2'
+const completion = batch2 || managementParams.get('view') === 'prototype-completion' ? createPrototypeCompletionFixture(managementParams) : null
+const batch2Rpc = batch2 && completion ? batch2Responses(managementParams,restrictedClub,completion.profile().id) : null
 export const managedReview = management?.review
 const stamp = '2026-11-20T04:00:00Z'
 const until = () => new Date(Date.now() + 30 * 86400000).toISOString()
@@ -138,7 +141,10 @@ export const supabase = {
   },
   removeChannel: async () => undefined,
   from: (name: string) => ({
-    ...query(() => (completion && name === 'profiles' ? [completion.profile()] : undefined) ?? adminFixture?.table(name) ?? (name === 'club_rejoin_restrictions' && managedReview
+    ...query(() => (batch2 && name === 'club_membership_invitations' ? [] :
+      batch2 && name === 'club_membership_terms' && ['members','member','group','busy'].includes(managementParams.get('surface')??'') ?
+        terms.map(term=>({...term,student_id:completion?.profile().id,started_at:new Date(Date.now()-86_400_000).toISOString()})) :
+      completion && name === 'profiles' ? [completion.profile()] : undefined) ?? adminFixture?.table(name) ?? (name === 'club_rejoin_restrictions' && managedReview
       ? clubs.filter(club => managedReview.raw(club.id).membership === 'removed').map(club => ({ club_id: club.id, student_id: previewStudent }))
       : name === 'clubs' && managedReview
         ? clubs.filter(club => club.status === 'active' || club.leader_id === previewStudent)
@@ -153,7 +159,7 @@ export const supabase = {
     update: (row: Row) => completion && name === 'profiles' ? query(() => [completion.saveProfile(row)]) : query(() => null,{code:'42501'}),
   }),
   rpc: (name: string, a: Row = {}) => {
-    const demo = completion?.rpc(name,a)
+    const demo = batch2Rpc?.(name,a) ?? completion?.rpc(name,a)
     if (demo) return query(() => demo.data,demo.error)
     return adminFixture && !adminFixture.allowed() && adminFixture.privateRpc(name)
     ? query(() => null, { code: '42501' })

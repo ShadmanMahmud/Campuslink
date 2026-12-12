@@ -76,6 +76,26 @@ process.chdir(path.resolve(__dirname, '../..'))
     assert.deepEqual((await fingerprint()).filter(row => participationBaselineKeys.has(`${row.kind}:${row.id}`)),beforeParticipation,
       'Phase 4 modified an existing function/owner/grant or policy')
     console.log('PASS complete migration replay and existing function/policy compatibility')
+    if (process.env.CAMPUSLINK_TEST_MESSAGING === '1') {
+      await db.exec(`create role supabase_auth_admin; alter table public.profiles add column course text;
+        create table public.marketplace_listings(id uuid primary key,seller_id uuid,title text,price numeric,status text,image_paths text[]);`)
+      await db.exec(fs.readFileSync('supabase/migrations/20261212000100_student_entry_requirements.sql','utf8'))
+      const diagnose = async name => {
+        const checks = (await db.exec(fs.readFileSync('supabase/diagnostics/'+name+'.sql','utf8'))).flatMap(result=>result.rows)
+        assert.equal(checks.find(row=>row.check_name==='Overall')?.passed,true,JSON.stringify(checks))
+      }
+      await diagnose('preflight_prototype_batch_2')
+      for (const migration of ['20261212000300_campuslink_messaging.sql',
+        '20261212000400_club_communication_reads.sql','20261212000500_university_announcements.sql']) {
+        await db.exec(fs.readFileSync('supabase/migrations/'+migration,'utf8'))
+      }
+      await diagnose('verify_prototype_batch_2')
+      await db.exec(fs.readFileSync('supabase/tests/campuslink_messaging.sql','utf8'))
+      console.log('PASS CampusLink messaging scope, listing lifecycle, unread, idempotency and official ownership')
+      await db.exec(fs.readFileSync('supabase/tests/campuslink_club_communication.sql','utf8'))
+      await db.exec(fs.readFileSync('supabase/tests/university_announcements.sql','utf8'))
+      console.log('PASS club contact privacy, automatic groups and official announcement lifecycle')
+    }
     if(process.env.CAMPUSLINK_TEST_INTEGRITY_FIXED_REPLAY==='1') {
       await db.exec(fs.readFileSync('supabase/migrations/20261129000600_club_event_integrity_execution_context.sql','utf8'))
       console.log('CHECK running existing SQL suites with corrected integrity execution context')

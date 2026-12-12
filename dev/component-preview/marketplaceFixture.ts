@@ -33,10 +33,11 @@ function delay(milliseconds: number) {
 export async function browseListings(filters: ListingQuery, signal: AbortSignal) {
   if (scene === 'loading') await new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true }))
   if (scene === 'error') throw Error('Local fixture read failed')
-  if (scene === 'empty') return { items: [], hasNext: false }
+  if (scene === 'empty' || scene === 'quiet') return { items: [], hasNext: false }
   const items = records.filter(record =>
     (!filters.seller || record.seller_id === filters.seller) &&
     (!filters.category || record.category === filters.category) &&
+    (!filters.status || record.status === filters.status) &&
     record.title.toLowerCase().includes(filters.search?.toLowerCase() ?? ''),
   )
   if (filters.sort === 'low' || filters.sort === 'high') items.sort((a, b) => filters.sort === 'low' ? a.price - b.price : b.price - a.price)
@@ -77,6 +78,7 @@ export async function createListing(user: string, fields: ListingFields, files: 
 }
 
 const art: Record<string, { background: string; shape: string }> = {
+  calculator: { background: '#b8c6d6', shape: '<g transform="rotate(-12 320 230)"><rect x="244" y="70" width="152" height="302" rx="14" fill="#253850"/><rect x="258" y="88" width="124" height="67" rx="5" fill="#adc3b6"/><text x="367" y="130" fill="#263d35" font-size="24" text-anchor="end" font-family="monospace">0.00</text><path d="M265 191h105m-105 37h105m-105 37h105m-105 37h105m-105 37h105" stroke="#a5b6ca" stroke-width="16" stroke-linecap="round" stroke-dasharray="15 14"/></g>' },
   headphones: { background: '#a5b6ca', shape: '<path d="M212 304v-94a108 108 0 0 1 216 0v94" fill="none" stroke="#222c3c" stroke-width="23"/><path d="M225 188a96 96 0 0 1 190 0" fill="none" stroke="#5d6e82" stroke-width="4"/><rect x="187" y="239" width="77" height="129" rx="34" fill="#243449"/><rect x="376" y="239" width="77" height="129" rx="34" fill="#243449"/><rect x="228" y="246" width="30" height="115" rx="15" fill="#111a2a"/><rect x="382" y="246" width="30" height="115" rx="15" fill="#111a2a"/>' },
   'headphones-side': { background: '#a9b2aa', shape: '<g transform="rotate(-18 320 226)"><path d="M225 298v-80a95 114 0 0 1 190 0v80" fill="none" stroke="#28384c" stroke-width="22"/><ellipse cx="224" cy="310" rx="40" ry="61" fill="#182638"/><ellipse cx="408" cy="310" rx="51" ry="63" fill="#263748"/><ellipse cx="414" cy="309" rx="37" ry="49" fill="#3a4b61"/></g>' },
   book: { background: '#bd9c7e', shape: '<g transform="rotate(-13 320 225)"><rect x="219" y="93" width="211" height="280" rx="5" fill="#e6d4b7"/><rect x="205" y="85" width="211" height="278" rx="5" fill="#343e55"/><path d="M219 85v278m23-86h146m-146 18h95" stroke="#b7c8dd" opacity=".6"/><circle cx="311" cy="184" r="59" fill="none" stroke="#deae76" stroke-width="2"/><path d="m252 223 59-98 62 98z" fill="#e4ba83" opacity=".66"/></g>' },

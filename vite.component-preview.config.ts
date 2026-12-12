@@ -21,7 +21,7 @@ export default defineConfig(({ command, mode }) => {
     }],
     resolve: {
       alias: [
-        { find: /^\.\/marketplaceApi$/, replacement: fileURLToPath(new URL('./dev/component-preview/marketplaceFixture.ts', import.meta.url)) },
+        { find: /^(?:\.\/|\.\.\/marketplace\/)marketplaceApi$/, replacement: fileURLToPath(new URL('./dev/component-preview/marketplaceFixture.ts', import.meta.url)) },
         { find: /^(?:\.\/|(?:\.\.\/)+)lib\/supabase$/, replacement: fileURLToPath(new URL('./dev/component-preview/clubFixture.ts', import.meta.url)) },
       ],
     },
