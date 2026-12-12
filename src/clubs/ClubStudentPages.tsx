@@ -11,6 +11,8 @@ import EventDiscoveryPage from './events/EventDiscoveryPage'
 import { PostsFeed } from './ClubPosts'
 import useAsyncLoad from '../lib/useAsyncLoad'
 import { ApplicationCard, ClubDateTime, ClubLoadError, ClubPageControls } from './ClubComponents'
+import { ClubCommunication } from './ClubCommunication'
+import { clubJoiningLabel, clubSummaries } from './clubCommunicationApi'
 import { ClubMembership, JoinedClubs } from './ClubMembership'
 import { ClubDiscoveryBanner, StudentClubCard, StudentClubHero } from './StudentClubVisuals'
 import {
@@ -27,7 +29,11 @@ function ClubGrid({ loadPage, emptyMessage, showStatus = false }: {
 }) {
   const [page, setPage] = useState(0)
   const [revision, setRevision] = useState(0)
-  const load = useCallback((signal: AbortSignal) => loadPage(page, signal), [loadPage, page])
+  const load = useCallback(async (signal: AbortSignal) => {
+    const clubs = await loadPage(page,signal)
+    const summaries = await clubSummaries(clubs.map(club=>club.id),signal).catch(()=>[])
+    return clubs.map(club=>({club,summary:summaries.find(record=>record.club_id===club.id)}))
+  }, [loadPage, page])
   const result = useAsyncLoad(load, 'Could not load clubs.', revision, 275)
   return (
     <>
@@ -37,8 +43,8 @@ function ClubGrid({ loadPage, emptyMessage, showStatus = false }: {
         <>
           {result.data.length === 0 ? <ResultState kind="empty">{page === 0 ? emptyMessage : 'There are no clubs on this page.'}</ResultState> : (
             <div className="student-club-grid">
-              {result.data.slice(0, clubsPageSize).map((club) => (
-                <StudentClubCard key={club.id} club={club} led={showStatus} />
+              {result.data.slice(0, clubsPageSize).map(({club,summary}) => (
+                <StudentClubCard key={club.id} club={club} led={showStatus} membership={summary ? clubJoiningLabel(summary)+' · '+summary.member_count+' members' : undefined} />
               ))}
             </div>
           )}
@@ -142,6 +148,7 @@ function ClubDetailsContent({ userId, about }: { userId: string; about: boolean 
   return (
     <article className={`student-club-page ${about ? 'club-management-surface club-about' : 'club-home'}`}>
       <StudentClubHero club={club} membershipLink={!about} />
+      {active && <ClubCommunication clubId={club.id} about={about} /> }
       {about && club.status !== 'active' && (
         <InactiveClubNotice
           key={`${club.id}:${club.status}`}

@@ -4,7 +4,7 @@ import useAsyncLoad from '../lib/useAsyncLoad'
 import { ClubDateTime, ClubLoadError, ClubPageControls } from './ClubComponents'
 import { clubsPageSize, getClub } from './clubsApi'
 import InvitationForm from './InvitationForm'
-import { cancelInvitation, getInvitations, getPendingInvitations, issueInvitation, offeredTerms, respondToInvitation, type Invitation } from './invitationsApi'
+import { cancelInvitation, getInvitations, getPendingInvitations, issueInvitation, offeredTerms, respondToInvitation, type Invitation, type InviteCandidate } from './invitationsApi'
 import { getLeadershipInvitations, leadershipStatusLabels, respondToLeadershipInvitation } from './leadershipInvitationsApi'
 import { getOfficerPermissions, requireOfficerPermission } from './officersApi'
 import { OfficerInbox } from './ClubOfficers'
@@ -51,6 +51,10 @@ function InvitationFeedback({ feedback }: { feedback?: { message: string; error:
 }
 
 export function ManageInvitations({ clubId, duration, fee }: { clubId: string; duration: number; fee: number }) {
+  const { state } = useLocation()
+  const proposed = state?.membershipContact as { id?: string; name?: string } | undefined
+  const initialCandidate: InviteCandidate | undefined = proposed && typeof proposed.name==='string' && typeof proposed.id==='string' && /^[a-f\d-]{36}$/i.test(proposed.id) ?
+    {student_uuid:proposed.id,display_name:proposed.name,ambiguous_name:false,restricted:false} : undefined
   const [open, setOpen] = useState(true)
   const [revision, setRevision] = useState(0)
   const action = useInvitationAction()
@@ -60,7 +64,7 @@ export function ManageInvitations({ clubId, duration, fee }: { clubId: string; d
       <InvitationFeedback feedback={action.feedback} />
       <InvitationManagementNav clubId={clubId} onInvite={() => { action.clear(); setOpen(true) }} />
       {open && (
-        <InvitationForm clubId={clubId} duration={duration} fee={fee} busy={action.busy} membershipRevision={revision}
+        <InvitationForm initialCandidate={initialCandidate} clubId={clubId} duration={duration} fee={fee} busy={action.busy} membershipRevision={revision}
           onClose={() => { setOpen(false); action.clear() }}
           onIssue={(candidate, purpose, months) => void action.run(async () => {
             await requireOfficerPermission(clubId, 'manage_invitations')

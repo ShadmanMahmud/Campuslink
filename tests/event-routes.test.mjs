@@ -59,7 +59,7 @@ for (const route of eventRoutes) {
   assert.ok(route.path.includes(':venueId') ? host.querySelector('h2') : heading(route.path.endsWith('/lifecycle') && route.path.startsWith(':clubId') ? 'Event Management' : route.title), path)
   if (route.path.startsWith(':clubId/')) {
     const links=[...host.querySelectorAll('nav[aria-label="Club activity sections"] a')]
-    assert.deepEqual([...host.querySelectorAll('nav[aria-label="Club sections"] a')].map(link=>link.textContent),['Club Home','Club information'])
+    assert.deepEqual([...host.querySelectorAll('nav[aria-label="Club sections"] a')].map(link=>link.textContent),['Club Home','Announcements','Events','About'])
     assert.equal(links.length,0)
     assert.ok(!host.querySelector('nav[aria-label="Clubs and Societies"]'))
     assert.ok(host.querySelector('nav[aria-label="Breadcrumb"]'))

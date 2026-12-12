@@ -8,7 +8,7 @@ const window=new Window({url:'http://localhost'})
 for(const name of ['window','document','HTMLElement','Event','MouseEvent'])Object.defineProperty(globalThis,name,{value:name==='window'?window:window[name],configurable:true})
 globalThis.IS_REACT_ACT_ENVIRONMENT=true
 const {createRoot}=await import('react-dom/client')
-const compile=frontendLoader({'/clubs/clubsApi.ts':"export async function getClub(){return {name:'Science Club'}}"})
+const compile=frontendLoader({'/clubs/clubCommunicationApi.ts':'export const useClubMemberNavigation=()=>false;','/clubs/clubsApi.ts':"export async function getClub(){return {name:'Science Club'}}"})
 const {default:Navigation}=await import(await compile('src/clubs/ClubActivityNavigation.tsx'))
 const {individualClubId}=await import(await compile('src/clubs/clubRoute.ts'))
 const club='11111111-1111-4111-8111-111111111111'
@@ -18,8 +18,8 @@ for(const suffix of ['','/about','/events','/posts','/event-proposals','/officer
  await act(async()=>root.render(React.createElement(MemoryRouter,{initialEntries:[`/clubs/${club}${suffix}`]},React.createElement(Navigation))))
  await act(async()=>{await new Promise(r=>setImmediate(r))})
  const links=[...host.querySelectorAll('nav[aria-label="Club sections"] a')]
- assert.deepEqual(links.map(a=>a.textContent),['Club Home','Club information'])
- assert.deepEqual(links.map(a=>a.getAttribute('href')),[`/clubs/${club}`,`/clubs/${club}/about`])
+ assert.deepEqual(links.map(a=>a.textContent),['Club Home','Announcements','Events','About'])
+ assert.deepEqual(links.map(a=>a.getAttribute('href')),[`/clubs/${club}`,`/clubs/${club}/posts`,`/clubs/${club}/events`,`/clubs/${club}/about`])
  assert.equal(host.querySelector('nav[aria-label="Breadcrumb"]').textContent.includes('Science Club'),suffix !== '' && suffix !== '/about')
  assert.ok(!host.textContent.includes('Event Proposal'))
 }

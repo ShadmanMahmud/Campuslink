@@ -1,4 +1,4 @@
-import { ArrowUpRight, ChevronRight } from 'lucide-react'
+import { } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { StatusBadge } from '../ui/InteractionControls'
 import { VisualAvatar } from '../ui/VisualMedia'
@@ -48,14 +48,14 @@ export function ClubDiscoveryBanner() {
   </header>
 }
 
-export function StudentClubCard({ club, led }: { club: Club; led: boolean }) {
+export function StudentClubCard({ club, led, membership }: { club: Club; led: boolean; membership?: string }) {
   return <article className="student-club-card">
     <Link to={`/clubs/${club.id}`} className="student-club-card-link">
       <ClubCover name={club.name} />
       <div className="student-club-card-body">
         <VisualAvatar name={avatarName(club.name)} className="student-club-logo" />
-        <h3>{club.name}<ArrowUpRight size={16} aria-hidden="true" /></h3>
-        <p className="club-directory-preview">{club.description}</p>
+        <h3>{club.name}</h3>
+        <p className="club-directory-preview">{club.description}</p>{membership && <small>{membership}</small>}
       </div>
     </Link>
     {(led || club.status !== 'active') && <div className="student-club-card-status">
@@ -73,7 +73,7 @@ export function StudentClubHero({ club, membershipLink }: { club: Club; membersh
       <div className="student-club-hero-copy">
         <div><h2>{club.name}</h2><StudentClubStatus status={club.status} /></div>
         <p className="clubs-description">{club.description}</p>
-        {membershipLink && <Link to={`/clubs/${club.id}/about`} className="student-club-text-link">View membership<ChevronRight size={16} aria-hidden="true" /></Link>}
+        {membershipLink && <Link to={`/clubs/${club.id}/about`} className="student-club-text-link">View membership</Link>}
       </div>
     </div>
   </header>

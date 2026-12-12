@@ -1,3 +1,4 @@
+import MessageAction from '../messaging/MessageAction'
 import { useConfirmation } from '../ui/useConfirmation'
 import { RefreshCw, UserMinus, Contact } from 'lucide-react'
 import { ContextMenu, type ContextAction } from '../ui/ContextMenu'
@@ -46,9 +47,9 @@ function MemberDetails({ clubId, memberId, path }: { clubId: string; memberId: s
   </section>
 }
 
-function MemberGroup({ clubId, role, label, latest, selectedId, revision, busy, remove, path }: {
+function MemberGroup({ clubId, role, label, latest, selectedId, revision, busy, remove, path, actor, representative, management, hasLeader }: {
   clubId: string; role: DirectoryRole; label: string; latest: boolean; selectedId: string | null
-  revision: number; busy: boolean; path: string; remove: (member: RoleMember) => void
+  revision: number; busy: boolean; path: string; actor: string; representative: boolean; management: boolean; hasLeader: boolean; remove: (member: RoleMember) => void
 }) {
   const [page, setPage] = useState(0)
   const [retry, setRetry] = useState(0)
@@ -73,7 +74,7 @@ function MemberGroup({ clubId, role, label, latest, selectedId, revision, busy, 
                 <VisualAvatar name={member.full_name} />
                 <div className="clubs-member-identity"><strong>{name}</strong><small>{member.position_label}</small></div>
               </div>
-              <ContextMenu label={`Actions for ${name}`} actions={actions} />
+              <div className="clubs-actions">{member.member_uuid!==actor && (representative || member.role_kind==='leader' || (hasLeader && member.role_kind==='officer')) && <MessageAction kind="club" subject={clubId} contact={member.member_uuid} scope={management?'club':'student'} iconOnly label={'Message '+name} />}<ContextMenu label={`Actions for ${name}`} actions={actions} /></div>
             </li>
           })}
         </ul>
@@ -83,8 +84,8 @@ function MemberGroup({ clubId, role, label, latest, selectedId, revision, busy, 
   )
 }
 
-function MemberDirectory({ clubId, canManage, showRestrictions, path }: {
-  clubId: string; canManage: boolean; showRestrictions: boolean; path: string
+function MemberDirectory({ clubId, canManage, showRestrictions, path, actor, representative, management, hasLeader }: {
+  clubId: string; canManage: boolean; showRestrictions: boolean; path: string; actor: string; representative: boolean; management: boolean; hasLeader: boolean
 }) {
   const [restrictions, setRestrictions] = useState(showRestrictions && canManage)
   const [latest, setLatest] = useState(true)
@@ -148,7 +149,7 @@ function MemberDirectory({ clubId, canManage, showRestrictions, path }: {
         <ClubMemberSearch key={canManage ? 'management' : 'readonly'} clubId={clubId} revision={revision} busy={action.busy} canManage={canManage} select={setSelectedId} />
       </div>
       <div className="club-member-groups">{memberGroups.map(([role, label]) => (
-        <MemberGroup key={role + ':' + latest + ':' + selectedId} {...{ clubId, role, label, latest, selectedId, revision, remove, path }} busy={action.busy} />
+        <MemberGroup key={role + ':' + latest + ':' + selectedId} {...{ clubId, role, label, latest, selectedId, revision, remove, path, actor, representative, management, hasLeader }} busy={action.busy} />
       ))}</div>
     </>}
   </>
@@ -176,7 +177,7 @@ export default function ClubMembers({ userId, management = false }: { userId: st
     <section className="section-card clubs-card club-management-surface student-club-members">
       <h2>{club.name} members</h2>
       {memberId ? <MemberDetails clubId={clubId} memberId={memberId} path={path} /> :
-        <MemberDirectory key={String(permissions.manage_members)} clubId={clubId} path={path} canManage={permissions.manage_members}
+        <MemberDirectory key={String(permissions.manage_members)} clubId={clubId} path={path} canManage={permissions.manage_members} actor={userId} representative={permissions.can_post} management={management} hasLeader={!!club.leader_id}
           showRestrictions={searchParams.get('view') === 'restrictions'} />}
     </section>
   )

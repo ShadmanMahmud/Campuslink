@@ -14,7 +14,7 @@ const membershipLabels = {
   not_a_member: 'Not a member.',
 }
 
-export default function InvitationForm({ clubId, duration, fee, busy, membershipRevision, onIssue, onClose }: {
+export default function InvitationForm({ clubId, duration, fee, busy, membershipRevision, onIssue, onClose, initialCandidate }: {
   clubId: string
   duration: number
   fee: number
@@ -22,11 +22,12 @@ export default function InvitationForm({ clubId, duration, fee, busy, membership
   membershipRevision: number
   onIssue: (candidate: InviteCandidate, purpose: InvitePurpose, renewalMonths: number | null) => void
   onClose: () => void
+  initialCandidate?: InviteCandidate
 }) {
   const [mode, setMode] = useState<InviteMode>('name')
   const [input, setInput] = useState('')
   const [exact, setExact] = useState('')
-  const [selected, setSelected] = useState<InviteCandidate>()
+  const [selected, setSelected] = useState(initialCandidate)
   const [customDuration, setCustomDuration] = useState<string>()
   const [revision, setRevision] = useState(0)
   const [eligibilityRetry, setEligibilityRetry] = useState(0)
