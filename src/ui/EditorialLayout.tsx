@@ -19,15 +19,17 @@ export function VisualCard({ title, icon, wide = false, tone = 'default', childr
   </section>
 }
 
-export function EditorialHeader({ title, metadata, media }: {
+export function EditorialHeader({ title, metadata, media, supporting }: {
   title: string
   metadata?: ReactNode
+  supporting?: ReactNode
   media?: ReactNode
 }) {
   return <header className="cl-editorial-header">
     <div className="cl-editorial-heading">
       {metadata && <p>{metadata}</p>}
       <h1>{title}</h1>
+      {supporting && <p>{supporting}</p>}
     </div>
     {media}
   </header>

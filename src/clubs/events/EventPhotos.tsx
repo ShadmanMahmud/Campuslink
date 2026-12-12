@@ -41,8 +41,8 @@ function EventImageRequest({ path, editorial, alt }: { path: string; editorial: 
   return error ? <p>{error}</p> : url ? <img className="event-photo" src={url} alt={alt} loading="lazy" /> : <p role="status">Loading Event image…</p>
 }
 type PhotoSource = { eventId: string; planId?: never } | { planId: string; eventId?: never }
-export function EventPhotos({ eventId, planId, coverOnly = false, editorial = false, allowPhoto = true }: PhotoSource & {
-  coverOnly?: boolean; editorial?: boolean; allowPhoto?: boolean
+export function EventPhotos({ eventId, planId, coverOnly = false, editorial = false, allowPhoto = true, omitEmpty = false }: PhotoSource & {
+  coverOnly?: boolean; editorial?: boolean; allowPhoto?: boolean; omitEmpty?: boolean
 }) {
   const focus = useClubRefresh()
   const load = useCallback(async (signal: AbortSignal) => {
@@ -51,6 +51,8 @@ export function EventPhotos({ eventId, planId, coverOnly = false, editorial = fa
     catch (e) { if (missing(e)) return []; throw e }
   }, [allowPhoto, eventId, planId])
   const read = useAsyncLoad(load, 'Event photos unavailable.', focus.revision)
+  if (omitEmpty && !read?.data?.length) return null
+  if (editorial && omitEmpty && read?.data?.[0]) return <EventImage key={read.data[0].image_id} path={read.data[0].path} alt="" />
   if (editorial) return <EventPhotoGallery key={`${eventId}:${focus.revision}`} photos={read?.data ?? []} coverOnly={coverOnly} />
   return <div className={coverOnly ? 'event-cover' : 'event-photo-gallery'}>{read?.data?.slice(0, coverOnly ? 1 : 5).map(p => <EventImage key={`${p.image_id}:${focus.revision}`} path={p.path} />)}</div>
 }

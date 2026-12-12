@@ -19,6 +19,7 @@ export type ListingQuery = {
   category?: string
   sort?: string
   seller?: string
+  status?: Listing['status']
   page: number
 }
 
@@ -27,6 +28,7 @@ export async function browseListings(filters: ListingQuery, signal: AbortSignal)
   if (filters.search?.trim()) query.ilike('title', titlePattern(filters.search))
   if (filters.category) query.eq('category', filters.category)
   if (filters.seller) query.eq('seller_id', filters.seller)
+  if (filters.status) query.eq('status', filters.status)
   if (filters.sort === 'low' || filters.sort === 'high') {
     query.order('price', { ascending: filters.sort === 'low' })
   }
