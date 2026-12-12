@@ -50,7 +50,8 @@ export default function ListingsPage({ userId, mine = false }: { userId: string;
   const [notice, setNotice] = useState<string>(typeof state?.notice === 'string' ? state.notice : '')
   const load = useCallback(
     async (signal: AbortSignal) => {
-      const [listings, sellers] = await Promise.all([browseListings({ search, category, sort, page, seller: mine ? userId : undefined }, signal), getMarketplaceSellers(signal).catch(() => [])])
+      const listings = await browseListings({ search, category, sort, page, seller: mine ? userId : undefined }, signal)
+      const sellers = await getMarketplaceSellers(listings.items.map(listing => listing.id), signal).catch(() => [])
       return { ...listings, sellers }
     },
     [search, category, sort, page, mine, userId],
@@ -98,9 +99,8 @@ export default function ListingsPage({ userId, mine = false }: { userId: string;
     setError('')
     setNotice('')
     try {
-      const cleaned = await deleteListing(userId, listing.id)
+      await deleteListing(userId, listing.id)
       setNotice('Listing deleted.')
-      if (!cleaned) setError('Some listing photos could not be cleaned up.')
       if (page > 0 && result?.data?.items.length === 1) setPage(page - 1)
       setRevision((value) => value + 1)
     } catch (failure) {

@@ -38,10 +38,22 @@ try {
   await a.query(await readFile('supabase/tests/disposable_club_bootstrap.sql','utf8'))
   for(const file of migrations.filter(file=>file<='20261126000300_club_event_participation.sql'))await install(a,file)
   await a.query(`create role supabase_auth_admin;
-    alter table public.profiles add column course text,add column university text;
+    alter table public.profiles add column course text,add column university text,add column email text,
+      add column created_at timestamptz default now();
+    alter table storage.objects add column owner uuid,add column owner_id text,
+      add column created_at timestamptz not null default now();
+    insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
+      values ('marketplace-images','marketplace-images',false,5242880,array['image/jpeg','image/png','image/webp'])
+      on conflict (id) do nothing;
     create table public.marketplace_listings(id uuid primary key,seller_id uuid,title text,price numeric,status text,
-      image_paths text[],description text,category text,item_condition text,created_at timestamptz default clock_timestamp());`)
-  for(const prefix of ['20261212000100','20261212000200','20261212000300','20261212000400','20261212000500','20261212000600']) await install(a,prefix)
+      image_paths text[] not null default '{}',description text,category text,item_condition text,is_negotiable boolean,
+      created_at timestamptz default clock_timestamp());
+    alter table public.marketplace_listings enable row level security;
+    create function public.get_marketplace_sellers() returns table(id uuid,full_name text,university text)
+      language sql stable security definer set search_path='' as $marketplace$select p.id,p.full_name,p.university from public.profiles p
+      where campuslink_private.is_verified_student() and exists(select from public.marketplace_listings l where l.seller_id=p.id)$marketplace$;`)
+  await install(a,'20261205000000')
+  for(const prefix of ['20261212000100','20261212001000','20261212001100','20261212000200','20261212000300','20261212000400','20261212000500','20261212000600']) await install(a,prefix)
   const [admin,leader,officer,member,guest,club,item,announcement,question]=Array.from({length:9},randomUUID)
   for(const id of [admin,leader,officer,member,guest]){
     await a.query("insert into auth.users values($1,$2,clock_timestamp())",[id,id+'@sd.taylors.edu.my'])

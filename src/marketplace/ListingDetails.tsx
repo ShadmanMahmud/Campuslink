@@ -16,7 +16,7 @@ export default function ListingDetails({ userId }: { userId: string }) {
   const load = useCallback(async (signal: AbortSignal) => {
     const listing = await getListing(listingId, signal)
     if (!listing) return null
-    const seller = await getSeller(listing.seller_id, signal).catch(() => null)
+    const seller = await getSeller(listing.id, listing.seller_id, signal).catch(() => null)
     return { listing, seller }
   }, [listingId])
   const [revision, setRevision] = useState(0)

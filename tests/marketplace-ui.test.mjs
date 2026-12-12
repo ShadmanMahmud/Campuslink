@@ -119,11 +119,46 @@ const photoField=host.querySelector('[name=photos]');await choose(photoField,Arr
 await act(async()=>root.unmount());await window.happyDOM.abort()
 // Real API code against a transport mock: preserve seller projection and owner filters.
 let verified=true;const queryCalls=[]
-globalThis.__marketContract={storage:{from(){return {}}},auth:{async getUser(){return {data:{user:{id:seller,email:'student@sd.taylors.edu.my',email_confirmed_at:verified?'confirmed':null}},error:null}}},rpc(name){assert.equal(name,'get_marketplace_sellers');return {async abortSignal(){return {data:[{id:seller,full_name:' Student Seller ',university:"Taylor's University",email:'never expose'}],error:null}}}},from(name){assert.equal(name,'marketplace_listings');const query={};for(const method of ['select','eq','ilike','order','range','update','delete'])query[method]=(...args)=>{queryCalls.push([method,...args]);return query};query.single=async()=>({data:{...row,image_paths:[]},error:null});query.abortSignal=async()=>({data:[],error:null});return query}}
+globalThis.__marketContract={storage:{from(){return {}}},auth:{async getUser(){return {data:{user:{id:seller,email:'student@sd.taylors.edu.my',email_confirmed_at:verified?'confirmed':null}},error:null}}},rpc(name,args){assert.equal(name,'get_marketplace_sellers_for_listings');assert.deepEqual(args,{p_listings:[id]});return {async abortSignal(){return {data:[{id:seller,full_name:' Student Seller ',university:"Taylor's University",email:'never expose'}],error:null}}}},from(name){assert.equal(name,'marketplace_listings');const query={};for(const method of ['select','eq','ilike','order','range','update','delete'])query[method]=(...args)=>{queryCalls.push([method,...args]);return query};query.single=async()=>({data:{...row,image_paths:[]},error:null});query.abortSignal=async()=>({data:[],error:null});return query}}
 const apiCompile=frontendLoader({'/lib/supabase.ts':'export const supabase=globalThis.__marketContract'})
 const actual=await import(await apiCompile('src/marketplace/marketplaceApi.ts'))
 const signal=new AbortController().signal
-assert.deepEqual(await actual.getMarketplaceSellers(signal),[{id:seller,fullName:'Student Seller',university:"Taylor's University"}])
+assert.deepEqual(await actual.getMarketplaceSellers([id,id],signal),[{id:seller,fullName:'Student Seller',university:"Taylor's University"}])
 await actual.browseListings({search:'Book',category:'Textbooks',sort:'low',page:2},signal);assert.ok(queryCalls.some(c=>c[0]==='range'&&c[1]===48&&c[2]===72));assert.ok(queryCalls.some(c=>c[0]==='ilike'&&c[1]==='title'));assert.ok(queryCalls.some(c=>c[0]==='eq'&&c[1]==='category'))
+assert.equal((await actual.getSeller(id,seller,signal)).id,seller)
+assert.deepEqual(await actual.getMarketplaceSellers(['invalid'],signal),[])
 queryCalls.length=0;await actual.updateListing(seller,id,{status:'Sold'});assert.ok(queryCalls.some(c=>c[0]==='eq'&&c[1]==='seller_id'&&c[2]===seller));queryCalls.length=0;verified=false;await assert.rejects(actual.updateListing(seller,id,{status:'Sold'}),/verify your student session/);await assert.rejects(actual.deleteListing(seller,id),/verify your student session/);assert.equal(queryCalls.length,0)
+
+const uploads=[]
+let mutationResult, createPayload, uploadFailure
+const marketContract=globalThis.__marketContract
+marketContract.storage.from=()=>({
+  async upload(path,_file,options){uploads.push({path,options});return {error:uploadFailure}},
+  async remove(){assert.fail('The browser must not remove Marketplace objects')},
+})
+const fromMarketplace=marketContract.from
+marketContract.from=name=>{
+  const query=fromMarketplace(name)
+  query.insert=payload=>{createPayload=payload;return query}
+  query.single=async()=>mutationResult
+  return query
+}
+const hardenedCompile=frontendLoader({
+  '/lib/supabase.ts':'export const supabase=globalThis.__marketContract',
+  '/profile/studentProfile.ts':'export async function loadStudentProfile(id){return {id}}',
+})
+const hardened=await import(await hardenedCompile('src/marketplace/marketplaceApi.ts'))
+const fields={title:'Lab workbook',description:'Useful workbook',price:12,is_negotiable:false,category:'Textbooks',item_condition:'Good'}
+mutationResult={data:{id},error:null,status:201}
+assert.equal(await hardened.createListing(seller,fields,[photo('cover.jpg')]),id)
+assert.equal(Object.hasOwn(createPayload,'status'),false)
+assert.deepEqual(createPayload.image_paths,[uploads[0].path])
+assert.equal(uploads[0].options.upsert,false)
+mutationResult={data:null,error:{code:'PGRST116'},status:503}
+await assert.rejects(hardened.createListing(seller,fields,[photo('cover.jpg')]),/Check My Listings/)
+uploadFailure={statusCode:'409'}
+await assert.rejects(hardened.createListing(seller,fields,[photo('cover.jpg')]),/Could not upload/)
+verified=true
+mutationResult={data:{id},error:null,status:200}
+assert.equal(await hardened.deleteListing(seller,id),id)
 console.log('PASS Marketplace browse/search keyboard/filter/paging, seller display, owner controls, status/delete confirmation, create/edit/photo previews, dirty cancel/reload, errors and privacy (mocked APIs)')

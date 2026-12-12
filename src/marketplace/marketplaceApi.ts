@@ -51,8 +51,10 @@ export async function getListing(id: string, signal: AbortSignal, sellerId?: str
   return data as Listing | null
 }
 
-export async function getMarketplaceSellers(signal: AbortSignal) {
-  const { data, error } = await supabase.rpc('get_marketplace_sellers').abortSignal(signal)
+export async function getMarketplaceSellers(listingIds: string[], signal: AbortSignal) {
+  const ids = [...new Set(listingIds.filter(id => uuid.test(id)))]
+  if (!ids.length) return []
+  const { data, error } = await supabase.rpc('get_marketplace_sellers_for_listings', { p_listings: ids }).abortSignal(signal)
   if (error || !Array.isArray(data)) return []
   return data.filter(row => typeof row?.id === 'string').map(row => ({
     id: row.id as string,
@@ -60,8 +62,8 @@ export async function getMarketplaceSellers(signal: AbortSignal) {
     university: typeof row.university === 'string' ? row.university.trim() : '',
   }))
 }
-export async function getSeller(id: string, signal: AbortSignal) {
-  return (await getMarketplaceSellers(signal)).find(seller => seller.id === id) ?? null
+export async function getSeller(listingId: string, sellerId: string, signal: AbortSignal) {
+  return (await getMarketplaceSellers([listingId], signal)).find(seller => seller.id === sellerId) ?? null
 }
 
 export async function suggestListingTitles(search: string, category: string, signal: AbortSignal) {
@@ -96,16 +98,6 @@ export function safePhotoPaths(sellerId: string, paths: string[] | null): string
   return [...new Set(valid)].slice(0, maxPhotos)
 }
 
-async function removePhotos(paths: string[]) {
-  if (paths.length === 0) return true
-  try {
-    const { data, error } = await photos.remove(paths)
-    return !error && data.length === paths.length
-  } catch {
-    return false
-  }
-}
-
 export async function createListing(expectedId: string, fields: ListingFields, files: File[], onPhotoUploaded?: (completed: number) => void) {
   validatePhotos(files)
   let sellerId: string
@@ -120,24 +112,17 @@ export async function createListing(expectedId: string, fields: ListingFields, f
   try {
     for (const file of files) {
       const path = `${sellerId}/${crypto.randomUUID()}.${imageExtensions.get(file.type)}`
-      attemptedPaths.push(path)
       const { error } = await photos.upload(path, file, { contentType: file.type, upsert: false })
-      if (error) {
-        // A conflicting object predates this upload and must never be removed.
-        if (error.statusCode === '409' || error.statusCode === '400') attemptedPaths.pop()
-        throw error
-      }
+      if (error) throw error
+      attemptedPaths.push(path)
       onPhotoUploaded?.(attemptedPaths.length)
     }
   } catch {
-    const cleaned = await removePhotos(attemptedPaths)
-    throw new MarketplaceError(cleaned
-      ? 'Could not upload your photos. Please try again.'
-      : 'Photo upload failed and some uploads could not be cleaned up.')
+    throw new MarketplaceError('Could not upload your photos. Please try again.')
   }
 
   const { data, error, status } = await listings()
-    .insert({ ...fields, seller_id: sellerId, status: 'Available', image_paths: attemptedPaths })
+    .insert({ ...fields, seller_id: sellerId, image_paths: attemptedPaths })
     .select('id')
     .single()
   if (!error) return data.id as string
@@ -145,10 +130,7 @@ export async function createListing(expectedId: string, fields: ListingFields, f
   if (status === 0 || status >= 500 || error.code === 'PGRST116') {
     throw new MarketplaceError('Could not confirm the listing was created. Check My Listings before retrying. Uploaded photos were kept to avoid breaking a listing that may have been saved.')
   }
-  const cleaned = await removePhotos(attemptedPaths)
-  throw new MarketplaceError(cleaned
-    ? 'Could not create the listing. Check your details and try again.'
-    : 'Could not create the listing. Some uploaded photos could not be cleaned up.')
+  throw new MarketplaceError('Could not create the listing. Check your details and try again.')
 }
 
 async function verifySeller(expectedId: string) {
@@ -169,24 +151,7 @@ export async function updateListing(expectedId: string, id: string, fields: Part
 export async function deleteListing(expectedId: string, id: string) {
   const sellerId = await verifySeller(expectedId)
   const { data, error } = await listings()
-    .delete().eq('id', id).eq('seller_id', sellerId).select('image_paths').single()
+    .delete().eq('id', id).eq('seller_id', sellerId).select('id').single()
   if (error) throw error
-
-  const paths = safePhotoPaths(sellerId, data.image_paths)
-  if (!data.image_paths?.length) return true
-  if (!paths.length) return false
-
-  // Leave photos referenced by a different listing in place.
-  try {
-    const unreferenced = []
-    for (const path of paths) {
-      const { data, error } = await listings().select('id').contains('image_paths', [path]).limit(1)
-      if (error) return false
-      if (!data.length) unreferenced.push(path)
-    }
-    const cleaned = await removePhotos(unreferenced)
-    return cleaned && paths.length === new Set(data.image_paths).size
-  } catch {
-    return false
-  }
+  return data.id as string
 }

@@ -44,8 +44,13 @@ export async function browseListings(filters: ListingQuery, signal: AbortSignal)
   return { items, hasNext: false }
 }
 
-export async function getMarketplaceSellers() { return sellers }
-export async function getSeller(id: string) { return sellers.find(row => row.id === id) ?? null }
+export async function getMarketplaceSellers(listingIds: string[]) {
+  const owners = new Set(records.filter(record => listingIds.includes(record.id)).map(record => record.seller_id))
+  return sellers.filter(seller => owners.has(seller.id))
+}
+export async function getSeller(listingId: string, sellerId: string) {
+  return (await getMarketplaceSellers([listingId])).find(seller => seller.id === sellerId) ?? null
+}
 export async function suggestListingTitles(term: string, category: string, signal: AbortSignal) {
   return (await browseListings({ search: term, category, page: 0 }, signal)).items.map(record => record.title)
 }
@@ -65,7 +70,7 @@ export async function deleteListing(user: string, id: string) {
   const index = records.findIndex(record => record.id === id && record.seller_id === user)
   if (index < 0) throw Error('Local fixture denied')
   records.splice(index, 1)
-  return true
+  return id
 }
 export async function createListing(user: string, fields: ListingFields, files: File[], onPhotoUploaded?: (count: number) => void) {
   for (let index = 0; index < files.length; index++) {
