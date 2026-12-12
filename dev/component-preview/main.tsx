@@ -126,7 +126,7 @@ if (import.meta.env.DEV && import.meta.env.MODE === 'component-preview' && locat
   const fixture = params.get('fixture')
   const authEntry = params.get('mode') === 'signup' ? '/signup' : '/login'
   const marketplacePaths: Record<string, string> = { details: '/' + previewListing, new: '/new', edit: '/' + previewListing + '/edit', mine: '/mine' }
-  const initialEntry = view === 'prototype-batch-2' ? batch2Path(params,restrictedClub) : view === 'prototype-completion' ? completionPreviewPath(params.get('surface'),params.get('question')) : view === 'auth'
+  const initialEntry = (view === 'prototype-batch-2' || view === 'prototype-batch-3') ? batch2Path(params,restrictedClub) : view === 'prototype-completion' ? completionPreviewPath(params.get('surface'),params.get('question')) : view === 'auth'
     ? authEntry + (fixture === 'expired' ? '#error=access_denied' : '')
     : view === 'marketplace' ? '/marketplace' + (marketplacePaths[params.get('surface') ?? ''] ?? '')
       : view === 'clubs' ? clubPreviewPath(params.get('surface'))
@@ -137,7 +137,7 @@ if (import.meta.env.DEV && import.meta.env.MODE === 'component-preview' && locat
             : view === 'profile' ? '/profile' : '/'
   createRoot(document.getElementById('root')!).render(
     <MemoryRouter initialEntries={[initialEntry]}>
-      {view === 'prototype-completion' || view === 'prototype-batch-2' ? <App /> : view === 'home' ? <HomePreview /> : view === 'profile' ? <ProfilePreview /> :
+      {view === 'prototype-completion' || view === 'prototype-batch-2' || view === 'prototype-batch-3' ? <App /> : view === 'home' ? <HomePreview /> : view === 'profile' ? <ProfilePreview /> :
         view === 'auth' ? <AuthPreview fixture={fixture} /> :
         view === 'marketplace' ? <MarketplacePreview /> : view === 'clubs' ? <ClubsPreview /> :
           view === 'management' ? <ClubsPreview management /> :

@@ -12,26 +12,7 @@ process.chdir(path.resolve(__dirname, '../..'))
 ;(async () => {
   const db = await PGlite.create({ extensions: { btree_gist } })
   try {
-    await db.exec(`
-      create role anon; create role authenticated; create role service_role;
-      create schema auth; create schema storage;
-      create table auth.users(id uuid primary key, email text, email_confirmed_at timestamptz);
-      create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
-      create function auth.role() returns text language sql stable as $$select current_setting('request.jwt.claim.role',true)$$;
-      grant usage on schema auth to authenticated;
-      create table public.profiles(id uuid primary key, full_name text, student_id text);
-      alter table public.profiles enable row level security;
-      grant select on public.profiles to authenticated;
-      create policy own_profile on public.profiles for select to authenticated using(id=auth.uid());
-      create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
-      create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text,metadata jsonb,unique(bucket_id,name));
-      alter table storage.objects enable row level security;
-      grant usage on schema storage to authenticated,anon;
-      grant select,insert,update,delete on storage.objects to authenticated,anon;
-      create function storage.operation() returns text language sql stable as $$select current_setting('storage.operation',true)$$;
-      create function storage.allow_only_operation(text) returns boolean language sql stable as $$select coalesce(regexp_replace(current_setting('storage.operation',true),'^storage[.]','')=regexp_replace($1,'^storage[.]',''),false)$$;
-      create function storage.allow_any_operation(text[]) returns boolean language sql stable as $$select exists(select 1 from unnest($1) op where storage.allow_only_operation(op))$$;
-    `)
+    await db.exec(fs.readFileSync('supabase/tests/disposable_club_bootstrap.sql','utf8'))
     if (preinstalledExtensionSchema === 'public') {
       await db.exec('create extension btree_gist with schema public')
       console.log('CHECK btree_gist preinstalled in public (alternate hosted configuration)')
@@ -479,6 +460,23 @@ process.chdir(path.resolve(__dirname, '../..'))
         await db.exec(fs.readFileSync('supabase/tests/'+name,'utf8'))
         console.log('PASS after identity photo migrations',name)
       }
+    }
+    if (process.env.CAMPUSLINK_TEST_BATCH3 === '1') {
+      if (process.env.CAMPUSLINK_TEST_MESSAGING !== '1' || process.env.CAMPUSLINK_TEST_EVENT_EXECUTION !== '1')
+        throw Error('Enable the Messaging and Event execution fixtures before Batch 3.')
+      await db.exec(`reset role; alter table public.profiles add column university text;
+        alter table public.marketplace_listings add column description text,add column category text,
+          add column item_condition text,add column created_at timestamptz default clock_timestamp();`)
+      const preflight=(await db.exec(fs.readFileSync('supabase/diagnostics/preflight_prototype_batch_3.sql','utf8'))).flatMap(result=>result.rows)
+      assert.equal(preflight.find(row=>row.check_name==='Overall')?.exists_now,true,JSON.stringify(preflight.filter(row=>row.exists_now===false)))
+      for (const prefix of ['20261212000200','20261212000600','20261212000700','20261212000800','20261212000900']) {
+        const name=fs.readdirSync('supabase/migrations').find(entry=>entry.startsWith(prefix))
+        await db.exec(fs.readFileSync('supabase/migrations/'+name,'utf8'))
+      }
+      await db.exec(fs.readFileSync('supabase/tests/prototype_batch_3.sql','utf8'))
+      const checks=(await db.exec(fs.readFileSync('supabase/diagnostics/verify_prototype_batch_3.sql','utf8'))).flatMap(result=>result.rows)
+      assert.equal(checks.find(row=>row.check_name==='Overall')?.passed,true,JSON.stringify(checks))
+      console.log('PASS Batch 3 capabilities, retry binding, administrator-only projections and audit coverage')
     }
     console.log('NOTE: PGlite is serialized; independent-session lock races require native PostgreSQL later.')
   } finally { await db.close() }

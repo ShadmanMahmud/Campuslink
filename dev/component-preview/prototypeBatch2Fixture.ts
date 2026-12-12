@@ -12,7 +12,8 @@ export function batch2Path(params:URLSearchParams,club:string) {
     inbox:'/messages',conversation:'/messages?thread='+batchPrivateId,group:'/messages?thread='+club,
     visitor:'/clubs/'+club,contacts:'/clubs/'+club,member:'/clubs/'+club,members:'/clubs/'+club+'/members',
     'admin-inbox':'/clubs/admin/messages','admin-compose':'/clubs/admin/messages',
-    'admin-reports':'/clubs/admin/messages?view=reports','announcement-editor':'/clubs/admin/university-announcements/new',
+    'admin-reports':'/clubs/admin/messages?view=reports','admin-students':'/clubs/admin/students',
+    'admin-student':'/clubs/admin/students/'+studentId,'admin-marketplace':'/clubs/admin/marketplace/'+batchListingId,'admin-audit':'/clubs/admin/audit','announcement-editor':'/clubs/admin/university-announcements/new',
     busy:'/',quiet:'/',
   }
   return paths[params.get('surface')??'']??'/messages'
@@ -44,12 +45,38 @@ export function batch2Responses(params:URLSearchParams,club:string,actor:string)
   }
   const published=[{id:'18200000-0000-4000-8000-000000000006',title:'Library study spaces during assessment week',status:'published',
     body:'Additional group study spaces are available at the library this week. Reserve a room through the library booking system.',version:1,created_at:moment(120),published_at:moment(120)}]
+  const students=[
+    {id:studentId,name:'Maya Chen',student_id:'SYN-104',course:'Data Science',university:'Taylor’s University',
+      email:'fixture104@sd.taylors.edu.my',account_state:'verified',can_message:true},
+    {id:otherThread,name:'Amir Rahman',student_id:'SYN-218',course:'Computer Science',account_state:'verified',can_message:true},
+    {id:batchPrivateId,name:'Hana Tan',student_id:'SYN-502',course:null,account_state:'incomplete',can_message:false},
+    {id:adminThread,name:'Ravi Lim',student_id:null,course:null,account_state:'unverified',can_message:false},
+  ]
   const contact={id:studentId,name:'Nadia Lim',role:'Club Leader',can_message:true}
   const ok=(data:unknown)=>({data,error:null})
   const err=(code:string)=>({data:null,error:{code}})
   return (name:string,args:Record<string,unknown>)=>{
     switch(name) {
       case 'get_my_clubs_admin_status':return ok(moderator)
+      case 'campuslink_admin_students':return moderator?ok(students.filter(row=>!args.p_id || row.id===args.p_id)
+        .filter(row=>(!args.p_course||row.course===args.p_course)&&((row.name??'').toLowerCase().includes(String(args.p_search??'').toLowerCase())||row.student_id===args.p_search))
+        .map(row=>({...row,email:args.p_id?row.email:null}))):err('42501')
+      case 'campuslink_admin_programmes':return moderator?ok(['Computer Science','Data Science']):err('42501')
+      case 'campuslink_admin_marketplace':return moderator?ok([{id:batchListingId,title:'Scientific calculator',seller_id:studentId,seller_name:'Maya Chen',
+        status:'Available',price:55,category:'Electronics',item_condition:'Good',created_at:moment(250),
+        description:args.p_id?'Programmable scientific calculator with protective case. All keys and the display are working. Local pickup on campus.':null,
+        image_paths:[studentId+'/calculator.png']} ]):err('42501')
+      case 'campuslink_admin_audit':return moderator?ok([
+        {key:'audit-synthetic-1',category:'Announcements',action:'University announcement updated',entity:'Library study spaces during assessment week',
+          actor:'Aisha Tan',recorded_at:moment(120),outcome:'Published',destination:'/clubs/admin/university-announcements/'+published[0].id},
+        {key:'audit-synthetic-2',category:'Events',action:'Event revision published',entity:'Trail Skills Workshop',actor:'Nadia Lim',
+          recorded_at:moment(190),outcome:'Revision activated',destination:'/clubs/admin/events'},
+        {key:'audit-synthetic-3',category:'Leadership',action:'Leadership nomination',entity:'Campus Hiking Club',actor:'Aisha Tan',
+          recorded_at:moment(230),outcome:'Accepted',destination:'/clubs/admin/clubs'}
+      ].filter(row=>!args.p_category || row.category===args.p_category)):err('42501')
+      case 'campuslink_club_message_targets':return ok((args.p_members as string[]).filter(id=>id.endsWith('000002')||id.endsWith('000003')))
+      case 'campuslink_home_club_posts':return ok(quiet?[]:[{post_id:batchPrivateId,club_id:club,title:'Saturday trail briefing',
+        body:'Bring water and meet at the Student Centre before the practice walk.',club_name:'Campus Hiking Club',created_at:moment(140)}])
       case 'campuslink_message_inbox': {
         const list=args.p_scope==='administrator'?[official]:args.p_scope==='club'?[group,clubThread]:threads
         const matches=list.filter(t=>String(args.p_filter)==='unread'?t.unread:true)
@@ -91,8 +118,12 @@ export function batch2Responses(params:URLSearchParams,club:string,actor:string)
       case 'get_my_club_events':
       case 'get_club_event_images':return ok([])
       case 'get_my_club_officer_appointments':
-      case 'get_my_club_leadership_invitations':
-      case 'get_my_club_event_notifications':
+      case 'get_my_club_leadership_invitations':return quiet?ok([]):undefined
+      case 'get_my_club_event_notifications':return quiet?ok([]):surface==='busy'?ok([{
+        notification_id:otherThread,event_id:adminThread,status:'cancelled',notice:'The field briefing was cancelled.',
+        effective_at:moment(12_000),event:{current_status_unavailable:false,event_id:adminThread,club_id:club,club_name:'Campus Hiking Club',
+          title:'November field briefing',status:'cancelled',essential_only:true,historical_details_unavailable:true},
+      }]):undefined
       case 'discover_club_events':return quiet?ok([]):undefined
       case 'list_academic_questions':return quiet?ok([]):undefined
       default:return undefined

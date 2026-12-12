@@ -34,7 +34,7 @@ const managementParams = new URLSearchParams(location.search)
 const adminScenario = managementParams.get('fixture') ?? 'administrator'
 export const adminFixture = managementParams.get('view') === 'administrator' ? createAdminFixture(adminScenario) : null
 const management = managementParams.get('view') === 'management' ? createManagementFixture(managementParams.get('fixture')) : null
-const batch2 = managementParams.get('view') === 'prototype-batch-2'
+const batch2 = ['prototype-batch-2','prototype-batch-3'].includes(managementParams.get('view')??'')
 const completion = batch2 || managementParams.get('view') === 'prototype-completion' ? createPrototypeCompletionFixture(managementParams) : null
 const batch2Rpc = batch2 && completion ? batch2Responses(managementParams,restrictedClub,completion.profile().id) : null
 export const managedReview = management?.review
