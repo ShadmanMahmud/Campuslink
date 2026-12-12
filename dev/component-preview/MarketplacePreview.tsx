@@ -10,7 +10,7 @@ export function MarketplacePreview() {
   return <div className="workspace-shell" data-workspace="student" data-sidebar="expanded">
     <header className="workspace-header">
       <Link className="wordmark" to="/marketplace"><CampusBrand /></Link>
-      <AccountMenu studentWorkspace pathname={pathname} verifiedStudent profileName="Aisha Tan" onWorkspaceChange={() => {}}>{null}</AccountMenu>
+      <AccountMenu pathname={pathname} verifiedStudent profileName="Aisha Tan" onWorkspaceChange={() => {}}>{null}</AccountMenu>
     </header>
     <nav className="workspace-navigation" aria-label="Campus sections">
       {studentDestinations.map(({ to, label, mobileLabel, icon: Icon }) => <NavLink key={to} end={to === '/'} to={to}

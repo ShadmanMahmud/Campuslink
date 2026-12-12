@@ -20,12 +20,8 @@ const Marketplace = lazy(() => import('./marketplace/Marketplace'))
 const Clubs = lazy(() => import('./clubs/Clubs'))
 const ActivityHub = lazy(() => import('./clubs/events/ActivityHub'))
 const AcademicForums = lazy(() => import('./forums/AcademicForums'))
-
-const sections = [
-  { id: 'marketplace', name: 'Marketplace', description: 'Buy, sell, and swap with fellow students.' },
-  { id: 'events', name: 'Campus Activity', description: 'Find out what’s happening around campus.' },
-  { id: 'messages', name: 'Messages', description: 'Keep in touch with other students.' },
-]
+const UniversityAnnouncements = lazy(() => import('./announcements/UniversityAnnouncements'))
+const Messaging = lazy(() => import('./messaging/Messaging'))
 
 const StudentHome = lazy(() => import('./profile/StudentHome'))
 
@@ -58,18 +54,6 @@ export function RequireStudent({
   }
 
   return <main className="container workspace-loading"><CampusMark /><ResultState kind={session ? 'error' : 'loading'}>{message}</ResultState></main>
-}
-
-function FeaturePage({ name, description }: { name: string; description: string }) {
-  return (
-    <main className="container">
-      <section className="section-card">
-        <h1>{name}</h1>
-        <p>{description}</p>
-        <ResultState kind="empty">Coming soon</ResultState>
-      </section>
-    </main>
-  )
 }
 
 export default function App() {
@@ -169,17 +153,10 @@ export default function App() {
         <Route path="/academic-forums/*" element={<RequireStudent session={session}><Suspense fallback={<RouteLoading label="Loading Academic Forums…" />}>
           <AcademicForums key={studentId} userId={studentId} />
         </Suspense></RequireStudent>} />
-        {sections.filter(({ id }) => id !== 'marketplace' && id !== 'events').map(({ id, name, description }) => (
-          <Route
-            key={id}
-            path={`/${id}`}
-            element={
-              <RequireStudent session={session}>
-                <FeaturePage name={name} description={description} />
-              </RequireStudent>
-            }
-          />
-        ))}
+        <Route path="/announcements/*" element={<RequireStudent session={session}><Suspense fallback={<RouteLoading label="Loading announcements…" />}><UniversityAnnouncements /></Suspense></RequireStudent>} />
+        <Route path="/messages" element={<RequireStudent session={session}><Suspense fallback={<RouteLoading label="Loading messages…" />}>
+          <Messaging scope="student" userId={studentId} />
+        </Suspense></RequireStudent>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>}
       {signedOut && !session && <Toast message="Signed out." dismiss={() => setSignedOut(false)} />}

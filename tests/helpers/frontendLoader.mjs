@@ -5,6 +5,7 @@ import path from 'node:path'
 import { createRequire } from 'node:module'
 import { pathToFileURL } from 'node:url'
 import { transformWithOxc } from 'vite'
+import { parseAst } from 'rolldown/parseAst'
 const require = createRequire(import.meta.url)
 const generated = new Set()
 process.once('exit',()=>{for(const directory of generated){
@@ -30,8 +31,19 @@ export function frontendLoader(overrides = {}) {
     if (override) { await writeFile(output,override[1]);return url }
     let code = (await transformWithOxc(await readFile(file, 'utf8'), file, { jsx: { runtime: 'automatic' } })).code
     code = code.replace(/^import\s+["'][^"']+\.css["'];?\s*$/gm, '')
-    const dependencies = [...code.matchAll(/(?:from\s+|import\(\s*)["']([^"']+)["']/g)].map(m => m[1])
-    for (const dependency of new Set(dependencies)) {
+    const dependencies = []
+    function findImports(node) {
+      if (!node || typeof node !== 'object') return
+      if (['ImportDeclaration','ImportExpression','ExportNamedDeclaration','ExportAllDeclaration'].includes(node.type)
+          && typeof node.source?.value === 'string') dependencies.push(node.source)
+      for (const child of Object.values(node)) {
+        if(Array.isArray(child)) child.forEach(findImports)
+        else if(child?.type) findImports(child)
+      }
+    }
+    findImports(parseAst(code))
+    for (const literal of dependencies.sort((left,right)=>right.start-left.start)) {
+      const dependency = literal.value
       let replacement
       if (dependency.startsWith('.')) {
         const resolved = path.resolve(path.dirname(file), dependency)
@@ -42,7 +54,7 @@ export function frontendLoader(overrides = {}) {
         if (!target) throw Error(`Missing test module: ${resolved}`)
         replacement = await compile(target)
       } else replacement = pathToFileURL(require.resolve(dependency)).href
-      code = code.replaceAll(JSON.stringify(dependency), JSON.stringify(replacement))
+      code = code.slice(0,literal.start) + JSON.stringify(replacement) + code.slice(literal.end)
     }
     await writeFile(output,code)
     return url

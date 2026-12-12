@@ -392,7 +392,7 @@ function PreviewFrame({ children }: { children: ReactNode }) {
   return <div className="workspace-shell" data-workspace={admin ? 'administrator' : 'student'} data-sidebar={admin ? 'hidden' : 'expanded'}>
     <header className="workspace-header">
       <Link className="wordmark" to={admin ? adminForumPath : forumPath}><CampusBrand /></Link>
-      <AccountMenu studentWorkspace={false} pathname={pathname} verifiedStudent={false} profileName={admin ? forumAdmin.name : forumStudent.name}
+      <AccountMenu pathname={pathname} verifiedStudent={false} profileName={admin ? forumAdmin.name : forumStudent.name}
         mode={admin ? 'administrator' : 'student'} onWorkspaceChange={mode => void navigate(mode === 'administrator' ? adminForumPath : forumPath)}>{null}</AccountMenu>
     </header>
     {!admin && <nav className="workspace-navigation" aria-label="Campus sections">

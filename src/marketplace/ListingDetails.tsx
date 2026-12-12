@@ -1,3 +1,4 @@
+import MessageAction from '../messaging/MessageAction'
 import ListingMenu from './ListingMenu'
 import { useCallback, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
@@ -55,6 +56,7 @@ export default function ListingDetails({ userId }: { userId: string }) {
           <section className="listing-detail-section" aria-label="Seller information">
             <h2>Seller</h2>
             <ListingSeller name={seller?.fullName} university={seller?.university} />
+            {listing.seller_id !== userId && listing.status === 'Available' && <MessageAction kind="marketplace" subject={listing.id} label="Message seller" />}
           </section>
         </div>
       </article>

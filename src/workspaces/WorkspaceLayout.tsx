@@ -98,8 +98,8 @@ function Workspace({ userId, authRevision, profileRevision, accountControls, chi
           </button>}
         </div>
         <div className="workspace-controls">
-          {userId && !limited && (!adminPath || adminWorkspace) && <HeaderMessages to={messagesPath} />}
-          <AccountMenu pathname={pathname} studentWorkspace={!adminPath && !limited} verifiedStudent={!!userId && !limited} profileName={profileName}
+          {userId && !limited && (!adminPath || adminWorkspace) && <HeaderMessages key={messagesPath} to={messagesPath} scope={adminWorkspace ? 'administrator' : management ? 'club' : 'student'} clubId={management?.clubId} />}
+          <AccountMenu pathname={pathname} verifiedStudent={!!userId && !limited} profileName={profileName}
             mode={authorized ? (adminPath ? 'administrator' : 'student') : undefined}
             onWorkspaceChange={mode => navigate(mode === 'administrator' ? '/clubs/admin' : '/')}>
             {accountControls}

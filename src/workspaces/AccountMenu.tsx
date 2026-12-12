@@ -3,11 +3,9 @@ import { Link } from 'react-router-dom'
 import { BadgeCheck, Monitor, UserRound } from 'lucide-react'
 import { VisualAvatar } from '../ui/VisualMedia'
 import { appearances, parseAppearance, useAppearance } from './appearance'
-import { secondaryDestinations } from './workspaceNavigation'
 import type { WorkspaceMode } from './workspacePreference'
 
-export default function AccountMenu({ studentWorkspace, pathname, verifiedStudent, profileName, mode, onWorkspaceChange, children }: {
-  studentWorkspace: boolean
+export default function AccountMenu({ pathname, verifiedStudent, profileName, mode, onWorkspaceChange, children }: {
   pathname: string
   verifiedStudent: boolean
   profileName?: string | null
@@ -69,11 +67,6 @@ export default function AccountMenu({ studentWorkspace, pathname, verifiedStuden
           <option value="administrator">Administrator Mode</option>
         </select>
       </label>}
-      {studentWorkspace && <nav aria-label="More campus sections" className="workspace-secondary">
-        {secondaryDestinations.map(({ to, label, icon: Icon }) => <Link key={to} to={to} aria-current={pathname === to ? 'page' : undefined}>
-          <Icon aria-hidden="true" />{label}
-        </Link>)}
-      </nav>}
       <div className="workspace-account-actions">{children}</div>
     </div>
   </details>

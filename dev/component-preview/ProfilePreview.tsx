@@ -21,7 +21,7 @@ export function ProfilePreview() {
   return <>
     <header className="workspace-header">
       <div className="wordmark"><CampusBrand /></div>
-      <AccountMenu studentWorkspace={mode === 'student'} pathname={pathname} verifiedStudent profileName={profile.full_name}
+      <AccountMenu pathname={pathname} verifiedStudent profileName={profile.full_name}
         mode={mode} onWorkspaceChange={setMode}>
         <button type="button" className="nav-logout" disabled>Log out</button>
       </AccountMenu>

@@ -29,7 +29,7 @@ function PreviewFrame({ actor, adminMode, thread, state, children }: {
     data-sidebar={adminMode ? 'hidden' : 'expanded'} data-chat={thread || undefined}>
     <header className="workspace-header">
       <Link to={adminMode ? adminInbox : inbox} className="wordmark"><CampusBrand /></Link>
-      <AccountMenu studentWorkspace={false} pathname={pathname} verifiedStudent={false} profileName={person(state, actor)?.name}
+      <AccountMenu pathname={pathname} verifiedStudent={false} profileName={person(state, actor)?.name}
         mode={adminMode ? 'administrator' : 'student'} onWorkspaceChange={mode => void navigate(mode === 'administrator' ? adminInbox : inbox)}>{null}</AccountMenu>
     </header>
     {!adminMode && <nav className="workspace-navigation" aria-label="Campus destinations in preview">

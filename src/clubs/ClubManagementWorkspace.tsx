@@ -1,5 +1,5 @@
 import { Building2, CalendarClock, CalendarDays, ChevronDown, ClipboardList, House, Mail, Menu, MessageSquare, PanelLeftClose, PanelLeftOpen, Plus, Settings, ShieldCheck, SquarePen, UserRoundPlus, Users, X } from 'lucide-react'
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { IconButton } from '../ui/CompactControls'
 import { ResultState } from '../ui/InteractionControls'
@@ -14,10 +14,12 @@ import useClubRefresh from './useClubRefresh'
 import ClubManagementEvents from './ClubManagementEvents'
 import './management-workspace.css'
 
+const Messaging = lazy(() => import('../messaging/Messaging'))
+
 export type ManagementPreviews = { messages?: ReactNode; settings?: ReactNode; postApprovals?: ReactNode }
 
-function MenuItems({ access, selected, onSelect, previews }: {
-  access: ManagementAccess; selected: string; onSelect?: () => void; previews?: ManagementPreviews
+function MenuItems({ access, selected, onSelect }: {
+  access: ManagementAccess; selected: string; onSelect?: () => void
 }) {
   const base = '/clubs/' + access.club.id
   const leader = access.role === 'Leader'
@@ -32,8 +34,7 @@ function MenuItems({ access, selected, onSelect, previews }: {
     { id: 'settings', to: base + '/settings', label: 'Club Settings', icon: Settings, show: leader },
   ]
   return <nav className="management-nav" aria-label="Club Management destinations">
-    {items.filter(item => item.show).map(({ id, to, label, icon: Icon }) => id === 'messages' && !previews?.messages ?
-      <span className="management-disabled" key={id} aria-disabled="true" aria-label="Messages, preview only" title="Messages · Preview only"><Icon size={17} aria-hidden="true" /><span>{label}</span><small>Preview</small></span> :
+    {items.filter(item => item.show).map(({ id, to, label, icon: Icon }) =>
       <Link key={id} to={to} aria-current={selected === id ? 'page' : undefined} aria-label={label} title={label} onClick={onSelect}>
         <Icon size={17} aria-hidden="true" /><span>{label}</span></Link>)}
     <Link className="management-exit" to={base}><Building2 size={17} aria-hidden="true" /><span>Club Home</span></Link>
@@ -89,7 +90,7 @@ export default function ClubManagementWorkspace({ userId, clubId, section, expli
     {explicit && section === 'overview' ? <Overview key={clubId} access={access} revision={focus.revision} /> :
       explicit && section === 'members' ? children :
         explicit && section === 'posts' && !access.posts ? <ResultState kind="error">Post management is unavailable for your role.</ResultState> :
-          explicit && section === 'messages' ? previews?.messages ?? <ResultState kind="empty">Messaging is available in the isolated design preview.</ResultState> :
+          explicit && section === 'messages' ? previews?.messages ?? <Suspense fallback={<ResultState kind="loading">Loading messages…</ResultState>}><Messaging scope="club" userId={userId} clubId={clubId} /></Suspense> :
             explicit && section === 'events' ? <ClubManagementEvents key={`${userId}:${clubId}`} userId={userId} clubId={clubId} proposals={access.proposals} /> : children}
     {access.role === 'Leader' && explicit && section === 'posts' && pathname.replace(/\/$/, '').endsWith('/manage/posts') && previews?.postApprovals}
   </Workspace>

@@ -26,7 +26,7 @@ export function AuthPreview({ fixture }: { fixture: string | null }) {
   return <>
     <header className="workspace-header">
       <Link className="wordmark" to="/login"><CampusBrand /></Link>
-      <AccountMenu studentWorkspace={false} verifiedStudent={false} pathname={pathname} onWorkspaceChange={() => {}}>
+      <AccountMenu verifiedStudent={false} pathname={pathname} onWorkspaceChange={() => {}}>
         <div className="workspace-account-links"><Link to="/login">Log in</Link><Link to="/signup">Sign up</Link></div>
       </AccountMenu>
     </header>

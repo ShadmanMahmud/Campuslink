@@ -29,7 +29,7 @@ globalThis.__market={
  async deleteListing(user,key){calls.push(['delete',user,key]);if(!allowed)throw Error('denied');listing=null;return true},
  photos:{async download(){return {data:new File(['jpeg'],'book.jpg',{type:'image/jpeg'}),error:null}}}
 }
-const compile=frontendLoader({'/marketplace/marketplaceApi.ts':`const api=globalThis.__market;export const {searchDelay,browseListings,getMarketplaceSellers,getSeller,suggestListingTitles,safePhotoPaths,getListing,updateListing,createListing,deleteListing,photos}=api`})
+const compile=frontendLoader({ '/messaging/MessageAction.tsx':'export default function MessageAction(){return null}','/marketplace/marketplaceApi.ts':`const api=globalThis.__market;export const {searchDelay,browseListings,getMarketplaceSellers,getSeller,suggestListingTitles,safePhotoPaths,getListing,updateListing,createListing,deleteListing,photos}=api`})
 const {default:Marketplace}=await import(await compile('src/marketplace/Marketplace.tsx'))
 const host=document.createElement('div');document.body.append(host);let root
 const button=name=>[...host.querySelectorAll('button')].find(el=>(el.getAttribute('aria-label')??el.textContent)===name)
