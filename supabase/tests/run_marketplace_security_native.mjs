@@ -4,6 +4,7 @@ import { mkdtemp, readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { setTimeout as sleep } from 'node:timers/promises'
+import { verifyPublicRelationDefaults } from './public_relation_default_privileges.mjs'
 
 const entry = process.argv[2]
 if (!entry) throw Error('Provide the local embedded-postgres entry path.')
@@ -43,6 +44,7 @@ try {
   for (let j=0;j<3;j++) {const db=cluster.getPgClient();await db.connect();clients.push(db)}
   const [owner,a,b]=clients
   await owner.query(await sql('tests/marketplace_security_bootstrap.sql'))
+  await verifyPublicRelationDefaults(owner)
   const migrations = [
     '20261205000000_profile_identity_hardening.sql','20261212000100_student_entry_requirements.sql',
     '20261212001000_marketplace_database_security.sql','20261212001100_marketplace_storage_security.sql',

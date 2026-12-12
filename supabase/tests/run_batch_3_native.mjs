@@ -36,7 +36,7 @@ try {
   const observer=await connect();clients.push(observer)
   assert.match((await a.query('show server_version')).rows[0].server_version,/^17\./)
   await a.query(await readFile('supabase/tests/disposable_club_bootstrap.sql','utf8'))
-  for(const file of migrations.filter(file=>file<='20261126000300_club_event_participation.sql'))await install(a,file)
+  for(const file of migrations.filter(file=>file<='20261204000300_club_event_execution.sql'))await install(a,file)
   await a.query(`create role supabase_auth_admin;
     alter table public.profiles add column course text,add column university text,add column email text,
       add column created_at timestamptz default now();
@@ -51,9 +51,54 @@ try {
     alter table public.marketplace_listings enable row level security;
     create function public.get_marketplace_sellers() returns table(id uuid,full_name text,university text)
       language sql stable security definer set search_path='' as $marketplace$select p.id,p.full_name,p.university from public.profiles p
-      where campuslink_private.is_verified_student() and exists(select from public.marketplace_listings l where l.seller_id=p.id)$marketplace$;`)
-  await install(a,'20261205000000')
-  for(const prefix of ['20261212000100','20261212001000','20261212001100','20261212000200','20261212000300','20261212000400','20261212000500','20261212000600']) await install(a,prefix)
+      where campuslink_private.is_verified_student() and exists(select from public.marketplace_listings l where l.seller_id=p.id)$marketplace$;
+    alter default privileges for role postgres in schema public grant truncate,references,trigger,maintain on tables to anon,authenticated,service_role;`)
+  const ledger=await readFile('docs/prototype-installation-ledger.csv','utf8')
+  const ordered=ledger.trim().split(/\r?\n/).slice(1).map(line=>line.split(',')[0])
+  assert.equal(ordered.length,14)
+  assert.equal(ordered[0],'20261212001200')
+  const diagnostic=await readFile('supabase/diagnostics/preflight_application_acl_incremental.sql','utf8')
+  const check=async statement=>(await a.query(statement)).flatMap(result=>result.rows)
+  const initial=await check(diagnostic)
+  assert.equal(initial.filter(row=>row.section==='installation'&&row.status==='PASS').length,13)
+  await a.query(`
+    create function public.campuslink_admin_programmes() returns boolean language sql as $$select true$$;
+    create table campuslink_private.fixture_acl_check(id int);
+    alter table campuslink_private.fixture_acl_check enable row level security;
+    create role fixture_acl_parent;
+    grant select on campuslink_private.fixture_acl_check to fixture_acl_parent;
+    grant fixture_acl_parent to authenticated;
+    grant update(id) on campuslink_private.fixture_acl_check to supabase_auth_admin;
+    create table public.venue_fixture_acl_check(id int);
+    alter table public.venue_fixture_acl_check enable row level security;
+    grant delete on public.venue_fixture_acl_check to public;
+  `)
+  const drift=await check(diagnostic)
+  assert.ok(drift.some(row=>row.section==='installation'&&row.details.version==='20261212000800'&&row.status==='BLOCKER'))
+  assert.ok(drift.some(row=>row.section==='table ACL'&&row.details.table==='campuslink_private.fixture_acl_check'
+    &&row.details.role==='authenticated'&&row.details.effective.includes('SELECT')&&row.status==='BLOCKER'))
+  assert.ok(drift.some(row=>row.section==='column ACL'&&row.details.table==='campuslink_private.fixture_acl_check'
+    &&row.details.role==='supabase_auth_admin'&&row.details.effective.includes('UPDATE')&&row.status==='BLOCKER'))
+  assert.ok(drift.some(row=>row.section==='table ACL'&&row.details.table==='public.venue_fixture_acl_check'
+    &&row.details.role==='anon'&&row.details.effective.includes('DELETE')&&row.status==='BLOCKER'))
+  await a.query(`
+    drop function public.campuslink_admin_programmes();
+    drop table campuslink_private.fixture_acl_check,public.venue_fixture_acl_check;
+    revoke fixture_acl_parent from authenticated;
+    drop role fixture_acl_parent;
+  `)
+  for(const version of ordered) await install(a,version)
+  const installed=await check(diagnostic.replace('array[]::text[]',`array[${ordered.map(version=>"'"+version+"'").join(',')}]::text[]`))
+  const checks=installed.filter(row=>row.section==='installation'||row.section==='function ACL')
+  assert.equal(checks.filter(row=>row.section==='installation'&&row.status==='PASS').length,13,JSON.stringify(checks))
+  assert.ok(checks.every(row=>row.status==='PASS'||row.status==='EXPECTED PRIVILEGE'),JSON.stringify(checks))
+  for(const name of ['verify_public_relation_defaults','verify_marketplace_security','verify_club_event_attendance_roster',
+    'verify_academic_forums','verify_prototype_batch_2','verify_prototype_batch_3']){
+    const rows=await check(await readFile('supabase/diagnostics/'+name+'.sql','utf8'))
+    assert.ok(rows.length && rows.every(row=>row.status==='PASS'||row.result==='PASS'||row.passed===true),
+      name+': '+JSON.stringify(rows))
+  }
+  console.log('PASS complete 14-migration ordered replay on the disposable native baseline, partial installation checks and effective routine ACLs')
   const [admin,leader,officer,member,guest,club,item,announcement,question]=Array.from({length:9},randomUUID)
   for(const id of [admin,leader,officer,member,guest]){
     await a.query("insert into auth.users values($1,$2,clock_timestamp())",[id,id+'@sd.taylors.edu.my'])
