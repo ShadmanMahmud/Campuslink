@@ -10,7 +10,8 @@ import { ListingSeller, ListingStatus, MarketplaceBack } from './ListingPresenta
 import { formatPrice } from './listing'
 import { getListing, getSeller, safePhotoPaths } from './marketplaceApi'
 import useMarketplaceLoad from './useMarketplaceLoad'
-import { readMarketplacePeerAvatar } from '../photos/identityPhotoApi'
+import { readMarketplacePeerAvatar, showMarketplacePeerAvatars } from '../photos/identityPhotoApi'
+import usePeerAvatarLoad from '../photos/usePeerAvatarLoad'
 import usePhotoUrl from '../photos/usePhotoUrl'
 
 export default function ListingDetails({ userId }: { userId: string }) {
@@ -18,15 +19,14 @@ export default function ListingDetails({ userId }: { userId: string }) {
   const load = useCallback(async (signal: AbortSignal) => {
     const listing = await getListing(listingId, signal)
     if (!listing) return null
-    const [seller, photo] = await Promise.all([
-      getSeller(listing.id, listing.seller_id, signal).catch(() => null),
-      listing.seller_id === userId ? undefined : readMarketplacePeerAvatar(listing.id, signal).catch(() => undefined),
-    ])
-    return { listing, seller, photo }
-  }, [listingId, userId])
+    const seller = await getSeller(listing.id, listing.seller_id, signal).catch(() => null)
+    return { listing, seller }
+  }, [listingId])
   const [revision, setRevision] = useState(0)
   const result = useMarketplaceLoad(load, 'Could not load this listing. Please try again.', revision)
-  const sellerPhoto = usePhotoUrl(result?.data?.photo)
+  const loadAvatar = useCallback((signal: AbortSignal) => readMarketplacePeerAvatar(listingId, signal), [listingId])
+  const isPeer = Boolean(result?.data && result.data.listing.seller_id !== userId)
+  const sellerPhoto = usePhotoUrl(usePeerAvatarLoad(showMarketplacePeerAvatars && isPeer, loadAvatar, revision))
 
   if (!result) return <><MarketplaceBack /><ResultState className="marketplace-state" kind="loading">Loading listing…</ResultState></>
   if (result.error) return <><MarketplaceBack /><ResultState className="marketplace-state" kind="error" retry={() => setRevision(value => value + 1)}>{result.error}</ResultState></>

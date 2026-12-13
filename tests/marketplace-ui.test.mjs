@@ -32,7 +32,7 @@ globalThis.__market={
 }
 const compile=frontendLoader({
  '/messaging/MessageAction.tsx':'export default function MessageAction(){return null}',
- '/photos/identityPhotoApi.ts':'export const readMarketplacePeerAvatar=globalThis.__market.readPeer',
+ '/photos/identityPhotoApi.ts':'export const showMarketplacePeerAvatars=true;export const readMarketplacePeerAvatar=globalThis.__market.readPeer',
  '/marketplace/marketplaceApi.ts':`const api=globalThis.__market;export const {searchDelay,browseListings,getMarketplaceSellers,getSeller,suggestListingTitles,safePhotoPaths,getListing,updateListing,createListing,deleteListing,photos}=api`,
 })
 const {default:Marketplace}=await import(await compile('src/marketplace/Marketplace.tsx'))
@@ -76,6 +76,13 @@ peerPhoto=new Blob(['fixture'],{type:'image/webp'})
 await mount(`/marketplace/${id}`,'other')
 assert.deepEqual(calls.filter(call=>call[0]==='peer-avatar').at(-1),['peer-avatar',id])
 const peerUrl=host.querySelector('.listing-seller img').src
+peerPhoto=undefined
+await act(async()=>window.dispatchEvent(new Event('focus')))
+await settle()
+assert.equal(host.querySelector('.listing-seller img'),null)
+assert.equal(host.querySelector('.listing-seller .cl-visual-avatar').textContent,'SS')
+assert.ok(revoked.includes(peerUrl))
+assert.ok(host.querySelector('.listing-detail-heading h1'))
 await mount(`/marketplace/${id}`,seller)
 assert.equal(host.querySelector('.listing-seller img'),null)
 assert.ok(revoked.includes(peerUrl))

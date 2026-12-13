@@ -7,7 +7,8 @@ import { ContextMenu, type ContextAction } from '../ui/ContextMenu'
 import { ActionButton, ResultState } from '../ui/InteractionControls'
 import { VisualAvatar } from '../ui/VisualMedia'
 import { PeerAvatar } from '../photos/PeerAvatar'
-import { readMessagePeerAvatars } from '../photos/identityPhotoApi'
+import { readMessagePeerAvatars, showClubMessagingPeerAvatars } from '../photos/identityPhotoApi'
+import usePeerAvatarLoad from '../photos/usePeerAvatarLoad'
 import { useConfirmation } from '../ui/useConfirmation'
 import ListingPhoto from '../marketplace/ListingPhoto'
 import { formatPrice } from '../marketplace/listing'
@@ -136,7 +137,7 @@ function Conversation({ id, scope, clubId, back }: { id: string; scope: Scope; c
   const loadAvatars = useCallback((signal: AbortSignal) =>
     readMessagePeerAvatars(scope, clubId, id, avatarMessageIds?.split(',').filter(Boolean) ?? [], signal),
   [scope, clubId, id, avatarMessageIds])
-  const avatars = useAsyncLoad(loadAvatars, 'Photos unavailable.', revision + retry)
+  const avatars = usePeerAvatarLoad(showClubMessagingPeerAvatars && Boolean(avatarMessageIds) && scope !== 'administrator', loadAvatars, revision + retry)
   const mutate = useCallback((action:string, values: Record<string,unknown> = {}) => messagesRpc<string|null>('campuslink_message_mutation',
     { p_scope:scope,p_club:clubId??null,p_thread:id,p_action:action,...values }),[scope,clubId,id])
 
@@ -259,7 +260,7 @@ function Conversation({ id, scope, clubId, back }: { id: string; scope: Scope; c
           <article className="cm-message" data-message={message.id} data-own={message.own} data-unread={message.unread && !message.removed}
             aria-label={message.own?'Your message':'Message from '+message.author}>
             {!message.own && <PeerAvatar name={message.author} className={grouped?'cm-avatar-spacer':''}
-              photo={grouped || message.removed ? undefined : avatars?.data?.get(message.id)} />}
+              photo={grouped || message.removed ? undefined : avatars?.get(message.id)} />}
             <div className="cm-bubble">
               {!message.own && !grouped && <strong>{thread.kind==='university' && scope==='student' ? 'University Administration' : message.author}{message.author_role && <small> · {message.author_role}</small>}</strong>}
               {message.has_quote && <blockquote>{message.quote && !message.quote.removed ? <><strong>{message.quote.author}</strong><span>{message.quote.body}</span></> : 'Original message unavailable.'}</blockquote>}
