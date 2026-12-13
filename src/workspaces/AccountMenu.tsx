@@ -5,10 +5,11 @@ import { VisualAvatar } from '../ui/VisualMedia'
 import { appearances, parseAppearance, useAppearance } from './appearance'
 import type { WorkspaceMode } from './workspacePreference'
 
-export default function AccountMenu({ pathname, verifiedStudent, profileName, mode, onWorkspaceChange, children }: {
+export default function AccountMenu({ pathname, verifiedStudent, profileName, photoSrc, mode, onWorkspaceChange, children }: {
   pathname: string
   verifiedStudent: boolean
   profileName?: string | null
+  photoSrc?: string
   mode?: WorkspaceMode
   onWorkspaceChange: (mode: WorkspaceMode) => void
   children: ReactNode
@@ -38,12 +39,12 @@ export default function AccountMenu({ pathname, verifiedStudent, profileName, mo
     trigger.current?.focus()
   }}>
     <summary ref={trigger} className="workspace-icon workspace-avatar-trigger" aria-label="Account and appearance" title="Account and appearance">
-      <VisualAvatar name={profileName} className="workspace-avatar" />
+      <VisualAvatar name={profileName} photoSrc={photoSrc} className="workspace-avatar" />
     </summary>
     <div className="workspace-account-panel">
       {verifiedStudent && <div className="workspace-account-identity">
         <div className="workspace-account-profile">
-          <VisualAvatar name={profileName} />
+          <VisualAvatar name={profileName} photoSrc={photoSrc} />
           <div>
             <strong>{profileName?.trim() || 'Student account'}</strong>
             <span><BadgeCheck size={13} aria-hidden="true" />Verified student</span>

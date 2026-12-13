@@ -77,6 +77,16 @@ const compile = frontendLoader(mocks)
 const { default: Home } = await import(await compile('src/profile/StudentHome.tsx'))
 const { default: Profile } = await import(await compile('src/profile/ProfilePage.tsx'))
 const { StudentProfileView } = await import(await compile('src/profile/StudentProfileView.tsx'))
+const { photoCropBounds } = await import(await compile('src/photos/identityPhotoCrop.ts'))
+
+test('photo crops match the avatar and cover frames and keep zoomed edges inside the source', () => {
+  const landscape = { width: 1600, height: 600 }
+  assert.deepEqual(photoCropBounds(landscape, 1, { x: 0, y: 0, zoom: 1 }), { width: 600, height: 600, left: 500, top: 0 })
+  const cover = photoCropBounds(landscape, 8 / 3, { x: 1, y: 1, zoom: 2 })
+  assert.deepEqual(cover, { width: 800, height: 300, left: 800, top: 300 })
+  assert.deepEqual(photoCropBounds({ width: 600, height: 1600 }, 1, { x: -2, y: 2, zoom: 1 }),
+    { width: 600, height: 600, left: 0, top: 1000 })
+})
 const h = React.createElement
 const host = document.createElement('div')
 document.body.append(host)

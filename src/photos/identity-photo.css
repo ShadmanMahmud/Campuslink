@@ -1,9 +1,41 @@
-.identity-photo-controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cl-space-2); }
-.identity-photo-controls > p { flex-basis: 100%; margin: 0; }
-.identity-photo-loading { margin: 0; color: var(--cl-text-secondary); }
-.identity-photo-preview { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--cl-space-3); }
-.identity-photo-preview img { width: auto; max-width: 100%; max-height: 8rem; border-radius: var(--cl-radius-control); }
-.identity-photo-preview > div { display: flex; flex-wrap: wrap; gap: var(--cl-space-2); }
+.cl-icon-button.identity-photo-trigger {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-end: 0;
+  z-index: 1;
+  color: var(--cl-text);
+  background: var(--cl-surface);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--cl-border);
+}
+.student-club-cover > .identity-photo-trigger { inset-inline-end: 12px; inset-block: 12px auto; }
+.identity-photo-editor.cl-confirmation { width: min(28rem, calc(100vw - 2rem)); }
+.identity-photo-editor .cl-confirmation-content { display: grid; gap: 12px; }
+.identity-photo-editor-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.identity-photo-editor .identity-photo-editor-heading h2 { margin: 0; }
+.identity-photo-editor .cl-confirmation-content > .cl-button { justify-self: start; }
+.identity-photo-editor .identity-photo-editor-actions { margin-block-start: 0; }
+.identity-photo-crop {
+  display: block;
+  width: min(100%, 15rem);
+  height: auto;
+  aspect-ratio: 1;
+  justify-self: center;
+  object-fit: cover;
+  border-radius: 50%;
+  background: var(--cl-surface-secondary);
+}
+.identity-photo-crop[data-landscape] { width: 100%; aspect-ratio: 8 / 3; border-radius: var(--cl-radius-control); }
+canvas.identity-photo-crop { cursor: grab; touch-action: none; }
+canvas.identity-photo-crop:active { cursor: grabbing; }
+.identity-photo-zoom { display: flex; align-items: center; gap: 12px; }
+.identity-photo-zoom input { min-width: 0; min-height: 36px; flex: 1; accent-color: var(--cl-primary); }
+@media (max-width: 40rem) {
+  .identity-photo-editor.cl-confirmation { width: 100%; }
+  .identity-photo-crop:not([data-landscape]) { width: min(100%, 12rem); }
+  .identity-photo-trigger.cl-icon-button, .identity-photo-editor :is(.cl-icon-button, .cl-button, input[type="range"]) { min-height: 44px; }
+  .identity-photo-trigger.cl-icon-button, .identity-photo-editor .cl-icon-button { min-width: 44px; }
+}
 .identity-photo-visibility { display: flex; align-items: center; gap: var(--cl-space-2); width: fit-content; min-height: 36px; font-size: .875rem; }
 .identity-photo-visibility input { margin: 0; accent-color: var(--cl-primary); }
 @media (pointer: coarse) {

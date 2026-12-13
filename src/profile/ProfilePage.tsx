@@ -22,8 +22,8 @@ export default function ProfilePage({ userId, onSaved }: { userId: string; onSav
 
   const current = profile?.id === userId ? profile : null
   return <IdentityPhotoSlot kind="student_avatar" actorId={current?.id} subject={userId} label="Profile photo" manage>
-    {(photoSrc, photoControls) => <StudentProfileView key={userId} profile={current} photoSrc={photoSrc}
-      photoControls={photoControls} loadError={loadError} retry={() => {
+    {(photoSrc, photoControls, photoSettings) => <StudentProfileView key={userId} profile={current} photoSrc={photoSrc}
+      photoControls={photoControls} photoSettings={photoSettings} loadError={loadError} retry={() => {
         setLoadError('')
         setAttempt(value => value + 1)
       }} saveDetails={async details => {

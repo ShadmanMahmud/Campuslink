@@ -1,4 +1,3 @@
-import { } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { StatusBadge } from '../ui/InteractionControls'
@@ -10,10 +9,10 @@ import './student-clubs.css'
 const tones = ['blue', 'sage', 'amber'] as const
 const avatarName = (name: string) => name.replace(/[^\p{L}\p{N}\s]/gu, ' ')
 
-function ClubCover({ name, banner = false, photoSrc }: { name: string; banner?: boolean; photoSrc?: string }) {
+function ClubCover({ name, banner = false, photoSrc, editor }: { name: string; banner?: boolean; photoSrc?: string; editor?: ReactNode }) {
   const tone = banner ? 'blue' : tones[[...name].reduce((total, char) => total + (char.codePointAt(0) ?? 0), 0) % tones.length]
-  return <div className="student-club-cover" data-tone={tone} aria-hidden="true">
-    <svg viewBox="0 0 480 200" preserveAspectRatio="xMidYMid slice" focusable="false">
+  return <div className="student-club-cover" data-tone={tone}>
+    <svg viewBox="0 0 480 200" preserveAspectRatio="xMidYMid slice" focusable="false" aria-hidden="true">
       {tone === 'sage' ? <>
         <circle cx="337" cy="80" r="53" fill="currentColor" opacity=".16" />
         <path d="M0 186c82-42 122-148 215-148 84 0 126 118 265 115v47H0z" fill="currentColor" opacity=".12" />
@@ -31,6 +30,7 @@ function ClubCover({ name, banner = false, photoSrc }: { name: string; banner?: 
       </>}
     </svg>
     {photoSrc && <img key={photoSrc} src={photoSrc} alt="" onError={event => { event.currentTarget.hidden = true }} />}
+    {editor}
   </div>
 }
 
@@ -73,15 +73,16 @@ export function StudentClubHero({ club, userId, membership }: { club: Club; user
   return <IdentityPhotoSlot kind="club_cover" actorId={actorId} subject={club.id} label="Club cover" manage>
     {(coverSrc, coverControls) => <IdentityPhotoSlot kind="club_avatar" actorId={actorId} subject={club.id} label="Club logo" manage>
       {(logoSrc, logoControls) => <header className="student-club-hero">
-        <ClubCover name={club.name} photoSrc={coverSrc} />
+        <ClubCover name={club.name} photoSrc={coverSrc} editor={coverControls} />
         <div className="student-club-hero-content">
-          <VisualAvatar name={avatarName(club.name)} className="student-club-logo" photoSrc={logoSrc} />
+          <div className="student-club-logo-anchor">
+            <VisualAvatar name={avatarName(club.name)} className="student-club-logo" photoSrc={logoSrc} />
+            {logoControls}
+          </div>
           <div className="student-club-hero-copy">
             <div><h2>{club.name}</h2><StudentClubStatus status={club.status} /></div>
             <p className="clubs-description">{club.description}</p>
             {membership}
-            {logoControls}
-            {coverControls}
           </div>
         </div>
       </header>}

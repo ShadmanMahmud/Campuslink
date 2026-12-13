@@ -126,7 +126,9 @@ function ClubDetailsContent({ userId, about }: { userId: string; about: boolean 
   const { clubId = '' } = useParams()
   const [revision, setRevision] = useState(0)
   const load = useCallback((signal: AbortSignal) => getClub(clubId, signal), [clubId])
-  const result = useAsyncLoad(load, 'Could not load this club.', revision)
+  // Returning from a native photo picker can focus the window. Keep this Club
+  // mounted through that recheck so the selected file and editor survive.
+  const result = useAsyncLoad(load, 'Could not load this club.', revision, 0, undefined, true, false)
   const active = result?.data?.status === 'active'
   const loadManagement = useCallback((signal: AbortSignal) => active ? readManagementAccess(clubId, userId, signal) : Promise.resolve(null), [active, clubId, userId])
   const management = useAsyncLoad(loadManagement, 'Management access unavailable.', revision)

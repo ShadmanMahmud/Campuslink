@@ -15,13 +15,14 @@ const activityLinks = [
   { to: '/marketplace/mine', label: 'My Listings', icon: Store, tone: 'amber' },
 ]
 
-export function StudentProfileView({ profile, loadError, retry, saveDetails, photoSrc, photoControls }: {
+export function StudentProfileView({ profile, loadError, retry, saveDetails, photoSrc, photoControls, photoSettings }: {
   profile: ProfileIdentity | null
   loadError?: string
   retry: () => void
   saveDetails: (details: ProfileDetails) => Promise<void>
   photoSrc?: string
   photoControls?: ReactNode
+  photoSettings?: ReactNode
 }) {
   const [draft, setDraft] = useState<{ full_name: string; course: string } | null>(null)
   const [saving, setSaving] = useState(false)
@@ -72,13 +73,16 @@ export function StudentProfileView({ profile, loadError, retry, saveDetails, pho
               <circle cx="80" cy="80" r="69" stroke="currentColor" fill="none" opacity=".47" />
               <path d="M129 131h14m-7-7v14M23 23h10m-5-5v10" stroke="currentColor" />
             </svg>
-            <VisualAvatar name={profile.full_name} photoSrc={photoSrc} className="student-profile-avatar" />
+            <div className="student-profile-photo-anchor">
+              <VisualAvatar name={profile.full_name} photoSrc={photoSrc} className="student-profile-avatar" />
+              {photoControls}
+            </div>
           </div>
           <div className="student-profile-heading">
             <h1>Student Profile</h1>
             <h2>{profile.full_name?.trim() || 'Student'}</h2>
             <StatusBadge state="verified" tone="success"><BadgeCheck size={15} aria-hidden="true" />Verified student</StatusBadge>
-            {photoControls}
+            {photoSettings}
           </div>
         </header>
         <VisualCard title="Personal information" icon={<ContactRound size={19} aria-hidden="true" />}>

@@ -17,9 +17,9 @@
   background: var(--cl-editorial-blue-surface);
   color: var(--cl-editorial-blue-ink);
 }
-.student-club-cover svg { display: block; width: 100%; height: 100%; }
-.student-club-cover:has(img:not([hidden])) { position: relative; }
-.student-club-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.student-club-cover > svg { display: block; width: 100%; height: 100%; }
+.student-club-cover:has(> img:not([hidden])) { position: relative; }
+.student-club-cover > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 
 .student-club-discovery {
   position: relative;
@@ -148,7 +148,7 @@
 .student-club-search .cl-search input { height: 34px; min-height: 34px; }
 
 .student-club-hero { overflow: hidden; border: 1px solid var(--cl-border); border-radius: var(--cl-editorial-media-radius); background: var(--cl-surface); }
-.student-club-hero .student-club-cover { height: clamp(6.5rem, 15vw, 11rem); }
+.student-club-hero .student-club-cover { position: relative; height: clamp(6.5rem, 15vw, 11rem); }
 .club-about .student-club-hero .student-club-cover { height: clamp(4.25rem, 9vw, 7.25rem); }
 .student-club-hero-content {
   display: flex;
@@ -156,10 +156,14 @@
   gap: clamp(.65rem, 2vw, 1.25rem);
   padding: clamp(.8rem, 2.6vw, 1.5rem);
 }
+.student-club-logo-anchor {
+  position: relative;
+  flex: none;
+  margin-top: calc(-1 * clamp(2rem, 4vw, 3.25rem));
+}
 .student-club-hero .student-club-logo {
   width: clamp(3.25rem, 7vw, 5.25rem);
   height: clamp(3.25rem, 7vw, 5.25rem);
-  margin-top: calc(-1 * clamp(2rem, 4vw, 3.25rem));
   font-size: clamp(1.125rem, 2.5vw, 1.7rem);
   border-width: 3px;
 }

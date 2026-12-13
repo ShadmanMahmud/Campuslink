@@ -31,9 +31,10 @@
 }
 
 .student-profile-art { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+.student-profile-photo-anchor { position: relative; width: 72%; aspect-ratio: 1; }
 .student-profile-avatar {
-  width: 72%;
-  height: 72%;
+  width: 100%;
+  height: 100%;
   border: 2px solid var(--cl-editorial-art-accent);
   background: var(--cl-editorial-blue-surface);
   color: var(--cl-editorial-blue-ink);
