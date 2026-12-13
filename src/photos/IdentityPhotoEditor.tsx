@@ -4,14 +4,18 @@ import { identityPhotoSpecs, type IdentityPhotoKind } from '../../supabase/funct
 import { IconButton } from '../ui/CompactControls'
 import { ActionButton } from '../ui/InteractionControls'
 import { centeredPhotoCrop, clampPhotoPosition, decodeIdentityPhoto, drawIdentityPhoto, encodeIdentityPhoto, photoCropBounds } from './identityPhotoCrop'
+import { discardIdentityPhotoDraft, rememberIdentityPhotoCrop, rememberIdentityPhotoDraft, restoreIdentityPhotoDraft } from './identityPhotoDraft'
+import '../ui/confirmation.css'
 
 type Props = {
   kind: IdentityPhotoKind
+  draftScope: string
+  version: number
   label: string
   photoSrc?: string
   hasPhoto: boolean
-  save: (photo: Blob, progress: (message: string) => void) => Promise<void>
-  remove: () => Promise<void>
+  save: (photo: Blob, version: number, progress: (message: string) => void) => Promise<void>
+  remove: (version: number) => Promise<void>
 }
 
 function photoError(failure: unknown) {
@@ -23,12 +27,13 @@ function photoError(failure: unknown) {
   return failure instanceof Error ? failure.message : 'The photo change could not be confirmed. Try again.'
 }
 
-export default function IdentityPhotoEditor({ kind, label, photoSrc, hasPhoto, save, remove }: Props) {
+export default function IdentityPhotoEditor({ kind, draftScope, version, label, photoSrc, hasPhoto, save, remove }: Props) {
   const name = label.toLowerCase()
   const title = useId()
   const dialog = useRef<HTMLDialogElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
+  const editingVersion = useRef(version)
   const selected = useRef<ImageBitmap | null>(null)
   const drag = useRef<{ pointer: number; x: number; y: number; cropX: number; cropY: number }>(null)
   const [bitmap, setBitmap] = useState<ImageBitmap>()
@@ -40,10 +45,30 @@ export default function IdentityPhotoEditor({ kind, label, photoSrc, hasPhoto, s
 
   useEffect(() => () => { selected.current?.close() }, [])
   useEffect(() => {
-    if (bitmap && canvas.current) drawIdentityPhoto(canvas.current, bitmap, crop)
-  }, [bitmap, crop])
+    let mounted = true
+    void restoreIdentityPhotoDraft(draftScope).then(async restored => {
+      if (!mounted || !restored || dialog.current?.open) return
+      try {
+        const decoded = await decodeIdentityPhoto(restored.file)
+        if (!mounted || !dialog.current || dialog.current.open) { decoded.close(); return }
+        selected.current = decoded
+        editingVersion.current = restored.version
+        setCrop(restored.crop)
+        setBitmap(decoded)
+        dialog.current.showModal()
+      } catch { discardIdentityPhotoDraft(draftScope) }
+    })
+    return () => { mounted = false }
+  }, [draftScope])
+  useEffect(() => {
+    if (bitmap && canvas.current) {
+      drawIdentityPhoto(canvas.current, bitmap, crop)
+      rememberIdentityPhotoCrop(draftScope, crop)
+    }
+  }, [bitmap, crop, draftScope])
 
   function reset() {
+    discardIdentityPhotoDraft(draftScope)
     selected.current?.close()
     selected.current = null
     setBitmap(undefined)
@@ -59,6 +84,8 @@ export default function IdentityPhotoEditor({ kind, label, photoSrc, hasPhoto, s
     try {
       const decoded = await decodeIdentityPhoto(file)
       if (!dialog.current?.open) { decoded.close(); return }
+      await rememberIdentityPhotoDraft(draftScope, editingVersion.current, file, () => dialog.current?.open === true)
+      if (!dialog.current?.open) { decoded.close(); return }
       selected.current?.close()
       selected.current = decoded
       setCrop(centeredPhotoCrop)
@@ -72,8 +99,8 @@ export default function IdentityPhotoEditor({ kind, label, photoSrc, hasPhoto, s
     setError('')
     setProgress(confirmRemove ? 'Removing photo…' : 'Preparing crop…')
     try {
-      if (confirmRemove) await remove()
-      else if (bitmap) await save(await encodeIdentityPhoto(bitmap, kind, crop), setProgress)
+      if (confirmRemove) await remove(editingVersion.current)
+      else if (bitmap) await save(await encodeIdentityPhoto(bitmap, kind, crop), editingVersion.current, setProgress)
       dialog.current?.close()
     } catch (failure) { setError(photoError(failure)) }
     finally { setProgress('') }
@@ -94,6 +121,7 @@ export default function IdentityPhotoEditor({ kind, label, photoSrc, hasPhoto, s
 
   return <>
     <IconButton className="identity-photo-trigger" label={hasPhoto ? `Edit ${name}` : `Choose ${name}`} aria-haspopup="dialog" onClick={() => {
+      editingVersion.current = version
       dialog.current?.showModal()
       dialog.current?.querySelector('button')?.focus()
       if (!hasPhoto) input.current?.click()

@@ -14,6 +14,7 @@ import { clearWorkspacePreference, isAdministratorPath, workspacePathname } from
 import { Toast } from './ui/Toast'
 import { CampusMark } from './ui/CampusBrand'
 import { ResultState } from './ui/InteractionControls'
+import { discardIdentityPhotoDraft } from './photos/identityPhotoDraft'
 import './App.css'
 
 const Marketplace = lazy(() => import('./marketplace/Marketplace'))
@@ -81,6 +82,7 @@ export default function App() {
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      if (event === 'SIGNED_OUT') discardIdentityPhotoDraft()
       setRecoveryUser(prior => event === 'PASSWORD_RECOVERY' ? nextSession?.user.id ?? null : prior === nextSession?.user.id ? prior : null)
       setSession(nextSession)
       if (nextSession) setSignedOut(false)
@@ -97,6 +99,7 @@ export default function App() {
       if (error) setLogoutError('Could not log out. Please try again.')
       else {
         if (session) clearWorkspacePreference(session.user.id)
+        discardIdentityPhotoDraft()
         setSignedOut(true)
       }
     } catch {

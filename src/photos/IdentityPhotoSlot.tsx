@@ -73,18 +73,17 @@ function LiveIdentityPhotoSlot({ actorId, kind, subject, label, manage, children
     if (kind === 'student_avatar') window.dispatchEvent(new CustomEvent<OwnPhotoChange>(ownPhotoChanged, { detail: { subject, image } }))
   }
   const actionVersion = local?.version ?? slot?.version
-  const editor = manage && slot?.can_manage && slot.uploads_enabled && <IdentityPhotoEditor kind={kind} label={label} photoSrc={photoSrc}
+  const editor = manage && slot?.can_manage && slot.uploads_enabled && <IdentityPhotoEditor kind={kind}
+    draftScope={`${actorId}:${kind}:${subject}`} version={actionVersion ?? slot.version} label={label} photoSrc={photoSrc}
     hasPhoto={local ? Boolean(local.image) : Boolean(slot.asset_id)}
-    save={async (photo, progress) => {
-      if (actionVersion === undefined) throw new Error('The photo is refreshing. Try again in a moment.')
-      try { await saveIdentityPhoto(actorId, kind, subject, actionVersion, photo, progress) }
+    save={async (photo, expectedVersion, progress) => {
+      try { await saveIdentityPhoto(actorId, kind, subject, expectedVersion, photo, progress) }
       catch (failure) { update(); throw failure }
-      photoSaved(actionVersion + 1, photo)
-    }} remove={async () => {
-      if (actionVersion === undefined) throw new Error('The photo is refreshing. Try again in a moment.')
-      try { await removeIdentityPhoto(actorId, kind, subject, actionVersion) }
+      photoSaved(expectedVersion + 1, photo)
+    }} remove={async expectedVersion => {
+      try { await removeIdentityPhoto(actorId, kind, subject, expectedVersion) }
       catch (failure) { update(); throw failure }
-      photoSaved(actionVersion + 1)
+      photoSaved(expectedVersion + 1)
     }} />
   const settings = <>
     {error && <p role="alert">{error}</p>}

@@ -12,7 +12,7 @@
 .identity-photo-editor.cl-confirmation { width: min(28rem, calc(100vw - 2rem)); }
 .identity-photo-editor .cl-confirmation-content { display: grid; gap: 12px; }
 .identity-photo-editor-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.identity-photo-editor .identity-photo-editor-heading h2 { margin: 0; }
+.identity-photo-editor .identity-photo-editor-heading h2 { margin: 0; font-size: 18px; line-height: 1.3; letter-spacing: normal; }
 .identity-photo-editor .cl-confirmation-content > .cl-button { justify-self: start; }
 .identity-photo-editor .identity-photo-editor-actions { margin-block-start: 0; }
 .identity-photo-crop {
