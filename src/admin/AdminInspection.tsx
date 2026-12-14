@@ -62,7 +62,7 @@ function Directory({kind}:{kind:Inspection}) {
   const count=read?.data?.students?.length??read?.data?.listings?.length??read?.data?.audit?.length??0
   const retry=()=>refresh(value=>value+1)
   const select=(set:(value:string)=>void)=>(value:string)=>{set(value);setPage(0)}
-  const heading=announcement?'Announcement history':titles[kind]
+  const heading=announcement?'Announcement history':kind==='audit' && params.has('legacy')?'Legacy audit history':titles[kind]
   return <>
     <header className="ai-header"><h1>{heading}</h1><IconButton label={'Refresh '+titles[kind].toLowerCase()} onClick={retry}><RefreshCw size={18} /></IconButton></header>
     <CompactToolbar aria-label={heading+' controls'}>
@@ -82,6 +82,7 @@ function Directory({kind}:{kind:Inspection}) {
         <Menu label="Filter audit dates" icon={<CalendarDays size={17} />} values={ [['','All dates'],['1','Today (Malaysia)'],['7','Last 7 days'],['30','Last 30 days']] } current={date} change={select(setDate)} />
       </>}
     </CompactToolbar>
+    {kind==='audit' && params.has('legacy') && <p className="ai-audit-legacy">Historical authority and original actor names are unavailable for some legacy records.</p>}
     {kind==='students'&&programmes?.error && <small role="status">Programme filters are temporarily unavailable.</small>}
     {!read && <ResultState kind="loading">Loading {titles[kind].toLowerCase()}…</ResultState>}
     {read?.error && <ResultState kind="error" retry={retry}>{read.error}</ResultState>}

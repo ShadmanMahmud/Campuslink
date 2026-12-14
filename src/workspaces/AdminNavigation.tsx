@@ -2,6 +2,7 @@ import { PanelLeftClose, PanelLeftOpen, Menu, X } from 'lucide-react'
 import { useEffect, useId, useRef } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { IconButton } from '../ui/CompactControls'
+import { governanceAccountsEnabled } from '../auth/accountContext'
 import { administratorDestinations, superAdministratorDestination } from './workspaceNavigation'
 import { workspacePathname } from './workspacePreference'
 import './administratorWorkspace.css'
@@ -17,7 +18,7 @@ function Destinations({ preview, onSelect, hidden, superAdministrator }: { previ
   const { pathname } = useLocation()
   const active = administratorSection(pathname, superAdministrator)
   return <nav aria-label={hidden ? 'Mobile administrator tools' : 'Administrator tools'} className="admin-nav">
-    {administratorDestinations.map(item => {
+    {administratorDestinations.filter(item => !governanceAccountsEnabled || superAdministrator || preview || item.to !== '/clubs/admin/audit').map(item => {
       const { to, label, icon: Icon } = item
       return 'preview' in item && !preview
         ? <span key={to} className="admin-nav-disabled" aria-disabled="true" title={label + ' · Preview only'}><Icon aria-hidden="true" /><span>{label}</span><small>Preview</small></span>

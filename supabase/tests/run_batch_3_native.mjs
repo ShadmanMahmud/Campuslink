@@ -229,7 +229,136 @@ try {
   await assert.rejects(a.query('update campuslink_private.account_separation_rollout set strict_administrator_separation=true'),{code:'42501'})
   assert.deepEqual((await accountCheckpoint()).rows,before.rows)
   if (process.argv.includes('--phase3')) {
-    await exercisePhase3({a,b,as,owner,install,race,legacyAdmin:admin,guest,send})
+    const phase3=await exercisePhase3({a,b,as,owner,install,race,legacyAdmin:admin,guest,send})
+    if (process.argv.includes('--phase4-foundation')) {
+      await owner(a)
+      await install(a,'20261214000800')
+      await install(a,'20261214000900')
+      await install(a,'20261214001000')
+      await install(a,'20261214001100')
+      await install(a,'20261214001200')
+      await install(a,'20261214001300')
+      await as(a,guest)
+      await assert.rejects(a.query('select * from public.campuslink_admin_audit()'),{code:'42501'})
+      await assert.rejects(a.query('select * from public.campuslink_administrative_decisions()'),{code:'42501'})
+      await assert.rejects(a.query('select * from campuslink_private.administrative_decisions'),{code:'42501'})
+      await owner(a)
+      const {superUser,backup,invited,refreshed,signIn,prepare,confirmed,factor,getSession,activate}=phase3
+      const other=randomUUID(), secret=(randomUUID()+randomUUID()).replaceAll('-',''), email='second-operator@example.invalid'
+      await signIn(a,superUser,backup)
+      await prepare(a,other,'invite',email,'Synthetic second operator',secret)
+      await owner(a)
+      await a.query("insert into auth.users(id,email,encrypted_password) values($1,$2,'provider placeholder')",[other,email])
+      await a.query('update auth.users set raw_app_meta_data=$2 where id=$1',[other,{campuslink_admin_invitation:other}])
+      await confirmed(other)
+      const otherSession=await getSession(other,await factor(other))
+      await signIn(a,other,otherSession)
+      await activate(a,other,secret,'Synthetic second operator')
+      await owner(a)
+      const [plan,eventRevision,event]=Array.from({length:3},randomUUID)
+      await a.query(`insert into public.club_event_plans(id,club_id,proposer_id,title,description,audience,campus_kind,registration_mode,status,closed_at)
+        values($1,$2,$3,'Synthetic Event','Synthetic fixture','public','off_campus','open','published',clock_timestamp()+interval '1 second')`,[plan,club,leader])
+      await a.query(`insert into public.club_event_revisions(id,plan_id,revision_number,title,description,audience,campus_kind,external_location,
+        starts_at,ends_at,expected_attendance,capacity,registration_mode,submitted_by,leader_id_snapshot,leadership_revision)
+        select $1,$2,1,'Synthetic Event','Synthetic fixture','public','off_campus','Synthetic venue',
+          clock_timestamp()+interval '8 days',clock_timestamp()+interval '8 days 1 hour',5,10,'open',$3,$3,leadership_revision
+        from public.clubs where id=$4`,[eventRevision,plan,leader,club])
+      await a.query('insert into public.club_events(id,plan_id,club_id,effective_revision_id,published_by) values($1,$2,$3,$4,$5)',[event,plan,club,eventRevision,leader])
+      await signIn(a,invited,refreshed)
+      const request=async version=>(await a.query('select public.request_club_event_cancellation($1,$2,$3) id',
+        [event,version,'Synthetic request'])).rows[0].id
+      const withdraw=(id,version)=>a.query('select public.withdraw_club_event_cancellation_request($1,$2,$3)',[id,version,'Synthetic withdrawal'])
+      const ordinaryRequest=await request(1)
+      await signIn(a,other,otherSession)
+      await withdraw(ordinaryRequest,1)
+      await signIn(a,superUser,backup)
+      const protectedRequest=await request(1)
+      await signIn(a,other,otherSession)
+      await assert.rejects(withdraw(protectedRequest,1),{code:'42501'})
+      await signIn(a,superUser,backup)
+      await withdraw(protectedRequest,1)
+      await a.query("select public.freeze_club_event($1,1,'Synthetic freeze')",[event])
+      await signIn(a,other,otherSession)
+      await assert.rejects(a.query("select public.unfreeze_club_event($1,2,'Synthetic forbidden resume')",[event]),{code:'42501'})
+      await signIn(a,superUser,backup)
+      await a.query("select public.unfreeze_club_event($1,2,'Synthetic authorized resume')",[event])
+      const lifecycle=(await a.query('select public.campuslink_administrative_decisions(p_entity_id=>$1) entry',[plan])).rows
+      assert.equal(lifecycle[0].entry.reverses_id,lifecycle[1].entry.id)
+      console.log('PASS Phase 4 equal cancellation withdrawal and protected request and freeze reversals')
+      const change=(before,after)=>a.query('select public.change_club_status($1,$2,$3,$4,$5)',
+        [club,before,after,'Synthetic administrative decision','Synthetic student notice'])
+      await signIn(a,invited,refreshed)
+      await change('active','suspended')
+      await signIn(a,other,otherSession)
+      await change('suspended','active')
+      await assert.rejects(a.query('select * from public.campuslink_administrative_decisions()'),{code:'42501'})
+      await signIn(a,superUser,backup)
+      await change('active','suspended')
+      await signIn(a,other,otherSession)
+      await assert.rejects(change('suspended','active'),{code:'42501'})
+      await signIn(a,superUser,backup)
+      await assert.rejects(change('active','suspended'),{code:'PT409'})
+      await change('suspended','active')
+      const decisions=(await a.query('select public.campuslink_administrative_decisions(p_entity_id=>$1) as entry',[club])).rows.map(row=>row.entry)
+      assert.equal(decisions.length,4)
+      assert.equal(decisions[0].reverses_id,decisions[1].id)
+      assert.equal(decisions[1].reversal_id,decisions[0].id)
+      assert.deepEqual(decisions.map(row=>row.protected),[true,true,false,false])
+      assert.equal((await a.query('select public.campuslink_administrative_decisions(p_entity_id=>$1)',[item])).rowCount,0)
+      const listingHistory=(await a.query("select public.campuslink_administrative_decisions(p_entity_id=>$1,p_entity_type=>'marketplace_listing',p_history=>true) entry",[item])).rows
+      assert.equal(listingHistory[0].entry.legacy,true)
+      const filtered=(await a.query(`select public.campuslink_administrative_decisions(
+        p_entity_id=>$1,p_actor=>$2,p_authority=>'super_administrator',p_module=>'clubs',
+        p_action=>'status_changed',p_protected=>true,p_reversed=>true,p_search=>'synthetic') as entry`,[club,superUser])).rows
+      assert.deepEqual(filtered.map(row=>row.entry.id),[decisions[1].id])
+      await signIn(b,other,otherSession)
+      await race('Phase 4 concurrent Club status changes with same expected status',()=>change('active','suspended'),
+        ()=>b.query("select public.change_club_status($1,'active','suspended','Second decision','Synthetic notice')",[club]),conflict)
+      const notice=randomUUID()
+      await signIn(a,superUser,backup)
+      await a.query("select public.save_university_announcement($1,0,'publish','Synthetic notice','Synthetic announcement body',null)",[notice])
+      await a.query("select public.save_university_announcement($1,1,'archive',null,null,'Synthetic reason')",[notice])
+      await signIn(a,other,otherSession)
+      await assert.rejects(a.query('select * from public.campuslink_admin_audit()'),{code:'42501'})
+      await assert.rejects(a.query("select public.save_university_announcement($1,0,'draft','Different title','Synthetic   announcement body',null)",[randomUUID()]),{code:'PT422'})
+      assert.equal((await a.query('select * from public.campuslink_admin_audit(p_announcement=>$1)',[notice])).rowCount,2)
+      await signIn(a,superUser,backup)
+      await change('suspended','active')
+      await owner(a)
+      const revision=(await a.query('select leadership_revision from public.clubs where id=$1',[club])).rows[0].leadership_revision
+      await signIn(a,superUser,backup)
+      const nomination=(await a.query("select public.nominate_club_leader($1,$2,$3,'Synthetic selection','Synthetic authorization') id",
+        [club,revision,guest])).rows[0].id
+      await signIn(a,other,otherSession)
+      await assert.rejects(a.query("select public.cancel_club_leadership_nomination($1,'Synthetic cancellation')",[nomination]),{code:'42501'})
+      await as(a,guest)
+      const accepted=(await a.query("select public.respond_to_club_leadership_invitation($1,'accept') state",[nomination])).rows[0].state
+      assert.equal(accepted,'accepted')
+      const protectedPost=(await a.query("select public.create_club_post($1,'Synthetic Club post','Synthetic post body','public') id",[club])).rows[0].id
+      await signIn(a,superUser,backup)
+      await a.query("select public.moderate_club_post($1,1,true,'Synthetic archive')",[protectedPost])
+      await signIn(a,other,otherSession)
+      await assert.rejects(a.query("select public.moderate_club_post($1,2,false,'Synthetic blocked restore')",[protectedPost]),{code:'42501'})
+      await signIn(a,superUser,backup)
+      await a.query("select public.moderate_club_post($1,2,false,'Synthetic authorized restore')",[protectedPost])
+      await owner(a)
+      const acceptedRevision=(await a.query('select leadership_revision from public.clubs where id=$1',[club])).rows[0].leadership_revision
+      await signIn(a,other,otherSession)
+      await assert.rejects(a.query("select public.nominate_club_leader($1,$2,$3,'Synthetic selection','Synthetic authorization')",
+        [club,acceptedRevision,leader]),{code:'42501'})
+      const protectedQuestion=randomUUID()
+      await as(a,guest)
+      await a.query("select public.write_academic_forum('create',$1,p_title=>'Synthetic protected question',p_module=>'CS100',p_course=>'Computing',p_body=>'Synthetic body')",[protectedQuestion])
+      await signIn(a,superUser,backup)
+      await a.query("select public.write_academic_forum('archive',$1,p_expected_version=>1,p_body=>'Synthetic archive reason')",[protectedQuestion])
+      const archived=(await a.query('select public.campuslink_administrative_decisions(p_entity_id=>$1) entry',[protectedQuestion])).rows[0].entry
+      assert.equal(archived.protected,true)
+      await owner(a)
+      await assert.rejects(a.query('delete from campuslink_private.administrative_decisions'),{code:'23514'})
+      await assert.rejects(a.query('update campuslink_private.academic_questions set archived_at=null where id=$1',[protectedQuestion]),{code:'PT422'})
+      console.log('PASS Phase 4 Club status equal authority, protection, linked reversal, stale rejection, and private immutable audit')
+      console.log('PASS Phase 4 protected leadership nomination and Forum archive, and retained entity-scoped announcement history')
+    }
   } else {
     const [independent,superAdmin,pending] = Array.from({length:3},randomUUID)
     for(const [id,authority,state,email] of [

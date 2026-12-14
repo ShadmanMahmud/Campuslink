@@ -3,6 +3,7 @@ import { Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-r
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
 import AuthPage from './auth/AuthPage'
+import AdministrativeAudit from './admin/AdministrativeAudit'
 import { ForgotPassword, ResetPassword } from './auth/AuthRecovery'
 import { AdministratorBackup, AdministratorMfa, AdministratorSetup } from './auth/AdministratorAuth'
 import { isStudentEmail, legacyStudentDomains, studentEmailHint } from './auth/studentEmail'
@@ -75,7 +76,7 @@ export default function App() {
   const [signedOut, setSignedOut] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
   const [recoveryUser, setRecoveryUser] = useState<string | null>(null)
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const navigate = useNavigate()
   const path = workspacePathname(pathname)
   const userId = session?.user.id ?? ''
@@ -184,6 +185,9 @@ export default function App() {
         <Route path="/clubs/admin/administrators" element={administrative?.authority === 'super_administrator' ?
           <Suspense fallback={<RouteLoading label="Loading administrators…" />}><AdministratorAccounts /></Suspense> :
           <main className="container workspace-access"><ResultState kind="error">This page requires Super Administrator access.</ResultState></main>} />
+        {governanceAccountsEnabled && !new URLSearchParams(search).has('announcement') && !new URLSearchParams(search).has('legacy') &&
+          <Route path="/clubs/admin/audit" element={administrative?.authority === 'super_administrator' ? <AdministrativeAudit key={userId} /> :
+            <main className="container workspace-access"><ResultState kind="error">This page requires Super Administrator access.</ResultState></main>} />}
         <Route path="/clubs/admin/security" element={administrative ? <main className="container administrator-accounts"><AdministratorBackup /></main> :
           <main className="container workspace-access"><ResultState kind="error">This page requires administrator access.</ResultState></main>} />
         <Route path="/complete-profile" element={<RequireStudent session={session} backendVerified={backendVerified} studentDomains={studentDomains}>

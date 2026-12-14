@@ -31,6 +31,16 @@ Stable IDs refer to the numbered [master specification](specification.md). “Pa
 | GOV-07.01–07.03 | Super-only directory, search, status filters, lifecycle actions and account history. Independent administrators require a current AAL2 session backed by the account's pinned TOTP factor. Suspension and reactivation invalidate existing app sessions. | Rehearse backup-authenticator recovery under the independent project owner. |
 | GOV-08.01 | Private append-only account audit, including provisioning, issuance, delivery result, activation, lifecycle decisions and owner TOTP recovery. | Central cross-module audit and protected-action enforcement remain Phase 4. |
 
+### Phase 4
+
+| Requirement | Implementation and validation |
+| --- | --- |
+| Equal authority and valid reversals | Cancellation withdrawal uses current administrator authority and locked Event version. Native tests exercise two ordinary administrators, protected withdrawal and freeze, equal Club status control, and stale concurrent operations. |
+| Protected decisions | The Event, Club, leadership and moderation migrations bind protection to existing entity and state transitions. The approved boundaries are in [decisions.md](decisions.md). New policy for Marketplace restrictions, investigations and student appeals remains in the assigned later phases. |
+| Central audit and histories | The Super-only feed and entity timeline use the append-only ledger, database filters, focused paging and imported legacy snapshots. Announcement-specific history retains ordinary administrator access. Synthetic Headless Edge validates the selected state and retained filters in both themes and widths. |
+| Historical attribution | New records capture the actor and effective authority in the write transaction. Legacy imports use source-recorded names and timestamps and flag records with missing attribution. |
+| Hosted recovery gate | A proven independent recovery route for total authenticator loss remains required before cutover. |
+
 The Phase 3 correction migration adds the exact enabled-domain set and uses it in both hooks, student inspection and frontend forms. It adds a session-bound onboarding claim for reload, owner-only retirement and fresh re-invitation for revoked setups, administrator totals independent of pagination, and session/factor locks on privileged writes. Complete authenticator loss remains a hosted-cutover blocker until an independently approved managed recovery procedure is demonstrated.
 
 ## Surface and control key

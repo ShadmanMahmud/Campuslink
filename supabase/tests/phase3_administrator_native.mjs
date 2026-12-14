@@ -250,4 +250,5 @@ export async function exercisePhase3({a,b,as,owner,install,race,legacyAdmin,gues
   assert.equal((await context(a)).category,'student')
   await owner(a)
   console.log('PASS invitations, collision and replay denial, AAL2 activation, concurrent revocation and suspension, stale session and immutable audit')
+  return {superUser, backup, invited, refreshed, signIn, prepare, confirmed, factor, getSession, activate}
 }

@@ -62,3 +62,8 @@ Use the baseline build and tests before each phase, and run native standalone au
 | AC-20 | GOV-21.05 | Verify Profile, account portrait and Club images through reload and a fresh authorized re-login; preserve student, Club, Event, and Messaging functionality. |
 | AC-21 | GOV-25.01–25.03 | Valid preset and custom locations, required description and acknowledgement, invalid or retired IDs, location filters, consistent detail and conversation display. |
 | AC-22 | GOV-25.04–25.05 | Legacy nulls, catalog rename/deactivate and historic snapshots, unsafe meetup/suspicious payment reports, restricted edit and sold/archived access. |
+# Phase 4 audit acceptance
+
+- The University Administration audit uses the existing compact search, filter, refresh, and paging controls. A selected entry opens its entity history with the original feed filters in the URL. The highlighted record, protection badge, actor and authority, reason, field changes, and original or reversing decision are available in the timeline.
+- The Super Administrator route and sidebar entry follow account authority. Direct legacy and current read RPCs enforce their own access rules. The announcement-specific history remains available to ordinary administrators with existing announcement authority.
+- Synthetic Headless Edge checks cover 1440px and 390px in Light and Dark, feed-to-history navigation, restored filter state and ordinary administrator denial. Local PostgreSQL validates the authorization and writes independently from the browser fixture.
