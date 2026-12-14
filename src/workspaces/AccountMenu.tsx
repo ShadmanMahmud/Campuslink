@@ -5,11 +5,12 @@ import { VisualAvatar } from '../ui/VisualMedia'
 import { appearances, parseAppearance, useAppearance } from './appearance'
 import type { WorkspaceMode } from './workspacePreference'
 
-export default function AccountMenu({ pathname, verifiedStudent, profileName, photoSrc, mode, onWorkspaceChange, children }: {
+export default function AccountMenu({ pathname, verifiedStudent, profileName, photoSrc, mode, onWorkspaceChange, children, administrative }: {
   pathname: string
   verifiedStudent: boolean
   profileName?: string | null
   photoSrc?: string
+  administrative?: 'administrator' | 'super_administrator'
   mode?: WorkspaceMode
   onWorkspaceChange: (mode: WorkspaceMode) => void
   children: ReactNode
@@ -42,20 +43,21 @@ export default function AccountMenu({ pathname, verifiedStudent, profileName, ph
       <VisualAvatar name={profileName} photoSrc={photoSrc} className="workspace-avatar" />
     </summary>
     <div className="workspace-account-panel">
-      {verifiedStudent && <div className="workspace-account-identity">
+      {(verifiedStudent || administrative) && <div className="workspace-account-identity">
         <div className="workspace-account-profile">
           <VisualAvatar name={profileName} photoSrc={photoSrc} />
           <div>
-            <strong>{profileName?.trim() || 'Student account'}</strong>
-            <span><BadgeCheck size={13} aria-hidden="true" />Verified student</span>
+            <strong>{profileName?.trim() || (administrative ? 'Administrator account' : 'Student account')}</strong>
+            <span><BadgeCheck size={13} aria-hidden="true" />{administrative === 'super_administrator' ? 'Super Administrator'
+              : administrative === 'administrator' ? 'University Administrator' : 'Verified student'}</span>
           </div>
         </div>
-        <Link to="/profile" aria-current={pathname === '/profile' ? 'page' : undefined} onClick={() => {
+        {verifiedStudent && <Link to="/profile" aria-current={pathname === '/profile' ? 'page' : undefined} onClick={() => {
           if (pathname === '/profile' && menu.current) {
             menu.current.open = false
             trigger.current?.focus()
           }
-        }}><UserRound aria-hidden="true" />My Profile</Link>
+        }}><UserRound aria-hidden="true" />My Profile</Link>}
       </div>}
       <label className="workspace-appearance"><span><Monitor size={16} aria-hidden="true" />Appearance</span>
         <select value={appearance} onChange={event => selectAppearance(parseAppearance(event.target.value))}>

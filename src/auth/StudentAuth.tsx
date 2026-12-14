@@ -20,12 +20,13 @@ export type StudentAuthTransport = {
   signOut(options: { scope: 'local' }): Promise<unknown>
 }
 
-function authErrorMessage(error: AuthIssue, signingUp: boolean): string {
+function authErrorMessage(error: AuthIssue, signingUp: boolean, sharedLogin = false): string {
   switch (error.code) {
     case 'invalid_credentials':
       return 'The email or password is incorrect. Please try again.'
     case 'email_not_confirmed':
-      return 'Verify your student email using the link in your inbox, then try again.'
+      return sharedLogin ? 'Verify your email using the link in your inbox, then try again.'
+        : 'Verify your student email using the link in your inbox, then try again.'
     case 'weak_password':
       return 'Your password does not meet the project’s password requirements. Try a stronger password.'
     case 'email_address_not_authorized':
@@ -84,7 +85,10 @@ export function AuthShell({ children, titleId }: { children: ReactNode; titleId:
   </main>
 }
 
-export function StudentAuth({ mode, auth, verifyEmail }: { mode: AuthMode; auth: StudentAuthTransport; verifyEmail?: (email: string, changeEmail: () => void) => ReactNode }) {
+export function StudentAuth({ mode, auth, verifyEmail, sharedLogin = false }: {
+  mode: AuthMode; auth: StudentAuthTransport; sharedLogin?: boolean
+  verifyEmail?: (email: string, changeEmail: () => void) => ReactNode
+}) {
   const signingUp = mode === 'signup'
   const title = signingUp ? 'Create your account' : 'Welcome back'
   const { hash, search } = useLocation()
@@ -119,8 +123,12 @@ export function StudentAuth({ mode, auth, verifyEmail }: { mode: AuthMode; auth:
     const password = String(fields.get('password') ?? '')
     setError(null)
 
-    if (!isStudentEmail(email)) {
+    if ((signingUp || !sharedLogin) && !isStudentEmail(email)) {
       setError({ text: studentEmailHint, field: 'email' })
+      return
+    }
+    if (!signingUp && sharedLogin && !/^[^\s@]+@[^\s@]+$/.test(email)) {
+      setError({ text: 'Enter your email address.', field: 'email' })
       return
     }
     if (!password) {
@@ -151,10 +159,10 @@ export function StudentAuth({ mode, auth, verifyEmail }: { mode: AuthMode; auth:
         }
       } else {
         const { error } = await auth.signInWithPassword({ email, password })
-        if (error?.code === 'email_not_confirmed' && verifyEmail) {
+        if (error?.code === 'email_not_confirmed' && verifyEmail && isStudentEmail(email)) {
           setVerificationEmail(email)
           setConfirmationSent(true)
-        } else if (error) setError({ text: authErrorMessage(error, false) })
+        } else if (error) setError({ text: authErrorMessage(error, false, sharedLogin) })
       }
     } catch {
       setError({ text: 'CampusLink could not connect. Check your connection and try again.' })
@@ -173,7 +181,7 @@ export function StudentAuth({ mode, auth, verifyEmail }: { mode: AuthMode; auth:
         </div> : <div className="student-auth-body">
           <header className="student-auth-heading">
             <h1 id={titleId}>{title}</h1>
-            <p><BadgeCheck size={17} aria-hidden="true" />For verified Taylor’s University students only.</p>
+            <p><BadgeCheck size={17} aria-hidden="true" />{sharedLogin && !signingUp ? 'For Taylor’s students and authorized administrators.' : 'For verified Taylor’s University students only.'}</p>
           </header>
           {linkFailed && <p className="student-auth-notice" role="alert">
             <CircleAlert size={19} aria-hidden="true" />
@@ -181,11 +189,11 @@ export function StudentAuth({ mode, auth, verifyEmail }: { mode: AuthMode; auth:
           </p>}
           <form className="student-auth-form" ref={formRef} onSubmit={submit} noValidate aria-busy={submitting}>
             <div className="student-auth-field">
-              <label htmlFor={emailId}>Student email</label>
+              <label htmlFor={emailId}>{sharedLogin && !signingUp ? 'Email' : 'Student email'}</label>
               <input id={emailId} name="email" type="email" autoComplete="username" autoCapitalize="none" spellCheck={false}
                 required disabled={submitting} aria-invalid={error?.field === 'email' || undefined}
                 aria-describedby={error?.field === 'email' ? errorId : emailHintId} />
-              <small id={emailHintId}>Use your <strong>@sd.taylors.edu.my</strong> address.</small>
+              <small id={emailHintId}>{sharedLogin && !signingUp ? 'Use the email associated with your account.' : <>Use your <strong>@sd.taylors.edu.my</strong> address.</>}</small>
             </div>
             <PasswordField name="password" label="Password" autoComplete={signingUp ? 'new-password' : 'current-password'}
               invalid={error?.field === 'password'} errorId={errorId} disabled={submitting} />

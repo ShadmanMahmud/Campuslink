@@ -19,9 +19,11 @@ globalThis.__studentAuthFixture = {
   signOut: async payload => { calls.push(['signout', payload]) },
 }
 const compile = frontendLoader({
-  '/lib/supabase.ts': 'export const supabase = { auth: globalThis.__studentAuthFixture }',
+  '/lib/supabase.ts': 'export const supabase = { auth: globalThis.__studentAuthFixture, rpc: (...args) => globalThis.__studentAuthRpc(...args) }',
 })
 const { default: AuthPage } = await import(await compile('src/auth/AuthPage.tsx'))
+const { StudentAuth } = await import(await compile('src/auth/StudentAuth.tsx'))
+const { readAccountContext } = await import(await compile('src/auth/accountContext.ts'))
 const { ForgotPassword, ResetPassword, EmailCode } = await import(await compile('src/auth/AuthRecovery.tsx'))
 const { createRoot } = await import('react-dom/client')
 const host = document.body.appendChild(document.createElement('div'))
@@ -153,8 +155,45 @@ test('Student auth preserves university validation, confirmation and the passwor
     set('confirmPassword','new fixture password');await submit()
     assert.deepEqual(calls.at(-1),['update',{password:'new fixture password'}])
     assert.equal(host.querySelector('h1').textContent,'Password updated')
+
+    await mountFlow('shared-login',h(StudentAuth,{mode:'login',sharedLogin:true,auth:globalThis.__studentAuthFixture}))
+    set('email','Staff@example.invalid');set('password',password);await submit()
+    assert.deepEqual(calls.at(-1),['login',{email:'staff@example.invalid',password}])
+    await mountFlow('shared-signup',h(StudentAuth,{mode:'signup',sharedLogin:true,auth:globalThis.__studentAuthFixture}))
+    const previousCalls = calls.length
+    set('email','staff@example.invalid');set('password',password);set('confirmPassword',password);await submit()
+    assert.match(alarm().textContent, /@sd\.taylors\.edu\.my/)
+    assert.equal(calls.length,previousCalls)
+    await mountFlow('shared-recovery',h(ForgotPassword,{sharedLogin:true,onVerified:()=>{}}))
+    set('email','staff@example.invalid');await submit()
+    assert.equal(calls.at(-1)[1].email,'staff@example.invalid')
   } finally {
     await act(async () => root.unmount())
     await window.happyDOM.abort()
+  }
+})
+
+test('Account context accepts only consistent server classifications', async () => {
+  const signal = new AbortController().signal
+  let response
+  globalThis.__studentAuthRpc = name => {
+    assert.equal(name,'campuslink_account_context')
+    return { abortSignal: async value => {
+      assert.equal(value,signal)
+      return {data:response,error:null}
+    } }
+  }
+  response = {category:'administrative',state:'active',authority:'super_administrator',name:'Fixture Operator'}
+  assert.deepEqual(await readAccountContext(signal), response)
+  response = {category:'administrative',state:'suspended',authority:null,name:'Fixture Operator'}
+  assert.deepEqual(await readAccountContext(signal), response)
+  for(const invalid of [
+    null,
+    {category:'student',state:'active',authority:'administrator'},
+    {category:'administrative',state:'pending',authority:'administrator',name:'Fixture Operator'},
+    {category:'administrative',state:'active',authority:'legacy_administrator',name:'Fixture Operator'},
+  ]) {
+    response = invalid
+    await assert.rejects(readAccountContext(signal),/could not verify the account type/i)
   }
 })

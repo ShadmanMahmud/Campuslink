@@ -22,17 +22,19 @@ function activeDestination(path: string, to: string) {
   if (to === '/') return path === ''
   return path === to || path.startsWith(`${to}/`)
 }
-type WorkspaceProps = { userId: string; authRevision: number; profileRevision: number; accountControls: ReactNode; children: ReactNode; administratorPreview?: boolean; limited?: boolean }
+type WorkspaceProps = { userId: string; authRevision: number; profileRevision: number; accountControls: ReactNode; children: ReactNode; administratorPreview?: boolean; limited?: boolean
+  administrative?: { authority: 'administrator' | 'super_administrator'; name: string | null }
+}
 
 export default function WorkspaceLayout(props: WorkspaceProps) {
   // Clear all workspace-local authorization, pending requests and restoration
   // state when the authenticated account changes (including logout).
   return <Workspace key={props.userId || 'guest'} {...props} />
 }
-function Workspace({ userId, authRevision, profileRevision, accountControls, children, administratorPreview = false, limited = false }: WorkspaceProps) {
+function Workspace({ userId, authRevision, profileRevision, accountControls, children, administratorPreview = false, limited = false, administrative }: WorkspaceProps) {
   const { pathname, search } = useLocation(), navigate = useNavigate()
   const adminPath = isAdministratorPath(pathname)
-  const management = userId ? clubManagementRoute(pathname) : null
+  const management = userId && !administrative ? clubManagementRoute(pathname) : null
   const managementPath = Boolean(management)
   const focus = useClubRefresh()
   const [revocation, setRevocation] = useState<number | null>(null)
@@ -61,7 +63,7 @@ function Workspace({ userId, authRevision, profileRevision, accountControls, chi
     return () => window.removeEventListener('campuslink:admin-event-access-lost', revoked)
   }, [userId, deny])
   useEffect(() => {
-    if (!userId || !access) return
+    if (!userId || !access || administrative) return
     if (!authorized) {
       clearWorkspacePreference(userId)
       restore.current.done = true
@@ -76,14 +78,14 @@ function Workspace({ userId, authRevision, profileRevision, accountControls, chi
       }
     }
     saveWorkspacePreference(userId, adminPath ? 'administrator' : 'student')
-  }, [userId, access, authorized, adminPath, pathname, navigate])
-  const loadName = useCallback((signal: AbortSignal) => userId ? loadStudentProfileName(userId, signal) : Promise.resolve(null), [userId])
+  }, [userId, access, authorized, adminPath, pathname, navigate, administrative])
+  const loadName = useCallback((signal: AbortSignal) => userId && !administrative ? loadStudentProfileName(userId, signal) : Promise.resolve(null), [userId, administrative])
   const profileName = useAsyncLoad(loadName, 'Profile name unavailable.', profileRevision, 0, undefined, true)?.data
   const adminWorkspace = adminPath && authorized
   const [collapsed, setCollapsed] = useState(false)
   const [adminCompact, setAdminCompact] = useState(() => window.matchMedia?.('(min-width: 701px) and (max-width: 1010px)')?.matches ?? false)
   const authPath = ['/login', '/signup'].includes(workspacePathname(pathname))
-  const showNavigation = !authPath && !managementPath && !adminPath && !limited
+  const showNavigation = !administrative && !authPath && !managementPath && !adminPath && !limited
   const studentThread = showNavigation && workspacePathname(pathname) === '/messages' && Boolean(new URLSearchParams(search).get('thread'))
   const sidebar = adminWorkspace ? (adminCompact ? 'compact' : 'expanded') : showNavigation ? (collapsed ? 'compact' : 'expanded') : 'hidden'
   const messagesPath = adminWorkspace ? '/clubs/admin/messages' : management ? `/clubs/${management.clubId}/manage/messages` : '/messages'
@@ -101,10 +103,11 @@ function Workspace({ userId, authRevision, profileRevision, accountControls, chi
         </div>
         <div className="workspace-controls">
           {userId && !limited && (!adminPath || adminWorkspace) && <HeaderMessages key={messagesPath} to={messagesPath} scope={adminWorkspace ? 'administrator' : management ? 'club' : 'student'} clubId={management?.clubId} />}
-          <IdentityPhotoSlot kind="student_avatar" subject={userId} actorId={userId && !limited ? userId : undefined}
+          <IdentityPhotoSlot kind="student_avatar" subject={userId} actorId={userId && !limited && !administrative ? userId : undefined}
             label="Account photo" refreshKey={`${authRevision}:${pathname}`}>
-            {photoSrc => <AccountMenu pathname={pathname} verifiedStudent={!!userId && !limited} profileName={profileName} photoSrc={photoSrc}
-              mode={authorized ? (adminPath ? 'administrator' : 'student') : undefined}
+            {photoSrc => <AccountMenu pathname={pathname} verifiedStudent={!!userId && !limited && !administrative}
+              profileName={administrative?.name ?? profileName} photoSrc={photoSrc} administrative={administrative?.authority}
+              mode={authorized && !administrative ? (adminPath ? 'administrator' : 'student') : undefined}
               onWorkspaceChange={mode => navigate(mode === 'administrator' ? '/clubs/admin' : '/')}>
               {accountControls}
             </AccountMenu>}
@@ -126,7 +129,7 @@ function Workspace({ userId, authRevision, profileRevision, accountControls, chi
           {access.error ? 'Could not verify administrator access. Try again.' : blocked ? 'Verify your access to reopen this workspace.' : 'This workspace is available only to CampusLink administrators.'}
         </ResultState>
       </>}
-      <Link className="cl-button" data-variant="ghost" to="/">Return to Student Mode</Link>
+      {!administrative && <Link className="cl-button" data-variant="ghost" to="/">Return to Student Mode</Link>}
     </main> : children}
     {userId && !adminPath && (access?.error || blocked) && <p className="container workspace-access-note" role="status">Administrator workspace access could not be confirmed. <button onClick={retry}>Recheck workspace access</button></p>}
       </div>

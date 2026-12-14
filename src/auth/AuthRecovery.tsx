@@ -81,7 +81,7 @@ export function EmailCode({ email, recovery = false, changeEmail, onVerified }: 
   </div></AuthShell>
 }
 
-export function ForgotPassword({ onVerified }: { onVerified: (id: string) => void }) {
+export function ForgotPassword({ onVerified, sharedLogin = false }: { onVerified: (id: string) => void; sharedLogin?: boolean }) {
   const title = useId(), field = useId()
   const [email, setEmail] = useState('')
   const [sent, setSent] = useState(false)
@@ -93,7 +93,8 @@ export function ForgotPassword({ onVerified }: { onVerified: (id: string) => voi
     event.preventDefault()
     if (request.current) return
     const address = String(new FormData(event.currentTarget).get('email') ?? '').trim().toLowerCase()
-    if (!isStudentEmail(address)) { setError(studentEmailHint); return }
+    if (!sharedLogin && !isStudentEmail(address)) { setError(studentEmailHint); return }
+    if (sharedLogin && !/^[^\s@]+@[^\s@]+$/.test(address)) { setError('Enter your email address.'); return }
     request.current = true
     setError(''); setBusy(true)
     try {
@@ -108,7 +109,7 @@ export function ForgotPassword({ onVerified }: { onVerified: (id: string) => voi
     <h1 id={title}>{sent ? 'Check your email' : 'Reset your password'}</h1>
     {sent ? <p role="status">If the address is eligible, a reset link will arrive at {maskEmail(email)}.</p> :
       <form className="student-auth-form" onSubmit={send} noValidate>
-        <div className="student-auth-field"><label htmlFor={field}>Taylor’s student email</label><input id={field} name="email" defaultValue={email} autoComplete="email" type="email" required disabled={busy} /></div>
+        <div className="student-auth-field"><label htmlFor={field}>{sharedLogin ? 'Email address' : 'Taylor’s student email'}</label><input id={field} name="email" defaultValue={email} autoComplete="email" type="email" required disabled={busy} /></div>
         {error && <p className="student-auth-notice" role="alert">{error}</p>}
         <ActionButton type="submit" variant="primary" pending={busy}>{emailCodesEnabled ? 'Send reset code' : 'Send reset link'}</ActionButton>
       </form>}
@@ -116,8 +117,8 @@ export function ForgotPassword({ onVerified }: { onVerified: (id: string) => voi
   </div></AuthShell>
 }
 
-export function ResetPassword({ recoveryUser, signedInUser, clearRecovery }: {
-  recoveryUser: string | null; signedInUser: string | null | undefined; clearRecovery: () => void
+export function ResetPassword({ recoveryUser, signedInUser, clearRecovery, sharedAccountActive = false }: {
+  recoveryUser: string | null; signedInUser: string | null | undefined; clearRecovery: () => void; sharedAccountActive?: boolean
 }) {
   const title = useId(), errorId = useId()
   const [error, setError] = useState('')
@@ -135,7 +136,8 @@ export function ResetPassword({ recoveryUser, signedInUser, clearRecovery }: {
     setError(''); setBusy(true)
     try {
       const { data, error } = await supabase.auth.getUser()
-      if (error || data.user?.id !== recoveryUser || !data.user.email_confirmed_at || !isStudentEmail(data.user.email)) {
+      if (error || data.user?.id !== recoveryUser || !data.user.email_confirmed_at ||
+        (!sharedAccountActive && !isStudentEmail(data.user.email))) {
         setError('This recovery session has expired. Request another reset.'); return
       }
       const result = await supabase.auth.updateUser({ password })

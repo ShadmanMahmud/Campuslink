@@ -2,6 +2,15 @@
 
 Stable IDs refer to the numbered [master specification](specification.md). “Partial” means a reusable path exists and acceptance remains open. Entries with “Missing”, “Conflicts” or “At risk” are not implementation claims. Each surface code expands to routes/components, database objects and relevant authorization/Storage controls below. Numeric dependencies refer to the corresponding GOV IDs. Cross-cutting gates apply to all rows.
 
+## Phase 2 evidence
+
+| Requirements | Local evidence | Remaining acceptance |
+| --- | --- | --- |
+| GOV-03.01, GOV-03.02, GOV-03.03, GOV-03.04, GOV-07.02 | Private classifications and profiles, current authority, exact student eligibility, single Super Administrator, denial before activation and after suspension. Native replay exercises these boundaries. | Real provisioning, MFA, lifecycle management and recovery are later phases. |
+| GOV-04.01 | Shared login and recovery transports, account-context parsing, workspace routes and reduced navigation for administrative accounts. | Genuine email delivery and hosted account routing await separate authorization. |
+| GOV-05.01, GOV-05.02, GOV-08.01 | Disposable replay preserves representative profile, Club, Marketplace and message records. Existing snapshots are retained and new authority-backed actor names are available for administrative projections. | Reconcile all hosted dependencies and pending work on a fresh restore. Existing historic records without snapshots retain their existing limitations. |
+| MSG and AUDIT surfaces | Official send and read use current separated authority, with recipient history and original authorship retained. Student-only photo metadata and private cross-account access checks are covered in native tests. | Owner decision on successor access and pending-official-conversation continuity. |
+
 ## Surface and control key
 
 | Code | Routes/components | Database and authorization boundary |

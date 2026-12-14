@@ -39,4 +39,16 @@ This index tracks the work from the approved `44ddaadfca18c3c925a7294d59c178dbed
 | 8 | Full native/browser security and migration rehearsal, recoverability, permissions and visual refinements. Preserve all modules including identity photos and peer-avatar restrictions. |
 | 9 | Separate approved visual redesign. |
 
-**Readiness:** Phase 2 local design/implementation may be considered after explicit owner approval and acceptance of the Phase 1 documents. Hosted installation readiness is not established. The next gated work includes fresh protected recovery capture, independent restore, mail delivery choice, and an explicitly approved cutover plan.
+## Phase 2 local implementation
+
+Phase 1 documentation was accepted and checkpointed at `9757604bc241fd8da36bdcdbe9dffa6458196b26` on `feature/governance-security`.
+
+- Trusted classification is keyed by the existing Auth UUID. Student and administrative profile records are separate. Scope and active authority come from current database state. The only compatibility path for dual access is the pre-existing verified-student administrator registry while the strict switch is off.
+- The common sign-in and password-recovery forms accept administrative addresses when `VITE_GOVERNANCE_ACCOUNTS=true`. Student registration remains exact-domain. The current account RPC controls routing, identity presentation and the workspace switch. The flag defaults off.
+- Existing Club leadership nominations and Event administration, Club post image moderation, announcements, student inspections, audit name presentation and Official Messages have role-specific paths. Student-only eligibility still governs student profiles, Marketplace writes, Forum participation, Club roles, Event participation and identity photos.
+- Official Messages preserve the original author and recipient. At cutover the old account loses administrator access to its threads. The original student recipient can still read the conversation and can no longer send new messages to an initiator who has lost authority. No successor access or transfer is implemented.
+- Both native PostgreSQL 17 suites passed locally. Governance assertions cover the migration order, legacy access before cutover, role exclusivity, pending and suspended denial, Super Administrator protection, unauthorized RPC and direct access, student and Club photo metadata, original representative records, and Official Message authorship after cutover.
+- TypeScript, Oxlint and production build passed. All 74 test cases passed, including the 73 existing cases, the extended shared auth checks and the new classification-response test. The frontend suite uses fixtures for auth transport.
+- Headless Edge rendered 36 synthetic cases across 1440px and 390px in Light and Dark. Checked the common login, signup, recovery, incomplete student profile redirect, ordinary student administrator denial, administrator and Super Administrator routing, account menu, pending and suspended screens. No uncaught exceptions, external requests, failed resource responses or overflow in the final isolated run. Six representative PNGs remain local in ignored `temp/governance-browser` for this no-push checkpoint.
+
+Hosted installation requires a fresh protected recovery drill, approval of the invitation, mail and MFA policies, a first verified Super Administrator and separate cutover authorization. This phase uses local synthetic identities. It does not validate hosted Auth delivery or managed Storage transfer.
