@@ -9,8 +9,7 @@ import { getLeadershipInvitations, leadershipStatusLabels, respondToLeadershipIn
 import { getOfficerPermissions, requireOfficerPermission } from './officersApi'
 import { OfficerInbox } from './ClubOfficers'
 import { ResultState } from '../ui/InteractionControls'
-import { VisualAvatar } from '../ui/VisualMedia'
-import { StudentClubStatus } from './StudentClubVisuals'
+import { ClubBrandAvatar, StudentClubStatus } from './StudentClubVisuals'
 import { RefreshCw } from 'lucide-react'
 import { IconButton } from '../ui/CompactControls'
 import { requestJoinApproval, type JoinPolicy } from './membershipApi'
@@ -297,7 +296,7 @@ function ClubMembershipInbox({ userId }: { userId: string }) {
             return (
               <article className="section-card clubs-card" key={invitation.id}>
                 <div className="student-club-identity-row">
-                  <VisualAvatar name={invitation.clubs?.name} />
+                  <ClubBrandAvatar club={invitation.clubs && { id: invitation.club_id, ...invitation.clubs }} userId={userId} />
                   <div><h3>{invitation.clubs?.name ?? 'Club unavailable'}</h3><StudentClubStatus status={status} /></div>
                 </div>
                 <p className="student-membership-terms">{invitation.purpose === 'renew' ? 'Renew Membership' : 'New Membership'} · {offeredTerms(invitation.duration_months, invitation.fee_myr)}</p>

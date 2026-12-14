@@ -51,12 +51,22 @@ export function ClubDiscoveryBanner() {
   </header>
 }
 
-export function StudentClubCard({ club, led, membership }: { club: Club; led: boolean; membership?: string }) {
+export function ClubBrandAvatar({ club, userId, className }: {
+  club?: { id: string; name: string; status: string } | null; userId?: string; className?: string
+}) {
+  return <IdentityPhotoSlot kind="club_avatar" actorId={club?.status === 'active' ? userId : undefined} subject={club?.id ?? ''} label="Club logo">
+    {photoSrc => <VisualAvatar name={club && avatarName(club.name)} className={className ?? 'club-brand-avatar'} photoSrc={photoSrc} />}
+  </IdentityPhotoSlot>
+}
+
+export function StudentClubCard({ club, userId, led, membership }: { club: Club; userId: string; led: boolean; membership?: string }) {
   return <article className="student-club-card">
     <Link to={`/clubs/${club.id}`} className="student-club-card-link">
-      <ClubCover name={club.name} />
+      <IdentityPhotoSlot kind="club_cover" actorId={club.status === 'active' ? userId : undefined} subject={club.id} label="Club cover">
+        {photoSrc => <ClubCover name={club.name} photoSrc={photoSrc} />}
+      </IdentityPhotoSlot>
       <div className="student-club-card-body">
-        <VisualAvatar name={avatarName(club.name)} className="student-club-logo" />
+        <ClubBrandAvatar club={club} userId={userId} className="student-club-logo" />
         <h3>{club.name}</h3>
         <p className="club-directory-preview">{club.description}</p>{membership && <small>{membership}</small>}
       </div>

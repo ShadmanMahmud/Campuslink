@@ -74,12 +74,12 @@ function ClubsContent({ userId, managementPreviews }: { userId: string; manageme
   }
 
   const content = <Routes key={userId + ':' + pathname}>
-        <Route index element={<ExploreClubs />} />
+        <Route index element={<ExploreClubs userId={userId} />} />
         <Route path="mine" element={<MyClubs userId={userId} />} />
         <Route path="invitations" element={<MyInvitations userId={userId} />} />
         <Route path="applications" element={<ClubApplications userId={userId} />} />
         <Route path="admin" element={administratorView(hash === '#manage-clubs' ? <Navigate replace to="/clubs/admin/clubs?tab=manage-clubs#manage-clubs" /> : <AdminOverview />)} />
-        <Route path="admin/clubs" element={administratorView(<ClubsAdmin recheckAccess={recheckAccess} />)} />
+        <Route path="admin/clubs" element={administratorView(<ClubsAdmin userId={userId} recheckAccess={recheckAccess} />)} />
         <Route path="admin/students/*" element={administratorView(<AdminInspection kind="students" />)} />
         <Route path="admin/marketplace/*" element={administratorView(<AdminInspection kind="marketplace" />)} />
         <Route path="admin/audit/*" element={administratorView(<AdminInspection kind="audit" />)} />

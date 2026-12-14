@@ -13,8 +13,7 @@ import { CompactPages } from '../ui/CompactControls'
 import { useConfirmation } from '../ui/useConfirmation'
 import { ManagementRecord } from '../ui/ManagementRecord'
 import { showClubPaymentProofs } from './paymentProofApi'
-import { VisualAvatar } from '../ui/VisualMedia'
-import { StudentClubStatus } from './StudentClubVisuals'
+import { ClubBrandAvatar, StudentClubStatus } from './StudentClubVisuals'
 
 export function Feedback({ error, notice }: { error: string; notice: string }) {
   return <>
@@ -211,7 +210,7 @@ export function JoinedClubs({ userId }: { userId: string }) {
             return (
               <article key={term.id} className="section-card clubs-card">
                 <div className="student-club-identity-row">
-                  <VisualAvatar name={club?.name} />
+                  <ClubBrandAvatar club={club} userId={userId} />
                   <div><h4>{club ? <Link to={`/clubs/${club.id}`}>{name}</Link> : name}</h4>
                     <StudentClubStatus status={ended ? 'ended' : expired ? 'expired' : scheduled ? 'scheduled' : club?.status === 'active' ? 'current' : 'hold'} label={label} />
                   </div>

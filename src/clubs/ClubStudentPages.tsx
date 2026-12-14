@@ -22,9 +22,10 @@ import {
 
 const clubDate = new Intl.DateTimeFormat('en-MY', { dateStyle: 'medium', timeZone: 'Asia/Kuala_Lumpur' })
 
-function ClubGrid({ loadPage, emptyMessage, showStatus = false }: {
+function ClubGrid({ loadPage, emptyMessage, userId, showStatus = false }: {
   loadPage: (page: number, signal: AbortSignal) => Promise<Club[]>
   emptyMessage: string
+  userId: string
   showStatus?: boolean
 }) {
   const [page, setPage] = useState(0)
@@ -44,7 +45,7 @@ function ClubGrid({ loadPage, emptyMessage, showStatus = false }: {
           {result.data.length === 0 ? <ResultState kind="empty">{page === 0 ? emptyMessage : 'There are no clubs on this page.'}</ResultState> : (
             <div className="student-club-grid">
               {result.data.slice(0, clubsPageSize).map(({club,summary}) => (
-                <StudentClubCard key={club.id} club={club} led={showStatus} membership={summary ? clubJoiningLabel(summary)+' · '+summary.member_count+' members' : undefined} />
+                <StudentClubCard key={club.id} club={club} userId={userId} led={showStatus} membership={summary ? clubJoiningLabel(summary)+' · '+summary.member_count+' members' : undefined} />
               ))}
             </div>
           )}
@@ -55,14 +56,14 @@ function ClubGrid({ loadPage, emptyMessage, showStatus = false }: {
   )
 }
 
-export function ExploreClubs() {
+export function ExploreClubs({ userId }: { userId: string }) {
   const [search, setSearch] = useState('')
   const loadPage = useCallback((page: number, signal: AbortSignal) => getActiveClubs(page, signal, search), [search])
   return (
     <section className="club-student-list" aria-labelledby="clubs-explore-title">
       <ClubDiscoveryBanner />
       <CompactToolbar className="student-club-search" aria-label="Club search"><CompactSearch label="Search clubs by name" value={search} change={value => setSearch(value.slice(0,120))} /></CompactToolbar>
-      <ClubGrid key={search} loadPage={loadPage} emptyMessage={search.trim() ? 'No clubs match your search. Try another name.' : 'There are no active clubs yet.'} />
+      <ClubGrid key={search} userId={userId} loadPage={loadPage} emptyMessage={search.trim() ? 'No clubs match your search. Try another name.' : 'There are no active clubs yet.'} />
     </section>
   )
 }
@@ -81,7 +82,7 @@ export function MyClubs({ userId }: { userId: string }) {
       <header className="student-club-section-heading"><h2 id="my-clubs-title">My Clubs</h2><Link to="/clubs" className="student-club-text-link">Explore Clubs</Link></header>
       <section aria-labelledby="led-clubs-title">
         <h3 id="led-clubs-title">Clubs you lead</h3>
-        <ClubGrid key={revision} loadPage={loadPage} emptyMessage="You don’t lead any clubs yet." showStatus />
+        <ClubGrid key={revision} userId={userId} loadPage={loadPage} emptyMessage="You don’t lead any clubs yet." showStatus />
       </section>
       <JoinedClubs key={revision} userId={userId} />
     </section>

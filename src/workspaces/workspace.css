@@ -190,6 +190,8 @@
   background: var(--cl-editorial-feature);
 }
 .workspace-account-profile .cl-visual-avatar {
+  width: 40px;
+  height: 40px;
   background: var(--cl-editorial-blue-surface);
   color: var(--cl-editorial-blue-ink);
 }

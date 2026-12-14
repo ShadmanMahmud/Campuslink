@@ -20,6 +20,7 @@
 .student-club-cover > svg { display: block; width: 100%; height: 100%; }
 .student-club-cover:has(> img:not([hidden])) { position: relative; }
 .student-club-cover > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.club-brand-avatar:has(img) { width: 2.5rem; height: 2.5rem; }
 
 .student-club-discovery {
   position: relative;

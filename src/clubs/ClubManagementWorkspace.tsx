@@ -3,7 +3,7 @@ import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState, type R
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { IconButton } from '../ui/CompactControls'
 import { ResultState } from '../ui/InteractionControls'
-import { VisualAvatar } from '../ui/VisualMedia'
+import { ClubBrandAvatar } from './StudentClubVisuals'
 import useAsyncLoad from '../lib/useAsyncLoad'
 import { clubsPageSize } from './clubsApi'
 import { readManagementAccess, readManagementClubs, type ManagementAccess } from './clubManagementAccess'
@@ -41,15 +41,16 @@ function MenuItems({ access, selected, onSelect }: {
   </nav>
 }
 
-function ClubSelector({ access, roster, loading, error, retry }: {
+function ClubSelector({ access, userId, roster, loading, error, retry }: {
   access: ManagementAccess; roster: Awaited<ReturnType<typeof readManagementClubs>>;
+  userId: string;
   loading: boolean; error?: string; retry: () => void
 }) {
   const navigate = useNavigate()
   const choices = roster.filter(club => club.id !== access.club.id)
   const label = useId()
   return <div className="management-selector">
-    <VisualAvatar name={access.club.name} />
+    <ClubBrandAvatar club={access.club} userId={userId} />
     <div className="management-selector-info"><strong id={label}>{access.club.name}</strong><small>{access.role}</small></div>
     <ChevronDown size={14} aria-hidden="true" />
     <select aria-label="Switch managed club" value={access.club.id}
@@ -87,7 +88,7 @@ export default function ClubManagementWorkspace({ userId, clubId, section, expli
   }
   const access = current.data
   return <Workspace active={access} section={section} userId={userId} revision={focus.revision} previews={previews}>
-    {explicit && section === 'overview' ? <Overview key={clubId} access={access} revision={focus.revision} /> :
+    {explicit && section === 'overview' ? <Overview key={clubId} access={access} userId={userId} revision={focus.revision} /> :
       explicit && section === 'members' ? children :
         explicit && section === 'posts' && !access.posts ? <ResultState kind="error">Post management is unavailable for your role.</ResultState> :
           explicit && section === 'messages' ? previews?.messages ?? <Suspense fallback={<ResultState kind="loading">Loading messages…</ResultState>}><Messaging scope="club" userId={userId} clubId={clubId} /></Suspense> :
@@ -109,7 +110,7 @@ function Workspace({ active, section, userId, revision, previews, children }: {
   const dialogId = useId()
   const load = useCallback((signal: AbortSignal) => readManagementClubs(userId, signal), [userId])
   const roster = useAsyncLoad(load, 'Club list unavailable.', revision + listRevision, 0, undefined, true, false)
-  const selector = { access: active, roster: roster?.data ?? [], error: roster?.error, loading: !roster,
+  const selector = { access: active, userId, roster: roster?.data ?? [], error: roster?.error, loading: !roster,
     retry: () => setListRevision(value => value + 1) }
   const items = { access: active, selected: section, previews }
   useEffect(() => {
@@ -143,7 +144,7 @@ function Workspace({ active, section, userId, revision, previews, children }: {
 
 const shortPageCount = (rows: unknown[], count = rows.length) => rows.length <= clubsPageSize ? count : undefined
 
-function Overview({ access, revision }: { access: ManagementAccess; revision: number }) {
+function Overview({ access, userId, revision }: { access: ManagementAccess; userId: string; revision: number }) {
   const { club, role, invitationTools, proposals, posts } = access
   const base = '/clubs/' + club.id
   const leader = role === 'Leader'
@@ -184,7 +185,7 @@ function Overview({ access, revision }: { access: ManagementAccess; revision: nu
   ] as const
 
   return <section className="management-overview" aria-labelledby="management-overview-title">
-    <header className="management-heading"><VisualAvatar name={club.name} /><div><span>Overview · Club {role}</span><h1 id="management-overview-title">{club.name}</h1></div></header>
+    <header className="management-heading"><ClubBrandAvatar club={club} userId={userId} /><div><span>Overview · Club {role}</span><h1 id="management-overview-title">{club.name}</h1></div></header>
     {metrics.some(([, count]) => count !== undefined) && <div className="management-metrics" aria-label="Club statistics">
       {metrics.map(([label, count, Icon, to]) => count === undefined ? null :
         <Link key={label} to={to}><Icon size={17} aria-hidden="true" /><strong>{count}</strong><span>{label}</span></Link>)}

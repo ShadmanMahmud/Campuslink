@@ -33,6 +33,7 @@
 .management-selector:focus-within { outline: 2px solid var(--cl-focus); outline-offset: 2px; }
 .management-selector > select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .management-selector .cl-visual-avatar { min-width: 34px; min-height: 34px; font-size: 12px; border-radius: 8px; }
+.management-selector .club-brand-avatar:has(img) { width: 34px; height: 34px; }
 .management-selector-info { min-width: 0; flex: 1; line-height: 1.3; display: grid; gap: 2px; }
 .management-selector-info strong { font-size: 13px; overflow-wrap: anywhere; }
 .management-selector-info small, .management-nav small { color: var(--cl-text-secondary); font-size: 11px; }
@@ -90,6 +91,7 @@
 .management-overview { width: min(100%, 71rem); display: grid; gap: 23px; }
 .management-heading { display: flex; align-items: center; gap: 11px; }
 .management-heading .cl-visual-avatar { min-width: 46px; min-height: 46px; border-radius: 10px; }
+.management-heading .club-brand-avatar:has(img) { width: 46px; height: 46px; }
 .management-heading h1 { font-size: clamp(22px, 2.4vw, 31px); margin: 0; letter-spacing: -.025em; line-height: 1.16; }
 .management-heading span { font-size: 12px; color: var(--cl-text-secondary); }
 .management-metrics { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 9px; }

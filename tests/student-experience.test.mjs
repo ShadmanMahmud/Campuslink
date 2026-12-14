@@ -79,6 +79,99 @@ const { default: Profile } = await import(await compile('src/profile/ProfilePage
 const { StudentProfileView } = await import(await compile('src/profile/StudentProfileView.tsx'))
 const { photoCropBounds } = await import(await compile('src/photos/identityPhotoCrop.ts'))
 
+test('club branding and the account menu show authorized photos and follow edits without a reload', async () => {
+  const club = { id: 'club', name: 'Fixture Club', status: 'active', description: 'Synthetic club' }
+  const slots = new Map([
+    ['club_avatar:club', { version: 1, image: new Blob(['logo']) }],
+    ['club_cover:club', { version: 1, image: new Blob(['cover']) }],
+    ['student_avatar:owner', { version: 1, image: new Blob(['student']) }],
+  ])
+  const reads = []
+  const lookup = (kind, subject) => `${kind}:${subject}`
+  const store = (kind, subject, version, image) => {
+    assert.equal(slots.get(lookup(kind, subject))?.version, version)
+    slots.set(lookup(kind, subject), { version: version + 1, image })
+  }
+  globalThis.__photoRendering = {
+    React,
+    readIdentityPhoto: async (kind, subject) => {
+      reads.push(lookup(kind, subject))
+      const slot = slots.get(lookup(kind, subject))
+      return { version: slot?.version ?? 0, image: slot?.image, asset_id: slot?.image ? 'fixture' : null, can_manage: true, uploads_enabled: true }
+    },
+    downloadIdentityPhoto: async (_kind, slot) => slot.image,
+    saveIdentityPhoto: async (_actor, ...args) => store(...args),
+    removeIdentityPhoto: async (_actor, ...args) => store(...args),
+  }
+  const photos = frontendLoader({
+    '/photos/identityPhotoApi.ts': `export const {readIdentityPhoto, downloadIdentityPhoto, saveIdentityPhoto, removeIdentityPhoto}=globalThis.__photoRendering;
+      export const showIdentityPhotos=true, showMarketplacePeerAvatars=false, showClubMessagingPeerAvatars=false, peerAvatarLabels={};
+      export async function readPeerAvatarConsents(){return []}; export const setAvatarVisibility=()=>{}, setPeerAvatarConsent=()=>{};`,
+    '/photos/IdentityPhotoEditor.tsx': `const {React}=globalThis.__photoRendering; export default function Editor({label, version, save, remove}) {
+      return React.createElement('span', null,
+        React.createElement('button', {onClick:()=>save(new Blob(['replacement']),version,()=>{})}, 'Replace '+label),
+        React.createElement('button', {onClick:()=>remove(version)}, 'Remove '+label)); }`,
+  })
+  const { StudentClubCard, StudentClubHero } = await import(await photos('src/clubs/StudentClubVisuals.tsx'))
+  const { IdentityPhotoSlot } = await import(await photos('src/photos/IdentityPhotoSlot.tsx'))
+  const { default: AccountMenu } = await import(await photos('src/workspaces/AccountMenu.tsx'))
+  const container = document.createElement('div')
+  document.body.append(container)
+  const root = createRoot(container)
+  const h = React.createElement
+  const account = src => h(AccountMenu, { pathname: '/clubs', profileName: 'Owner Student', verifiedStudent: true, photoSrc: src })
+  function render(actor = 'owner') {
+    return act(async () => root.render(h(MemoryRouter, null,
+      h(StudentClubCard, { club, userId: actor }), h(StudentClubHero, { club, userId: actor }),
+      h(StudentClubCard, { club: { ...club, id: 'inactive', status: 'archived' }, userId: actor }),
+      h(IdentityPhotoSlot, { actorId: actor, subject: actor, kind: 'student_avatar', label: 'Account photo' }, account),
+      h(IdentityPhotoSlot, { actorId: actor, subject: 'owner', kind: 'student_avatar', label: 'Profile photo', manage: true }, (_src, editor) => editor),
+    )))
+  }
+  const image = async selector => {
+    const src = container.querySelector(selector)?.getAttribute('src')
+    return src ? (await fetch(src)).text() : undefined
+  }
+  const click = label => act(async () => [...container.querySelectorAll('button')].find(button => button.textContent === label).click())
+  const cardCover = '.student-club-card .student-club-cover img'
+  const cardLogo = '.student-club-card .student-club-logo img'
+  const trigger = '.workspace-avatar-trigger img'
+  const panel = '.workspace-account-profile img'
+  const originalEvent = globalThis.CustomEvent
+  globalThis.CustomEvent = window.CustomEvent
+  try {
+    await render()
+    assert.equal(await image(cardCover), 'cover')
+    assert.equal(await image(cardLogo), 'logo')
+    assert.equal(await image('.student-club-hero .student-club-cover img'), 'cover')
+    assert.equal(await image(trigger), 'student')
+    assert.equal(await image(panel), 'student')
+    assert.equal(reads.some(key => key.endsWith(':inactive')), false)
+    await click('Replace Club cover')
+    await click('Replace Club logo')
+    await click('Replace Profile photo')
+    for (const selector of [cardCover, cardLogo, trigger, panel]) assert.equal(await image(selector), 'replacement')
+    await click('Remove Club cover')
+    await click('Remove Club logo')
+    await click('Remove Profile photo')
+    for (const selector of [cardCover, cardLogo, trigger, panel]) assert.equal(await image(selector), undefined)
+    slots.set('student_avatar:owner', { version: 4, image: new Blob(['restored']) })
+    await act(async () => window.dispatchEvent(new Event('focus')))
+    assert.equal(await image(trigger), 'restored')
+    const ownReads = reads.filter(key => key === 'student_avatar:owner').length
+    await render('different-account')
+    assert.equal(await image(trigger), undefined)
+    assert.equal(reads.filter(key => key === 'student_avatar:owner').length, ownReads)
+    await render('owner')
+    assert.equal(await image(panel), 'restored')
+  } finally {
+    await act(() => root.unmount())
+    container.remove()
+    globalThis.CustomEvent = originalEvent
+    delete globalThis.__photoRendering
+  }
+})
+
 test('photo crops match the avatar and cover frames and keep zoomed edges inside the source', () => {
   const landscape = { width: 1600, height: 600 }
   assert.deepEqual(photoCropBounds(landscape, 1, { x: 0, y: 0, zoom: 1 }), { width: 600, height: 600, left: 500, top: 0 })

@@ -7,6 +7,7 @@ import { ContextMenu, type ContextAction } from '../ui/ContextMenu'
 import { ActionButton, ResultState } from '../ui/InteractionControls'
 import { VisualAvatar } from '../ui/VisualMedia'
 import { PeerAvatar } from '../photos/PeerAvatar'
+import { IdentityPhotoSlot } from '../photos/IdentityPhotoSlot'
 import { readMessagePeerAvatars, showClubMessagingPeerAvatars } from '../photos/identityPhotoApi'
 import usePeerAvatarLoad from '../photos/usePeerAvatarLoad'
 import { useConfirmation } from '../ui/useConfirmation'
@@ -40,10 +41,10 @@ const unavailable = (message: Pick<Message,'removed'|'body'>) =>
   message.removed === 'moderated' ? 'Message removed by a moderator.' : message.removed === 'deleted' ? 'This message was deleted.' : message.body
 
 export default function Messaging({ scope, clubId, userId }: { scope: Scope; clubId?: string; userId: string }) {
-  return <Inbox key={[userId,scope,clubId].join(':')} scope={scope} clubId={clubId} />
+  return <Inbox key={[userId,scope,clubId].join(':')} scope={scope} clubId={clubId} userId={userId} />
 }
 
-function Inbox({ scope, clubId }: { scope: Scope; clubId?: string }) {
+function Inbox({ scope, clubId, userId }: { scope: Scope; clubId?: string; userId: string }) {
   const [params, setParams] = useSearchParams()
   const selected = params.get('thread') ?? ''
   const showReports = scope === 'administrator' && params.get('view') === 'reports'
@@ -88,7 +89,7 @@ function Inbox({ scope, clubId }: { scope: Scope; clubId?: string }) {
           {result?.data && result.data.threads.length === 0 && <ResultState kind="empty">No conversations found.</ResultState>}
           {result?.data?.threads.slice(0,30).map(thread => <button key={thread.id} className="cm-thread" type="button"
             data-unread={thread.unread} aria-current={thread.id===selected ? 'true' : undefined} onClick={() => choose(thread.id)}>
-            <ThreadAvatar thread={thread} />
+            <ThreadAvatar thread={thread} userId={userId} />
             <span className="cm-thread-text"><strong>{thread.name}</strong>
               {threadContext(thread) && <small>{threadContext(thread)}</small>}
               </span><span className="cm-thread-preview">{thread.latest ?? (thread.kind==='group' ? 'Club conversations and updates' : 'No messages yet')}</span>
@@ -99,18 +100,21 @@ function Inbox({ scope, clubId }: { scope: Scope; clubId?: string }) {
         <CompactPages page={page} more={(result?.data?.threads.length ?? 0)>30} busy={!result} change={setPage} />
       </>}
     </aside>
-    {showReports ? <MessageReports /> : selected ? <Conversation key={selected} id={selected} scope={scope} clubId={clubId} back={() => choose('')} />
+    {showReports ? <MessageReports /> : selected ? <Conversation key={selected} id={selected} scope={scope} clubId={clubId} userId={userId} back={() => choose('')} />
       : <section className="cm-placeholder"><ResultState kind="empty">Select a conversation.</ResultState></section>}
     {compose && <OfficialCompose close={() => setCompose(false)} open={id => { setCompose(false); choose(id) }} />}
   </section>
 }
 
-function ThreadAvatar({ thread }: { thread: Thread }) {
+function ThreadAvatar({ thread, userId }: { thread: Thread; userId: string }) {
+  if (thread.kind === 'group') return <IdentityPhotoSlot kind="club_avatar" subject={thread.subject} actorId={userId} label="Club logo">
+    {photoSrc => <VisualAvatar name={thread.name} photoSrc={photoSrc} className="cm-group-avatar" />}
+  </IdentityPhotoSlot>
   return thread.kind==='university' && thread.name==='University Administration' ?
     <span className="cm-official-avatar"><ShieldCheck size={20} aria-hidden="true" /></span> : <VisualAvatar name={thread.name} />
 }
 type Cursor = { before?: string; after?: string }
-function Conversation({ id, scope, clubId, back }: { id: string; scope: Scope; clubId?: string; back: () => void }) {
+function Conversation({ id, scope, clubId, userId, back }: { id: string; scope: Scope; clubId?: string; userId: string; back: () => void }) {
   const [cursor, setCursor] = useState<Cursor>({})
   const [draft, setDraft] = useState('')
   const [reply, setReply] = useState<Message>()
@@ -236,7 +240,7 @@ function Conversation({ id, scope, clubId, back }: { id: string; scope: Scope; c
   </section>
   const thread = data.thread
   return <section className="cm-conversation" aria-label={thread.name}>
-    <header className="cm-conversation-header">{goBack}<ThreadAvatar thread={thread} /><div><h2>{thread.name}</h2><small>{labels[thread.kind]}</small></div>
+    <header className="cm-conversation-header">{goBack}<ThreadAvatar thread={thread} userId={userId} /><div><h2>{thread.name}</h2><small>{labels[thread.kind]}</small></div>
       {thread.kind==='group' && <ContextMenu label="Club conversation actions" actions={[{label:'Open club',to:'/clubs/'+thread.subject}]} />}
     </header>
     {thread.kind==='marketplace' && <div className="cm-context">

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { CampusBrand } from '../ui/CampusBrand'
-import useOwnPhotoUrl from '../photos/useOwnPhotoUrl'
+import { IdentityPhotoSlot } from '../photos/IdentityPhotoSlot'
 import { ActionButton, ResultState } from '../ui/InteractionControls'
 import AccountMenu from './AccountMenu'
 import HeaderMessages from './HeaderMessages'
@@ -79,7 +79,6 @@ function Workspace({ userId, authRevision, profileRevision, accountControls, chi
   }, [userId, access, authorized, adminPath, pathname, navigate])
   const loadName = useCallback((signal: AbortSignal) => userId ? loadStudentProfileName(userId, signal) : Promise.resolve(null), [userId])
   const profileName = useAsyncLoad(loadName, 'Profile name unavailable.', profileRevision, 0, undefined, true)?.data
-  const ownPhotoSrc = useOwnPhotoUrl(userId && !limited ? userId : undefined)
   const adminWorkspace = adminPath && authorized
   const [collapsed, setCollapsed] = useState(false)
   const [adminCompact, setAdminCompact] = useState(() => window.matchMedia?.('(min-width: 701px) and (max-width: 1010px)')?.matches ?? false)
@@ -102,11 +101,14 @@ function Workspace({ userId, authRevision, profileRevision, accountControls, chi
         </div>
         <div className="workspace-controls">
           {userId && !limited && (!adminPath || adminWorkspace) && <HeaderMessages key={messagesPath} to={messagesPath} scope={adminWorkspace ? 'administrator' : management ? 'club' : 'student'} clubId={management?.clubId} />}
-          <AccountMenu pathname={pathname} verifiedStudent={!!userId && !limited} profileName={profileName} photoSrc={ownPhotoSrc}
-            mode={authorized ? (adminPath ? 'administrator' : 'student') : undefined}
-            onWorkspaceChange={mode => navigate(mode === 'administrator' ? '/clubs/admin' : '/')}>
-            {accountControls}
-          </AccountMenu>
+          <IdentityPhotoSlot kind="student_avatar" subject={userId} actorId={userId && !limited ? userId : undefined}
+            label="Account photo" refreshKey={`${authRevision}:${pathname}`}>
+            {photoSrc => <AccountMenu pathname={pathname} verifiedStudent={!!userId && !limited} profileName={profileName} photoSrc={photoSrc}
+              mode={authorized ? (adminPath ? 'administrator' : 'student') : undefined}
+              onWorkspaceChange={mode => navigate(mode === 'administrator' ? '/clubs/admin' : '/')}>
+              {accountControls}
+            </AccountMenu>}
+          </IdentityPhotoSlot>
         </div>
       </header>
       {adminWorkspace && <AdminNavigation compact={adminCompact} toggle={() => setAdminCompact(value => !value)} preview={administratorPreview} />}

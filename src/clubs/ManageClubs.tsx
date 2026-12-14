@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { CompactSearch, CompactToolbar, IconButton } from '../ui/CompactControls'
 import { ContextMenu, type ContextAction } from '../ui/ContextMenu'
 import { ManagementRecord } from '../ui/ManagementRecord'
-import { VisualAvatar } from '../ui/VisualMedia'
+import { ClubBrandAvatar } from './StudentClubVisuals'
 import { RefreshCw } from 'lucide-react'
 import { ClubDateTime, ClubLoadError, ClubPageControls } from './ClubComponents'
 import { LeadershipNominations, LeadershipHistory } from './ClubLeadership'
@@ -48,7 +48,7 @@ function StatusHistory({ club }: { club: ManagedClub }) {
   )
 }
 
-export default function ManageClubs({ clubId, recheckAccess }: { clubId?: string | null; recheckAccess: () => void }) {
+export default function ManageClubs({ clubId, userId, recheckAccess }: { clubId?: string | null; userId: string; recheckAccess: () => void }) {
   const [page, setPage] = useState(0)
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
@@ -179,7 +179,7 @@ export default function ManageClubs({ clubId, recheckAccess }: { clubId?: string
             <div className="management-record-list">
               {result.data.slice(0, clubsPageSize).map((club) => (
                 <ManagementRecord key={club.id} heading="h4" title={club.name} to={clubId ? undefined : `?tab=manage-clubs&club=${club.id}`}
-                  identity={<VisualAvatar name={club.name} />}
+                  identity={<ClubBrandAvatar club={club} userId={userId} />}
                   meta={club.leader_id ? <>Leader · {club.leaderName ?? 'Name unavailable'}</> : 'Leadership vacant'}
                   status={<span className="clubs-status" data-status={club.status}>{club.status}</span>}
                   actions={<ContextMenu label={`Actions for ${club.name}`} actions={clubActions(club)} />}>
