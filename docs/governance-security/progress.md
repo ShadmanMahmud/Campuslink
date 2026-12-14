@@ -1,0 +1,42 @@
+# Governance and security progress
+
+This index tracks the work from the approved `44ddaadfca18c3c925a7294d59c178dbed1ea9f2` checkpoint on local branch `feature/governance-security`. The archived specification retains its original Phase 0 wording. The later Phase 1 authorization permits preparation and the decisions summarized here while requiring separate approval for Phase 2.
+
+| Record | Contents |
+| --- | --- |
+| [Master specification](specification.md) | Complete 26-section source, copied verbatim. |
+| [Traceability](traceability.md) | 70 stable requirement IDs, baseline status, role/surface/control references and positive and negative checks. |
+| [Architecture](architecture.md) | Existing boundaries, target roles, shared audit and decisions, evidence and Official Message continuity. |
+| [Decisions](decisions.md) | Approved direction, protected-action matrix, mail and Meetup policies and decisions for approval. |
+| [Migration and recovery](migration-recovery.md) | Hosted catalog and provenance reconciliation, fresh capture and restore plan, compatibility and rollback. |
+| [UI and acceptance](ui-acceptance.md) | Screen-by-screen state, layout, interaction and browser criteria, roles and security tests. |
+
+## Phase 1 baseline evidence
+
+| Check | Result |
+| --- | --- |
+| Git checkpoint and branches | Created the approved local feature branch from `44ddaad`. Original `design/editorial-bento` and `codex/local-branding-checkpoint` preserved. Documentation is for review before commit or push. |
+| TypeScript, Oxlint, production build | PASS at the checkpoint. Build output isolated under ignored local temporary output. |
+| All existing frontend `tests/*.test.mjs` | **73 passed**, including the Forum, Messaging, onboarding, admin and event sandbox preview files outside the default command. Most mounted UI tests use mocks. |
+| Native PostgreSQL suites | PASS for `run_batch_3_native.mjs` and `run_marketplace_security_native.mjs` on distinct disposable databases. Included 14-step ordered core replay, partial install and ACL checks, relevant marketplace/profile concurrency, administrator revocation during Official Message sending, membership revocation during group send, stale announcement and Forum edit conflicts, and proof and scoped photo rules. |
+| Identity photo worker | PASS for real WASM decode, metadata stripping, dimensions, deny and immutable retry with mocked transport. No hosted uploads. |
+| Disposable Auth v2.199.0 with local mail sink | PASS for the tested path. The exact-domain hook rejected public non-student signup, direct non-student invite to a new identity, and generated invite to a new identity. It permitted student signup. Auth Admin creation of the synthetic pending identity and invitation to that already provisioned identity both returned success. Exactly two fixture Auth rows existed. No hosted call, delivery or production equivalence claimed. |
+| Hosted sample | Read-only catalog check and authorized Edge inspection of Marketplace, Forums, Messaging and University Administration route readiness. Existing session retained. No forms, sends, approvals or user records changed. A true real-account sign-out and sign-in for identity photos remains open. |
+| Recovery | PASS for fresh synthetic PostgreSQL archive/restore and separately verified media digest. Historical 12 December full drill remains evidence. No fresh hosted recovery capture, original-owner Storage restore from a fresh export, or production write barrier was attempted under Phase 1. |
+
+## Remaining work and activation sequence
+
+| Phase | Dependency and stop condition |
+| --- | --- |
+| 0 | Audit accepted. |
+| 1 | This documentation, current-state evidence and isolated checks. Review mail, authority rules, pending work, evidence, meetup and recovery decisions. Stop for owner approval. |
+| 2 | After explicit approval, add local-only account and authority foundations, protected class/profile/RPCs, safe fallback projections and staged frontend compatibility. Keep all new roles and gates closed in hosted CampusLink. Preserve current UUID, data and all unaffected eligibility. |
+| 3 | Verify approved invitation/MFA/provider and first Super provision in isolation. Include minimal immutable administrator-action logging and locking now. Only after separate approved hosted cutover and fresh recovery PASS, verify new Super and remove the old student admin grant. |
+| 4 | Shared audit and entity lifecycle, automatic protected-effect checks and eligible reversals. Add live version/conflict contracts here before exposed case actions. |
+| 5 | Marketplace sale/archive/block/restriction state, meetup requirements, immutable listing/media revisions, private evidence guard and coordinated Messaging/Storage enforcement. Remove obsolete direct writes in same release. |
+| 6 | Central reporting and private investigation views, evidence snapshots retained on concurrent edits, Forum restrictions and protected moderation. |
+| 7 | Student history, official notices, My Reports, appeals and suspended narrow access. Exercise cross-admin conflicts and expired restrictions. |
+| 8 | Full native/browser security and migration rehearsal, recoverability, permissions and visual refinements. Preserve all modules including identity photos and peer-avatar restrictions. |
+| 9 | Separate approved visual redesign. |
+
+**Readiness:** Phase 2 local design/implementation may be considered after explicit owner approval and acceptance of the Phase 1 documents. Hosted installation readiness is not established. The next gated work includes fresh protected recovery capture, independent restore, mail delivery choice, and an explicitly approved cutover plan.
