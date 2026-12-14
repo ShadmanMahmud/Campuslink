@@ -187,6 +187,7 @@ export default function App() {
           <main className="container workspace-access"><ResultState kind="error">This page requires Super Administrator access.</ResultState></main>} />
         {governanceAccountsEnabled && !new URLSearchParams(search).has('announcement') && !new URLSearchParams(search).has('legacy') &&
           <Route path="/clubs/admin/audit" element={administrative?.authority === 'super_administrator' ? <AdministrativeAudit key={userId} /> :
+            administrative && new URLSearchParams(search).has('history_type') && new URLSearchParams(search).has('history_id') ? <AdministrativeAudit key={userId} entityOnly /> :
             <main className="container workspace-access"><ResultState kind="error">This page requires Super Administrator access.</ResultState></main>} />}
         <Route path="/clubs/admin/security" element={administrative ? <main className="container administrator-accounts"><AdministratorBackup /></main> :
           <main className="container workspace-access"><ResultState kind="error">This page requires administrator access.</ResultState></main>} />

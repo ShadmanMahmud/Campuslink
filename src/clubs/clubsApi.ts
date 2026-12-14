@@ -22,6 +22,7 @@ export type ManagedClub = Pick<Club, 'id' | 'name' | 'status'> & {
   leader_id: string | null
   leaderName: string | null
   leadership_revision: string | null
+  status_revision?: string | null
 }
 
 type ClubStatusChange = {
@@ -133,9 +134,9 @@ export async function getManagedClubs(page: number, signal: AbortSignal, clubId?
     return query.order('name').order('id').range(start, start + clubsPageSize).abortSignal(signal)
   }
   const fields = 'id, name, status, leader_id'
-  const latest = await read(fields + ', leadership_revision')
-  const missingRevision = latest.error?.code === '42703' || latest.error?.code === 'PGRST204'
-  const { data, error } = missingRevision ? await read(fields) : latest
+  let latest = await read(fields + ', leadership_revision, status_revision')
+  if (latest.error?.code === '42703' || latest.error?.code === 'PGRST204') latest = await read(fields + ', leadership_revision')
+  const { data, error } = latest.error?.code === '42703' || latest.error?.code === 'PGRST204' ? await read(fields) : latest
   if (error) throw error
 
   const clubs = data as unknown as Omit<ManagedClub, 'leaderName'>[]
@@ -205,6 +206,7 @@ export async function changeClubStatus(
     p_new_status: status,
     p_reason: reason,
     p_student_notice: studentNotice,
+    ...(club.status_revision ? {p_expected_revision:club.status_revision} : {}),
   })
   return error
 }

@@ -14,10 +14,12 @@ type Entry = {
   before: Record<string, unknown>; after: Record<string, unknown>; protected: boolean; legacy?: boolean
   reverses_id: string | null; reversal_id: string | null
   page_offset: number
+  entity_name?: string | null; history_type?: string; history_id?: string
 }
+type FilterOptions = {actors:{value:string;label:string}[]; authorities:string[]; modules:string[]; actions:string[]; entityTypes:string[]}
 const size = 30
 const filters = [
-  ['actor','Administrator UUID','text'], ['authority','Historical authority','text'],
+  ['actor','Administrator','text'], ['authority','Historical authority','text'],
   ['module','Module','text'], ['action','Action','text'], ['entity_type','Entity type','text'],
   ['entity_id','Entity UUID','text'], ['from','From','date'], ['to','Through','date'],
   ['protected','Protection','select'], ['reversed','Reversed','select'],
@@ -32,7 +34,7 @@ const toDate = (value: string, inclusive = false) => {
   return Number.isFinite(date) ? new Date(date + (inclusive ? 86400000 : 0)).toISOString() : null
 }
 
-export default function AdministrativeAudit() {
+export default function AdministrativeAudit({entityOnly=false}:{entityOnly?:boolean}) {
   const [params, setParams] = useSearchParams()
   const [revision, setRevision] = useState(0)
   const [showFilters, setShowFilters] = useState(false)
@@ -54,6 +56,13 @@ export default function AdministrativeAudit() {
       {...args,p_search:params.get('search') ?? '',p_offset:page*size},signal)
   },[params,historical,type,id,page,focus])
   const read = useAsyncLoad(load, 'Could not load audit records.', revision, 150)
+  const optionsLoad=useCallback((signal:AbortSignal)=>entityOnly ? Promise.resolve(null) :
+    messagesRpc<FilterOptions>('campuslink_audit_filter_options',{},signal),[entityOnly])
+  const filterOptions=useAsyncLoad(optionsLoad,'Could not load audit filter options.',revision)
+  const options=filterOptions?.data
+  const choices:Record<string,{value:string;label:string}[]>={actor:options?.actors??[],
+    ...Object.fromEntries(Object.entries({authority:options?.authorities,module:options?.modules,
+      action:options?.actions,entity_type:options?.entityTypes}).map(([key,values])=>[key,(values??[]).map(value=>({value,label:actionText(value)}))]))}
   const rows = read?.data ?? []
   useEffect(() => {
     if (!read?.data) return
@@ -66,8 +75,8 @@ export default function AdministrativeAudit() {
   const refresh = () => setRevision(value => value+1)
   const historyLink = (entry: Entry, target = entry.id) => {
     const next = new URLSearchParams(params)
-    next.set('history_type',entry.entity_type)
-    next.set('history_id',entry.entity_id)
+    next.set('history_type',entry.history_type??entry.entity_type)
+    next.set('history_id',entry.history_id??entry.entity_id)
     next.set('focus',target)
     next.delete('history_page')
     return `?${next}`
@@ -78,8 +87,8 @@ export default function AdministrativeAudit() {
     <header className="ai-header"><h1>{historical ? 'Entity history' : 'Audit Logs'}</h1>
       {historical && <IconButton label="Refresh entity history" onClick={refresh}><RefreshCw size={17}/></IconButton>}
     </header>
-    {historical ? <><Link className="cl-button" data-variant="ghost" to={`?${back}`}><ArrowLeft size={16}/>Audit log</Link>
-      <p className="ai-audit-entity">{words(type ?? '')} · {id}</p></> :
+    {historical ? <><Link className="cl-button" data-variant="ghost" to={entityOnly?'/clubs/admin':`?${back}`}><ArrowLeft size={16}/>{entityOnly?'University Administration':'Audit log'}</Link>
+      <p className="ai-audit-entity">{rows[0]?.entity_name??words(type ?? '')} · {id}</p></> :
       <CompactToolbar aria-label="Audit controls">
         <CompactSearch label="Search audit log" value={params.get('search') ?? ''} change={value => setParams(prior => {
           const next = new URLSearchParams(prior)
@@ -104,8 +113,12 @@ export default function AdministrativeAudit() {
       setParams(next)
       setShowFilters(false)
     }}>
+      {filterOptions?.error && <p role="status">{filterOptions.error}</p>}
       {filters.map(([key,label,kind]) => <label key={key}>{label}
-        {kind === 'select' ? <select name={key} defaultValue={params.get(key) ?? ''}><option value="">Any</option><option value="true">Yes</option><option value="false">No</option></select> :
+        {choices[key] ? <select name={key} defaultValue={params.get(key)??''}><option value="">Any</option>
+          {params.get(key) && !choices[key].some(option=>option.value===params.get(key)) && <option value={params.get(key)!}>Saved selection</option>}
+          {choices[key].map(option=><option key={option.value} value={option.value}>{option.label}</option>)}</select> :
+          kind === 'select' ? <select name={key} defaultValue={params.get(key) ?? ''}><option value="">Any</option><option value="true">Yes</option><option value="false">No</option></select> :
           <input name={key} type={kind} defaultValue={params.get(key) ?? ''} />}
       </label>)}
       <ActionButton type="submit" variant="primary">Apply filters</ActionButton>
@@ -137,7 +150,7 @@ export default function AdministrativeAudit() {
             {entry.reverses_id && <Link to={historyLink(entry,entry.reverses_id)}>Original decision</Link>}
             {entry.reversal_id && <Link to={historyLink(entry,entry.reversal_id)}>Linked reversal</Link>}
           </details> :
-            <ManagementRecord heading="h3" title={actionText(entry.action)} meta={<>{actionText(entry.entity_type)} · {meta}</>}
+            <ManagementRecord heading="h3" title={actionText(entry.action)} meta={<>{entry.entity_name??actionText(entry.entity_type)} · {meta}</>}
               status={protection} to={historyLink(entry)} />}
         </div>
       })}

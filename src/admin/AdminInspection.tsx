@@ -5,6 +5,7 @@ import { CompactPages, CompactSearch, CompactToolbar, IconButton } from '../ui/C
 import { ContextMenu } from '../ui/ContextMenu'
 import { ResultState, StatusBadge } from '../ui/InteractionControls'
 import { ManagementRecord } from '../ui/ManagementRecord'
+import { governanceAccountsEnabled } from '../auth/accountContext'
 import { VisualAvatar } from '../ui/VisualMedia'
 import useAsyncLoad from '../lib/useAsyncLoad'
 import MessageAction from '../messaging/MessageAction'
@@ -64,7 +65,9 @@ function Directory({kind}:{kind:Inspection}) {
   const select=(set:(value:string)=>void)=>(value:string)=>{set(value);setPage(0)}
   const heading=announcement?'Announcement history':kind==='audit' && params.has('legacy')?'Legacy audit history':titles[kind]
   return <>
-    <header className="ai-header"><h1>{heading}</h1><IconButton label={'Refresh '+titles[kind].toLowerCase()} onClick={retry}><RefreshCw size={18} /></IconButton></header>
+    <header className="ai-header"><h1>{heading}</h1>{announcement && governanceAccountsEnabled &&
+      <Link to={`/clubs/admin/audit?history_type=university_announcement&history_id=${announcement}`}>Full history</Link>}
+      <IconButton label={'Refresh '+titles[kind].toLowerCase()} onClick={retry}><RefreshCw size={18} /></IconButton></header>
     <CompactToolbar aria-label={heading+' controls'}>
       <CompactSearch label={kind==='students'?'Search name or exact Student ID':'Search '+titles[kind].toLowerCase()} value={search} change={select(setSearch)} />
       {kind==='students' && <>
