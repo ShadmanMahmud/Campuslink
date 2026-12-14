@@ -4,6 +4,7 @@ import type { Session } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
 import AuthPage from './auth/AuthPage'
 import { ForgotPassword, ResetPassword } from './auth/AuthRecovery'
+import { AdministratorBackup, AdministratorMfa, AdministratorSetup } from './auth/AdministratorAuth'
 import { isStudentEmail, studentEmailHint } from './auth/studentEmail'
 import ProfilePage from './profile/ProfilePage'
 import CompleteProfile from './profile/CompleteProfile'
@@ -25,6 +26,7 @@ const ActivityHub = lazy(() => import('./clubs/events/ActivityHub'))
 const AcademicForums = lazy(() => import('./forums/AcademicForums'))
 const UniversityAnnouncements = lazy(() => import('./announcements/UniversityAnnouncements'))
 const Messaging = lazy(() => import('./messaging/Messaging'))
+const AdministratorAccounts = lazy(() => import('./admin/AdministratorAccounts'))
 
 const StudentHome = lazy(() => import('./profile/StudentHome'))
 
@@ -82,13 +84,14 @@ export default function App() {
   const accountError = governanceAccountsEnabled && userId ? accountResult?.error : undefined
   const administrative = account?.category === 'administrative' && account.state === 'active' ? account : undefined
   const inactiveAccount = account?.category === 'administrative' && account.state !== 'active' ? account.state : undefined
+  const administratorSetup = governanceAccountsEnabled && path === '/admin/accept'
   const adminPath = isAdministratorPath(pathname)
   const verifiedStudent = Boolean(
     governanceAccountsEnabled ? account?.category === 'student' : session?.user.email_confirmed_at && isStudentEmail(session.user.email),
   )
   const studentId = verifiedStudent ? session!.user.id : ''
   const backendVerified = governanceAccountsEnabled && verifiedStudent
-  const authRoute = ['/login','/signup','/forgot-password','/reset-password'].includes(path)
+  const authRoute = administratorSetup || ['/login','/signup','/forgot-password','/reset-password'].includes(path)
   const onboardingRoute = path === '/complete-profile'
   const normalStudentRoute = !authRoute && !adminPath && !onboardingRoute
   const recoveryActive = !!recoveryUser && recoveryUser === session?.user.id
@@ -140,7 +143,12 @@ export default function App() {
       {checkingAccount ? <RouteLoading label="Checking your account…" />
         : accountError ? <main className="container workspace-access"><ResultState kind="error"
           retry={focus.refresh}>{accountError}</ResultState></main>
-        : inactiveAccount ? <main className="container workspace-access">
+        : administratorSetup ? <AdministratorSetup userId={userId} refresh={() => {
+          setRecoveryUser(null)
+          focus.refresh()
+        }} />
+        : inactiveAccount === 'mfa_required' && !recoveryActive ? <AdministratorMfa refresh={focus.refresh} />
+        : inactiveAccount && inactiveAccount !== 'mfa_required' ? <main className="container workspace-access">
           <h1>{inactiveAccount === 'pending' ? 'Administrator setup pending' : 'Administrator account suspended'}</h1>
           <ResultState kind="error">{inactiveAccount === 'pending'
             ? 'This account cannot access University Administration until setup is complete.'
@@ -163,7 +171,12 @@ export default function App() {
         <Route path="/login" element={verifiedStudent ? <Navigate to="/" replace /> : <AuthPage key="login" mode="login" />} />
         <Route path="/forgot-password" element={<ForgotPassword onVerified={setRecoveryUser} sharedLogin={governanceAccountsEnabled} />} />
         <Route path="/reset-password" element={<ResetPassword recoveryUser={recoveryUser} signedInUser={session === undefined ? undefined : session?.user.id ?? null}
-          clearRecovery={() => setRecoveryUser(null)} sharedAccountActive={Boolean(administrative)} />} />
+          clearRecovery={() => setRecoveryUser(null)} sharedAccountActive={Boolean(administrative || inactiveAccount === 'mfa_required')} />} />
+        <Route path="/clubs/admin/administrators" element={administrative?.authority === 'super_administrator' ?
+          <Suspense fallback={<RouteLoading label="Loading administrators…" />}><AdministratorAccounts /></Suspense> :
+          <main className="container workspace-access"><ResultState kind="error">This page requires Super Administrator access.</ResultState></main>} />
+        <Route path="/clubs/admin/security" element={administrative ? <main className="container administrator-accounts"><AdministratorBackup /></main> :
+          <main className="container workspace-access"><ResultState kind="error">This page requires administrator access.</ResultState></main>} />
         <Route path="/complete-profile" element={<RequireStudent session={session} backendVerified={backendVerified}>
           {studentId && (profileAccess?.data === true ? <Navigate to="/" replace /> :
             <CompleteProfile key={studentId} userId={studentId} onSaved={() => setProfileRevision(value => value + 1)} />)}

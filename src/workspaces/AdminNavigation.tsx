@@ -2,19 +2,20 @@ import { PanelLeftClose, PanelLeftOpen, Menu, X } from 'lucide-react'
 import { useEffect, useId, useRef } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { IconButton } from '../ui/CompactControls'
-import { administratorDestinations } from './workspaceNavigation'
+import { administratorDestinations, superAdministratorDestination } from './workspaceNavigation'
 import { workspacePathname } from './workspacePreference'
 import './administratorWorkspace.css'
 
-function administratorSection(path: string) {
+function administratorSection(path: string, superAdministrator: boolean) {
   const pathName = workspacePathname(path)
+  if (superAdministrator && pathName === superAdministratorDestination.to) return pathName
   if (pathName.startsWith('/clubs/admin/messages/moderation') || pathName.startsWith('/clubs/admin/messages/reports')) return '/clubs/admin/announcements'
   return administratorDestinations.find(({ to }) => pathName === to || (to !== '/clubs/admin' && pathName.startsWith(to + '/')))?.to
 }
 
-function Destinations({ preview, onSelect, hidden }: { preview: boolean; onSelect?: () => void; hidden?: boolean }) {
+function Destinations({ preview, onSelect, hidden, superAdministrator }: { preview: boolean; onSelect?: () => void; hidden?: boolean; superAdministrator: boolean }) {
   const { pathname } = useLocation()
-  const active = administratorSection(pathname)
+  const active = administratorSection(pathname, superAdministrator)
   return <nav aria-label={hidden ? 'Mobile administrator tools' : 'Administrator tools'} className="admin-nav">
     {administratorDestinations.map(item => {
       const { to, label, icon: Icon } = item
@@ -24,10 +25,14 @@ function Destinations({ preview, onSelect, hidden }: { preview: boolean; onSelec
           <Icon aria-hidden="true" /><span>{label}</span>
         </Link>
     })}
+    {superAdministrator && <Link to={superAdministratorDestination.to} onClick={onSelect}
+      aria-current={active === superAdministratorDestination.to ? 'page' : undefined} title={superAdministratorDestination.label}>
+      <superAdministratorDestination.icon aria-hidden="true" /><span>{superAdministratorDestination.label}</span>
+    </Link>}
   </nav>
 }
 
-export default function AdminNavigation({ compact, toggle, preview }: { compact: boolean; toggle: () => void; preview: boolean }) {
+export default function AdminNavigation({ compact, toggle, preview, superAdministrator = false }: { compact: boolean; toggle: () => void; preview: boolean; superAdministrator?: boolean }) {
   const dialogId = useId()
   const drawer = useRef<HTMLDialogElement>(null)
   const mobileTrigger = useRef<HTMLButtonElement>(null)
@@ -47,12 +52,12 @@ export default function AdminNavigation({ compact, toggle, preview }: { compact:
           {compact ? <PanelLeftOpen size={18} aria-hidden="true" /> : <PanelLeftClose size={18} aria-hidden="true" />}
         </IconButton>
       </div>
-      <Destinations preview={preview} />
+      <Destinations preview={preview} superAdministrator={superAdministrator} />
     </div>
     <div className="admin-mobile-bar">
       <button ref={mobileTrigger} type="button" className="workspace-icon" aria-haspopup="dialog" aria-controls={dialogId}
         aria-label="Open administrator navigation" onClick={() => drawer.current?.showModal()}><Menu size={20} aria-hidden="true" /></button>
-      <span>{administratorDestinations.find(item => item.to === administratorSection(pathname))?.label ?? 'University Administration'}</span>
+      <span>{[...administratorDestinations,superAdministratorDestination].find(item => item.to === administratorSection(pathname, superAdministrator))?.label ?? 'University Administration'}</span>
     </div>
     <dialog className="admin-drawer" ref={drawer} id={dialogId} aria-labelledby={dialogId + '-title'}
       onClose={() => {
@@ -63,7 +68,7 @@ export default function AdminNavigation({ compact, toggle, preview }: { compact:
       onClick={event => { if (event.target === drawer.current && event.clientX >= drawer.current.getBoundingClientRect().right) drawer.current.close() }}>
       <header><h2 id={dialogId + '-title'}>University Administration</h2>
         <IconButton label="Close administrator navigation" onClick={() => drawer.current?.close()}><X size={18} aria-hidden="true" /></IconButton></header>
-      <Destinations preview={preview} onSelect={select} hidden />
+      <Destinations preview={preview} superAdministrator={superAdministrator} onSelect={select} hidden />
     </dialog>
   </aside>
 }

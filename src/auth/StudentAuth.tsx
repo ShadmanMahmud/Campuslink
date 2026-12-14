@@ -5,7 +5,7 @@ import type { AuthError, SignInWithPasswordCredentials, SignUpWithPasswordCreden
 import { ActionButton } from '../ui/InteractionControls'
 import { CampusBrand } from '../ui/CampusBrand'
 import { AuthCampusIllustration } from './AuthCampusIllustration'
-import { isStudentEmail, studentEmailHint } from './studentEmail'
+import { isStudentEmail, studentDomain, studentEmailHint } from './studentEmail'
 import './auth.css'
 import './student-auth.css'
 
@@ -66,7 +66,7 @@ export function PasswordField({ name, label, autoComplete, invalid, errorId, dis
   </div>
 }
 
-export function AuthShell({ children, titleId }: { children: ReactNode; titleId: string }) {
+export function AuthShell({ children, titleId, showMobileBrand = true }: { children: ReactNode; titleId: string; showMobileBrand?: boolean }) {
   return <main className="student-auth container">
     <div className="student-auth-layout">
       <div className="student-auth-editorial">
@@ -78,7 +78,7 @@ export function AuthShell({ children, titleId }: { children: ReactNode; titleId:
         <AuthCampusIllustration />
       </div>
       <section className="student-auth-content" aria-labelledby={titleId}>
-        <div className="student-auth-mobile-brand"><CampusBrand /></div>
+        {showMobileBrand && <div className="student-auth-mobile-brand"><CampusBrand /></div>}
         {children}
       </section>
     </div>
@@ -193,7 +193,7 @@ export function StudentAuth({ mode, auth, verifyEmail, sharedLogin = false }: {
               <input id={emailId} name="email" type="email" autoComplete="username" autoCapitalize="none" spellCheck={false}
                 required disabled={submitting} aria-invalid={error?.field === 'email' || undefined}
                 aria-describedby={error?.field === 'email' ? errorId : emailHintId} />
-              <small id={emailHintId}>{sharedLogin && !signingUp ? 'Use the email associated with your account.' : <>Use your <strong>@sd.taylors.edu.my</strong> address.</>}</small>
+              <small id={emailHintId}>{sharedLogin && !signingUp ? 'Use the email associated with your account.' : <>Use your <strong>@{studentDomain}</strong> address.</>}</small>
             </div>
             <PasswordField name="password" label="Password" autoComplete={signingUp ? 'new-password' : 'current-password'}
               invalid={error?.field === 'password'} errorId={errorId} disabled={submitting} />

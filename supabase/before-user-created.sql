@@ -2,6 +2,16 @@
 -- Before User Created hook under Authentication > Auth Hooks.
 begin;
 
+-- Phase 3 installs this hook with its protected institutional-domain policy.
+-- Keep this legacy setup script from replacing that implementation.
+do $$
+begin
+  if to_regprocedure('campuslink_private.matches_student_domain(text)') is not null then
+    raise exception 'The account authority migration manages this Auth hook.';
+  end if;
+end;
+$$;
+
 create or replace function public.campuslink_before_user_created(event jsonb)
 returns jsonb
 language sql

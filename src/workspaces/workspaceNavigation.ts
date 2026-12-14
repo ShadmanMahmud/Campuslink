@@ -22,6 +22,8 @@ export const administratorDestinations = [
   { to: '/clubs/admin/audit', label: 'Audit Logs', icon: ScrollText },
 ] as const
 
+export const superAdministratorDestination = { to: '/clubs/admin/administrators', label: 'Administrators', icon: UsersRound }
+
 export const secondaryDestinations = [
   { to: '/messages', label: 'Messages', icon: MessageSquare },
 ] as const

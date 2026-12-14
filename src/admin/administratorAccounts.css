@@ -1,0 +1,109 @@
+.administrator-accounts {
+  display: grid;
+  gap: var(--cl-space-3);
+  padding-block: var(--cl-space-4);
+}
+
+.administrator-accounts-heading,
+.administrator-account-dialog > header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--cl-space-3);
+}
+
+.administrator-accounts h1,
+.administrator-account-dialog h2 {
+  margin: 0;
+}
+
+.administrator-account-list,
+.administrator-account-history {
+  display: grid;
+  gap: var(--cl-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.administrator-account-record {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(8rem, auto) minmax(8rem, auto) auto;
+  align-items: center;
+  gap: var(--cl-space-3);
+  padding: var(--cl-space-3);
+  border-radius: var(--cl-radius-card);
+  background: var(--cl-surface);
+}
+
+.administrator-account-record > div,
+.administrator-account-history li {
+  display: grid;
+  justify-items: start;
+  gap: var(--cl-space-1);
+  overflow-wrap: anywhere;
+}
+
+.administrator-account-record > div > span:not(.cl-status),
+.administrator-account-record time,
+.administrator-account-history time,
+.administrator-account-history li > span {
+  color: var(--cl-text-secondary);
+  font-size: var(--cl-type-meta);
+}
+
+.administrator-account-dialog {
+  width: min(32rem, calc(100% - 2rem));
+  max-block-size: calc(100dvh - 2rem);
+  overflow: auto;
+  padding: var(--cl-space-5);
+  border: 1px solid var(--cl-border);
+  border-radius: var(--cl-radius-card);
+  background: var(--cl-elevated);
+  color: var(--cl-text);
+  box-shadow: var(--cl-shadow-raised);
+}
+
+.administrator-account-dialog::backdrop {
+  background: var(--cl-backdrop);
+}
+
+.administrator-account-dialog > header,
+.administrator-account-history,
+.administrator-security > p {
+  margin-block-end: var(--cl-space-4);
+}
+
+.administrator-account-history li,
+.administrator-setup-key {
+  padding: var(--cl-space-3);
+  border-radius: var(--cl-radius-control);
+  background: var(--cl-surface-secondary);
+  overflow-wrap: anywhere;
+}
+
+.administrator-security .student-auth-form {
+  max-width: 26rem;
+}
+
+.administrator-setup-qr {
+  padding: var(--cl-space-2);
+  border-radius: var(--cl-radius-control);
+  background: #fff;
+}
+
+@media (max-width: 700px) {
+  .administrator-account-record {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .administrator-account-record .cl-context {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .administrator-account-record .administrator-account-expiry:empty {
+    display: none;
+  }
+}

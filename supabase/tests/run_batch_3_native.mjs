@@ -5,6 +5,7 @@ import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { authorizationCatalog, verifyAuthorizationCatalog, exercisePhase2Review } from './phase2_account_review_native.mjs'
+import { exercisePhase3 } from './phase3_administrator_native.mjs'
 
 // Pass the local module entry for the optional embedded-postgres package.
 if (!process.argv[2]) throw Error('Provide the local embedded-postgres entry path.')
@@ -227,69 +228,73 @@ try {
   verifyAuthorizationCatalog(beforeReview,await authorizationCatalog(a))
   await assert.rejects(a.query('update campuslink_private.account_separation_rollout set strict_administrator_separation=true'),{code:'42501'})
   assert.deepEqual((await accountCheckpoint()).rows,before.rows)
-  const [independent,superAdmin,pending] = Array.from({length:3},randomUUID)
-  for(const [id,authority,state,email] of [
-    [independent,'administrator','active','operator@example.invalid'],
-    [superAdmin,'super_administrator','active','super@example.invalid'],
-    [pending,'administrator','pending','pending@sd.taylors.edu.my'],
-  ]) {
-    await a.query('insert into auth.users values($1,$2,now())',[id,email])
-    await a.query("insert into campuslink_private.account_identities values($1,'administrative',$2,$3)",[id,authority,state])
-    await a.query('insert into campuslink_private.administrator_profiles(user_id,full_name) values($1,$2)',[id,'Synthetic administrator'])
+  if (process.argv.includes('--phase3')) {
+    await exercisePhase3({a,b,as,owner,install,race,legacyAdmin:admin,guest,send})
+  } else {
+    const [independent,superAdmin,pending] = Array.from({length:3},randomUUID)
+    for(const [id,authority,state,email] of [
+      [independent,'administrator','active','operator@example.invalid'],
+      [superAdmin,'super_administrator','active','super@example.invalid'],
+      [pending,'administrator','pending','pending@sd.taylors.edu.my'],
+    ]) {
+      await a.query('insert into auth.users values($1,$2,now())',[id,email])
+      await a.query("insert into campuslink_private.account_identities values($1,'administrative',$2,$3)",[id,authority,state])
+      await a.query('insert into campuslink_private.administrator_profiles(user_id,full_name) values($1,$2)',[id,'Synthetic administrator'])
+    }
+    const context=async(db,id)=>{
+      await as(db,id)
+      return (await db.query('select public.campuslink_account_context() context')).rows[0].context
+    }
+    assert.equal((await context(a,admin)).authority,'legacy_administrator')
+    const legacyHistory=await a.query("select public.campuslink_message_history('administrator',null,$1) history",[official])
+    assert.equal((await context(a,superAdmin)).authority,'super_administrator')
+    assert.equal((await context(a,pending)).state,'pending')
+    await assert.rejects(a.query("select public.open_campuslink_message('university',$1,$1)",[guest]),{code:'42501'})
+    await owner(a)
+    await assert.rejects(a.query('insert into public.profiles(id) values($1)',[pending]),{code:'42501'})
+    await assert.rejects(a.query("update campuslink_private.account_identities set state='suspended' where user_id=$1",[superAdmin]),{code:'42501'})
+    assert.equal((await context(a,guest)).category,'student')
+    const ownPhoto=(await a.query("select public.get_identity_photo('student_avatar',$1) photo",[guest])).rows[0].photo
+    assert.equal(typeof ownPhoto.version,'number')
+    await a.query("select public.get_identity_photo('club_cover',$1)",[club])
+    await assert.rejects(a.query("select public.get_identity_photo('student_avatar',$1)",[independent]),{code:'42501'})
+    await assert.rejects(a.query('select * from public.campuslink_admin_students()'),{code:'42501'})
+    await assert.rejects(a.query("update campuslink_private.account_identities set state='suspended'"),{code:'42501'})
+    assert.equal((await context(a,independent)).authority,'administrator')
+    assert.equal((await a.query('select * from public.profiles')).rowCount,0)
+    assert.equal((await a.query('select can_message from public.campuslink_admin_students() where id=$1',[guest])).rows[0].can_message,true)
+    assert.equal((await a.query('select * from public.campuslink_admin_students(p_id=>$1)',[pending])).rowCount,0)
+    await assert.rejects(a.query("select public.get_identity_photo('student_avatar',$1)",[guest]),{code:'42501'})
+    assert.equal((await a.query("select public.identity_photo_object_access('student-avatars','unallocated.jpg','read') access")).rows[0].access,false)
+    await a.query('select * from public.get_club_event_venues(true)')
+    await a.query('select * from public.get_club_leader_names(array[$1]::uuid[])',[club])
+    await a.query('select * from public.get_club_event_cancellation_requests(p_club_id=>$1)',[club])
+    await a.query("select public.save_university_announcement($1,0,'draft','Local draft','Local test body')",[randomUUID()])
+    await assert.rejects(a.query("select public.write_academic_forum('create',$1,p_title=>'Should fail',p_module=>'CS100',p_course=>'Computing',p_body=>'Should fail')",[randomUUID()]),{code:'42501'})
+    await assert.rejects(a.query("select public.open_campuslink_message('marketplace',$1)",[item]),{code:'42501'})
+    const independentThread=await open(a,independent,'university',guest,guest)
+    await send(a,'administrator',null,independentThread,'Local independent administrator message')
+    await as(b,guest)
+    const independentHistory=await b.query("select public.campuslink_message_history('student',null,$1) history",[independentThread])
+    assert.match(JSON.stringify(independentHistory.rows),/Synthetic administrator/)
+    await exercisePhase2Review({a,b,as,owner,race,independent,guest,club,pending,official,independentThread,legacyAdmin:admin,send})
+    await owner(a)
+    await a.query('update campuslink_private.account_separation_rollout set strict_administrator_separation=true')
+    await a.query("update campuslink_private.account_identities set state='suspended' where user_id=$1",[independent])
+    await as(a,independent)
+    await assert.rejects(send(a,'administrator',null,independentThread,'Suspended'),{code:'42501'})
+    assert.equal((await a.query('select public.campuslink_account_context() context')).rows[0].context.state,'suspended')
+    assert.equal((await context(a,admin)).authority,null)
+    await assert.rejects(send(a,'administrator',null,official,'Revoked'),{code:'42501'})
+    await as(b,guest)
+    const guestHistory=await b.query("select public.campuslink_message_history('student',null,$1) history",[official])
+    assert.deepEqual(guestHistory.rows[0].history.messages.map(m=>m.author),legacyHistory.rows[0].history.messages.map(m=>m.author))
+    await owner(a)
+    await a.query('set role anon')
+    await assert.rejects(a.query('select public.campuslink_account_context()'),{code:'42501'})
+    await owner(a)
+    console.log('PASS role separation, current authority, preserved records, Official Messages history and strict cutover on disposable identities')
   }
-  const context=async(db,id)=>{
-    await as(db,id)
-    return (await db.query('select public.campuslink_account_context() context')).rows[0].context
-  }
-  assert.equal((await context(a,admin)).authority,'legacy_administrator')
-  const legacyHistory=await a.query("select public.campuslink_message_history('administrator',null,$1) history",[official])
-  assert.equal((await context(a,superAdmin)).authority,'super_administrator')
-  assert.equal((await context(a,pending)).state,'pending')
-  await assert.rejects(a.query("select public.open_campuslink_message('university',$1,$1)",[guest]),{code:'42501'})
-  await owner(a)
-  await assert.rejects(a.query('insert into public.profiles(id) values($1)',[pending]),{code:'42501'})
-  await assert.rejects(a.query("update campuslink_private.account_identities set state='suspended' where user_id=$1",[superAdmin]),{code:'42501'})
-  assert.equal((await context(a,guest)).category,'student')
-  const ownPhoto=(await a.query("select public.get_identity_photo('student_avatar',$1) photo",[guest])).rows[0].photo
-  assert.equal(typeof ownPhoto.version,'number')
-  await a.query("select public.get_identity_photo('club_cover',$1)",[club])
-  await assert.rejects(a.query("select public.get_identity_photo('student_avatar',$1)",[independent]),{code:'42501'})
-  await assert.rejects(a.query('select * from public.campuslink_admin_students()'),{code:'42501'})
-  await assert.rejects(a.query("update campuslink_private.account_identities set state='suspended'"),{code:'42501'})
-  assert.equal((await context(a,independent)).authority,'administrator')
-  assert.equal((await a.query('select * from public.profiles')).rowCount,0)
-  assert.equal((await a.query('select can_message from public.campuslink_admin_students() where id=$1',[guest])).rows[0].can_message,true)
-  assert.equal((await a.query('select * from public.campuslink_admin_students(p_id=>$1)',[pending])).rowCount,0)
-  await assert.rejects(a.query("select public.get_identity_photo('student_avatar',$1)",[guest]),{code:'42501'})
-  assert.equal((await a.query("select public.identity_photo_object_access('student-avatars','unallocated.jpg','read') access")).rows[0].access,false)
-  await a.query('select * from public.get_club_event_venues(true)')
-  await a.query('select * from public.get_club_leader_names(array[$1]::uuid[])',[club])
-  await a.query('select * from public.get_club_event_cancellation_requests(p_club_id=>$1)',[club])
-  await a.query("select public.save_university_announcement($1,0,'draft','Local draft','Local test body')",[randomUUID()])
-  await assert.rejects(a.query("select public.write_academic_forum('create',$1,p_title=>'Should fail',p_module=>'CS100',p_course=>'Computing',p_body=>'Should fail')",[randomUUID()]),{code:'42501'})
-  await assert.rejects(a.query("select public.open_campuslink_message('marketplace',$1)",[item]),{code:'42501'})
-  const independentThread=await open(a,independent,'university',guest,guest)
-  await send(a,'administrator',null,independentThread,'Local independent administrator message')
-  await as(b,guest)
-  const independentHistory=await b.query("select public.campuslink_message_history('student',null,$1) history",[independentThread])
-  assert.match(JSON.stringify(independentHistory.rows),/Synthetic administrator/)
-  await exercisePhase2Review({a,b,as,owner,race,independent,guest,club,pending,official,independentThread,legacyAdmin:admin,send})
-  await owner(a)
-  await a.query('update campuslink_private.account_separation_rollout set strict_administrator_separation=true')
-  await a.query("update campuslink_private.account_identities set state='suspended' where user_id=$1",[independent])
-  await as(a,independent)
-  await assert.rejects(send(a,'administrator',null,independentThread,'Suspended'),{code:'42501'})
-  assert.equal((await a.query('select public.campuslink_account_context() context')).rows[0].context.state,'suspended')
-  assert.equal((await context(a,admin)).authority,null)
-  await assert.rejects(send(a,'administrator',null,official,'Revoked'),{code:'42501'})
-  await as(b,guest)
-  const guestHistory=await b.query("select public.campuslink_message_history('student',null,$1) history",[official])
-  assert.deepEqual(guestHistory.rows[0].history.messages.map(m=>m.author),legacyHistory.rows[0].history.messages.map(m=>m.author))
-  await owner(a)
-  await a.query('set role anon')
-  await assert.rejects(a.query('select public.campuslink_account_context()'),{code:'42501'})
-  await owner(a)
-  console.log('PASS role separation, current authority, preserved records, Official Messages history and strict cutover on disposable identities')
 } finally {
   for(const c of clients) await c.end().catch(()=>{})
   await cluster.stop().catch(()=>{})

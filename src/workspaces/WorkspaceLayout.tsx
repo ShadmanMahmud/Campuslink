@@ -114,7 +114,8 @@ function Workspace({ userId, authRevision, profileRevision, accountControls, chi
           </IdentityPhotoSlot>
         </div>
       </header>
-      {adminWorkspace && <AdminNavigation compact={adminCompact} toggle={() => setAdminCompact(value => !value)} preview={administratorPreview} />}
+      {adminWorkspace && <AdminNavigation compact={adminCompact} toggle={() => setAdminCompact(value => !value)}
+        preview={administratorPreview} superAdministrator={administrative?.authority === 'super_administrator'} />}
       {showNavigation && <nav id="workspace-navigation" className="workspace-navigation" aria-label="Campus sections">
         {studentDestinations.map(({ to, label, mobileLabel, icon: Icon }) => <Link key={to} to={to} aria-label={label} title={label} data-short={mobileLabel} aria-current={activeDestination(pathname, to) ? 'page' : undefined}>
           <Icon aria-hidden="true" /><span className="workspace-nav-label">{label}</span>

@@ -22,6 +22,15 @@ Stable IDs refer to the numbered [master specification](specification.md). “Pa
 | AUDIT actor snapshots | Actor IDs and existing name snapshots are retained. Existing projections can resolve a separate administrator name. | Phase 4 adds consistent names and authority snapshots at action time. |
 | MSG evidence | Recipient history and existing write authorization remain available within the current contract. | Phase 6 defines message revision and evidence retention. |
 
+### Phase 3
+
+| Requirements | Implementation | Hosted acceptance |
+| --- | --- | --- |
+| GOV-03.02–03.04, GOV-04.01 | Exact student-domain hook, exclusive administrative UUID binding, owner-only first Super, shared login and role-specific routing. | Verify the first-Super ceremony and realm configuration after a fresh recovery rehearsal. |
+| GOV-04.02–04.04 | Server-owned invitation generations, private hashed proofs, trusted Auth mail, and activation after email, password and TOTP. Resend rotates the proof; revoke and expiration deny activation. | Approve sender configuration, callback allowlist and hosted mail behavior separately. |
+| GOV-07.01–07.03 | Super-only directory, search, status filters, lifecycle actions and account history. Independent administrators require a current AAL2 session backed by the account's pinned TOTP factor. Suspension and reactivation invalidate existing app sessions. | Rehearse backup-authenticator recovery under the independent project owner. |
+| GOV-08.01 | Private append-only account audit, including provisioning, issuance, delivery result, activation, lifecycle decisions and owner TOTP recovery. | Central cross-module audit and protected-action enforcement remain Phase 4. |
+
 ## Surface and control key
 
 | Code | Routes/components | Database and authorization boundary |

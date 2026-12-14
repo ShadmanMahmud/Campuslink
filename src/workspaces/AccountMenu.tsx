@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { BadgeCheck, Monitor, UserRound } from 'lucide-react'
+import { BadgeCheck, Monitor, ShieldCheck, UserRound } from 'lucide-react'
 import { VisualAvatar } from '../ui/VisualMedia'
 import { appearances, parseAppearance, useAppearance } from './appearance'
 import type { WorkspaceMode } from './workspacePreference'
@@ -58,6 +58,7 @@ export default function AccountMenu({ pathname, verifiedStudent, profileName, ph
             trigger.current?.focus()
           }
         }}><UserRound aria-hidden="true" />My Profile</Link>}
+        {administrative && <Link to="/clubs/admin/security"><ShieldCheck aria-hidden="true" />Authenticator settings</Link>}
       </div>}
       <label className="workspace-appearance"><span><Monitor size={16} aria-hidden="true" />Appearance</span>
         <select value={appearance} onChange={event => selectAppearance(parseAppearance(event.target.value))}>
