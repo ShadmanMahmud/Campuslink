@@ -239,6 +239,7 @@ try {
       await install(a,'20261214001200')
       await install(a,'20261214001300')
       await install(a,'20261214001400')
+      await install(a,'20261214001500')
       await as(a,guest)
       await assert.rejects(a.query('select * from public.campuslink_admin_audit()'),{code:'42501'})
       await assert.rejects(a.query('select * from public.campuslink_administrative_decisions()'),{code:'42501'})
@@ -265,6 +266,19 @@ try {
           clock_timestamp()+interval '8 days',clock_timestamp()+interval '8 days 1 hour',5,10,'open',$3,$3,leadership_revision
         from public.clubs where id=$4`,[eventRevision,plan,leader,club])
       await a.query('insert into public.club_events(id,plan_id,club_id,effective_revision_id,published_by) values($1,$2,$3,$4,$5)',[event,plan,club,eventRevision,leader])
+      await a.query(`insert into public.club_event_audit(plan_id,event_id,actor_id,actor_name_snapshot,action,after_data)
+        values($1,$2,$3,'Synthetic Super','reviewed',jsonb_build_object('revision_id',$4::uuid,'decision','approved')),
+              ($1,$2,$3,'Synthetic Super','published',jsonb_build_object('revision_id',$4::uuid))`,[plan,event,superUser,eventRevision])
+      const revise=async(version,title,capacity)=>{
+        await owner(a)
+        const row=(await a.query(`select r.*,r.starts_at::text exact_start,r.ends_at::text exact_end,c.leader_id from public.club_events e join public.club_event_revisions r
+          on r.id=e.effective_revision_id join public.clubs c on c.id=e.club_id where e.id=$1`,[event])).rows[0]
+        await as(a,row.leader_id)
+        return a.query(`select public.revise_published_club_event($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) result`,
+          [event,version,title,'Synthetic edited description',row.audience,row.campus_kind,row.exact_start,row.exact_end,row.venue_id,
+            row.external_location,row.expected_attendance,capacity,row.registration_mode,row.fee_myr,'Synthetic Leader revision'])
+      }
+      await assert.rejects(revise(1,'Synthetic material edit',11),{code:'42501'})
       await signIn(a,invited,refreshed)
       const request=async version=>(await a.query('select public.request_club_event_cancellation($1,$2,$3) id',
         [event,version,'Synthetic request'])).rows[0].id
@@ -318,6 +332,21 @@ try {
       const applied=(await a.query("select public.campuslink_administrative_decisions(p_entity_id=>$1,p_action=>'revision_activated') entry",[plan])).rows[0].entry
       assert.equal(applied.protected,true)
       assert.equal(applied.after.capacity,12)
+      assert.equal(applied.actor_authority,'super_administrator')
+      assert.equal(applied.before.capacity,10)
+      assert.ok(applied.reverses_id,'replacement links the initial protected approval')
+      assert.equal((await revise(5,'Synthetic cosmetic title',12)).rows[0].result.status,'applied')
+      await signIn(a,superUser,backup)
+      const cosmetic=(await a.query("select public.campuslink_administrative_decisions(p_entity_id=>$1,p_entity_type=>'event_plan',p_history=>true) entry",[plan])).rows[0].entry
+      assert.equal(cosmetic.actor_authority,'club_leader')
+      assert.equal(cosmetic.after.title,'Synthetic cosmetic title')
+      assert.equal(cosmetic.after.description,'Synthetic edited description')
+      assert.equal(cosmetic.before.capacity,cosmetic.after.capacity)
+      assert.equal(cosmetic.reverses_id,null)
+      await signIn(a,other,otherSession)
+      const scopedHistory=(await a.query("select public.campuslink_administrative_decisions(p_entity_id=>$1,p_entity_type=>'event_plan',p_history=>true) entry",[plan])).rows
+      assert.ok(scopedHistory.some(row=>row.entry.id===cosmetic.id && row.entry.after.title==='Synthetic cosmetic title'))
+      await assert.rejects(revise(6,'Synthetic cosmetic title',11),{code:'42501'})
       console.log('PASS Phase 4 equal cancellation withdrawal and protected request and freeze reversals')
       const statusRevision=async db=>(await db.query('select status_revision from public.clubs where id=$1',[club])).rows[0].status_revision
       const change=async (before,after,version)=>a.query('select public.change_club_status($1,$2,$3,$4,$5,$6)',
@@ -394,6 +423,14 @@ try {
       await signIn(a,other,otherSession)
       await assert.rejects(a.query("select public.nominate_club_leader($1,$2,$3,'Synthetic selection','Synthetic authorization')",
         [club,acceptedRevision,leader]),{code:'42501'})
+      await signIn(a,superUser,backup)
+      const succession=(await a.query("select public.nominate_club_leader($1,$2,$3,'Synthetic succession','Synthetic authorization') id",
+        [club,acceptedRevision,leader])).rows[0].id
+      await as(a,leader)
+      assert.equal((await a.query("select public.respond_to_club_leadership_invitation($1,'accept') state",[succession])).rows[0].state,'accepted')
+      await a.query("select public.create_club_post($1,'Successor Club post','Synthetic post body','public')",[club])
+      await as(a,guest)
+      await assert.rejects(a.query("select public.create_club_post($1,'Outgoing Leader post','Synthetic post body','public')",[club]),{code:'42501'})
       const protectedQuestion=randomUUID()
       await as(a,guest)
       await a.query("select public.write_academic_forum('create',$1,p_title=>'Synthetic protected question',p_module=>'CS100',p_course=>'Computing',p_body=>'Synthetic body')",[protectedQuestion])
