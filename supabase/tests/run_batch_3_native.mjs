@@ -4,6 +4,7 @@ import { mkdtemp, readFile, readdir } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { setTimeout as sleep } from 'node:timers/promises'
+import { authorizationCatalog, verifyAuthorizationCatalog, exercisePhase2Review } from './phase2_account_review_native.mjs'
 
 // Pass the local module entry for the optional embedded-postgres package.
 if (!process.argv[2]) throw Error('Provide the local embedded-postgres entry path.')
@@ -221,6 +222,10 @@ try {
   assert.equal(before.rowCount,1)
   assert.deepEqual(Object.entries(before.rows[0]).filter(([,value])=>value===null).map(([field])=>field),[])
   for (const version of ['20261214000100','20261214000200','20261214000300']) await install(a,version)
+  const beforeReview = await authorizationCatalog(a)
+  await install(a,'20261214000400')
+  verifyAuthorizationCatalog(beforeReview,await authorizationCatalog(a))
+  await assert.rejects(a.query('update campuslink_private.account_separation_rollout set strict_administrator_separation=true'),{code:'42501'})
   assert.deepEqual((await accountCheckpoint()).rows,before.rows)
   const [independent,superAdmin,pending] = Array.from({length:3},randomUUID)
   for(const [id,authority,state,email] of [
@@ -268,6 +273,7 @@ try {
   await as(b,guest)
   const independentHistory=await b.query("select public.campuslink_message_history('student',null,$1) history",[independentThread])
   assert.match(JSON.stringify(independentHistory.rows),/Synthetic administrator/)
+  await exercisePhase2Review({a,b,as,owner,race,independent,guest,club,pending,official,independentThread,legacyAdmin:admin,send})
   await owner(a)
   await a.query('update campuslink_private.account_separation_rollout set strict_administrator_separation=true')
   await a.query("update campuslink_private.account_identities set state='suspended' where user_id=$1",[independent])
@@ -276,6 +282,7 @@ try {
   assert.equal((await a.query('select public.campuslink_account_context() context')).rows[0].context.state,'suspended')
   assert.equal((await context(a,admin)).authority,null)
   await assert.rejects(send(a,'administrator',null,official,'Revoked'),{code:'42501'})
+  await as(b,guest)
   const guestHistory=await b.query("select public.campuslink_message_history('student',null,$1) history",[official])
   assert.deepEqual(guestHistory.rows[0].history.messages.map(m=>m.author),legacyHistory.rows[0].history.messages.map(m=>m.author))
   await owner(a)

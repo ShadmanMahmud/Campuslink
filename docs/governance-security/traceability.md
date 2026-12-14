@@ -11,6 +11,17 @@ Stable IDs refer to the numbered [master specification](specification.md). “Pa
 | GOV-05.01, GOV-05.02, GOV-08.01 | Disposable replay preserves representative profile, Club, Marketplace and message records. Existing snapshots are retained and new authority-backed actor names are available for administrative projections. | Reconcile all hosted dependencies and pending work on a fresh restore. Existing historic records without snapshots retain their existing limitations. |
 | MSG and AUDIT surfaces | Official send and read use current separated authority, with recipient history and original authorship retained. Student-only photo metadata and private cross-account access checks are covered in native tests. | Owner decision on successor access and pending-official-conversation continuity. |
 
+### Independent Phase 2 migration review
+
+| Area | Local disposition | Follow-up |
+| --- | --- | --- |
+| AUTH, ADMIN and STUDENT | Both eligibility overloads and profile-completion checks use current Auth eligibility. Profile UUID reassignment is blocked in the database and protected profile columns remain unwritable through the API. Strict separation requires an effective Super Administrator. | Phase 3 must establish Super Administrator recovery before provisioning. |
+| CLUB, EVENT, FORUM and MSG writes | Mutations use the existing resource order and shared principal locks for current authority. Existing read helpers remain read-only. The Event submission RPCs require official revision evidence for administrators, preserve Leader access, and project explicit fields. | Verify the complete managed Auth and Storage boundary in a fresh restore before hosted cutover. |
+| EVENT cancellation requests | `withdraw_club_event_cancellation_request` still requires the original requester. | Phase 4 must reconcile this rule with equal administrator authority and protected decisions. |
+| CLUB pending leadership nominations | Acceptance still requires the originating administrator to hold current authority. Strict cutover can invalidate acceptance of invitations they issued. | Identify and reconcile outstanding nominations before approved cutover. Preserve the original actor and decision history. |
+| AUDIT actor snapshots | Actor IDs and existing name snapshots are retained. Existing projections can resolve a separate administrator name. | Phase 4 adds consistent names and authority snapshots at action time. |
+| MSG evidence | Recipient history and existing write authorization remain available within the current contract. | Phase 6 defines message revision and evidence retention. |
+
 ## Surface and control key
 
 | Code | Routes/components | Database and authorization boundary |
