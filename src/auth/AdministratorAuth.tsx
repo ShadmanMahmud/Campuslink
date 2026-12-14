@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useId, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import useAsyncLoad from '../lib/useAsyncLoad'
@@ -15,7 +15,7 @@ async function listTotp() {
   return data.totp
 }
 
-function TotpForm({ mode, verified }: { mode: 'signin' | 'setup' | 'backup'; verified: () => Promise<void> }) {
+export function TotpForm({ mode, verified }: { mode: 'signin' | 'setup' | 'backup'; verified: () => Promise<void> }) {
   const codeLabel = useId(), factorLabel = useId()
   const [selected, setSelected] = useState('')
   const [newFactor, setFactor] = useState<Enrolled>()
@@ -117,7 +117,7 @@ export function AdministratorMfa({ refresh }: { refresh: () => void }) {
   </div></AuthShell>
 }
 
-export function AdministratorSetup({ userId, refresh }: { userId: string; refresh: () => void }) {
+export function AdministratorSetup({ userId, active, refresh }: { userId: string; active: boolean; refresh: () => void }) {
   const title = useId(), nameLabel = useId(), errorLabel = useId()
   const [link] = useState(() => {
     const url = new URL(window.location.href)
@@ -129,27 +129,31 @@ export function AdministratorSetup({ userId, refresh }: { userId: string; refres
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const saving = useRef(false)
-  useEffect(() => {
-    const url = new URL(window.location.href)
-    if (!url.searchParams.has('proof')) return
-    url.searchParams.delete('proof')
-    url.searchParams.delete('invitation')
-    window.history.replaceState(window.history.state, '', url)
-  }, [])
   const load = useCallback(async (signal: AbortSignal) => {
-    if (!userId || !link.id || !link.proof) return 'invalid'
-    const { data, error } = await supabase.rpc('campuslink_admin_setup_status', { p_id: link.id, p_proof: link.proof }).abortSignal(signal)
+    if (!userId) return { state: 'invalid' }
+    if (link.id && link.proof) {
+      const claim = await supabase.rpc('campuslink_claim_administrator_setup', {
+        p_id: link.id, p_proof: link.proof,
+      }).abortSignal(signal)
+      if (claim.error) throw claim.error
+      const url = new URL(window.location.href)
+      url.searchParams.delete('proof')
+      url.searchParams.delete('invitation')
+      window.history.replaceState(window.history.state, '', url)
+      if (claim.data !== 'ready') return { state: String(claim.data) }
+    }
+    const { data, error } = await supabase.rpc('campuslink_resume_administrator_setup').abortSignal(signal)
     if (error) throw error
-    return String(data)
+    return { state: String(data?.state), passwordSet: data?.password_set === true, name: typeof data?.name === 'string' ? data.name : '' }
   }, [link, userId])
   const linkStatus = useAsyncLoad(load, 'Could not verify your invitation.')
   async function savePassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!userId || linkStatus?.data !== 'ready' || saving.current) return
+    if (!userId || linkStatus?.data?.state !== 'ready' || saving.current) return
     const fields = new FormData(event.currentTarget)
     const displayName = String(fields.get('fullName') ?? '').trim()
     const password = String(fields.get('password') ?? '')
-    if (!displayName || password.length < 12 || password !== fields.get('confirmPassword')) {
+    if (!displayName || (!linkStatus.data.passwordSet && (password.length < 12 || password !== fields.get('confirmPassword')))) {
       setError('Enter your name and matching passwords of at least 12 characters.')
       return
     }
@@ -157,8 +161,10 @@ export function AdministratorSetup({ userId, refresh }: { userId: string; refres
     setBusy(true)
     setError('')
     try {
-      const { error } = await supabase.auth.updateUser({ password })
-      if (error) throw error
+      if (!linkStatus.data.passwordSet) {
+        const { error } = await supabase.auth.updateUser({ password })
+        if (error) throw error
+      }
       setName(displayName)
       setPasswordSaved(true)
     } catch { setError('Could not save your password. Check the password requirements and try again.') }
@@ -166,30 +172,33 @@ export function AdministratorSetup({ userId, refresh }: { userId: string; refres
   }
   async function activate() {
     const { error } = await supabase.rpc('campuslink_activate_administrator', {
-      p_id: link.id, p_proof: link.proof, p_name: name,
+      p_id: null, p_proof: null, p_name: name,
     })
     if (error) throw error
     setFinished(true)
     refresh()
   }
-  const problem = linkStatus?.data === 'expired' ? 'This invitation expired. Ask for a new link.'
-    : linkStatus?.data === 'revoked' ? 'This invitation was revoked.'
-    : linkStatus?.data === 'used' ? 'This invitation has already been used.'
+  const problem = linkStatus?.data?.state === 'expired' ? 'This invitation expired. Ask for a new link.'
+    : linkStatus?.data?.state === 'revoked' ? 'This invitation was revoked.'
+    : linkStatus?.data?.state === 'used' ? 'This invitation has already been used.'
     : 'Open the latest invitation email to continue.'
   return <AuthShell titleId={title} showMobileBrand={false}><div className="student-auth-body">
     <h1 id={title}>Set up your administrator account</h1>
-    {finished ? <><p role="status">Your account is ready.</p><Link to="/clubs/admin">Open University Administration</Link></>
+    {finished || (active && linkStatus?.data?.state === 'used') ?
+      <><p role="status">Your account is ready.</p><Link to="/clubs/admin">Open University Administration</Link></>
       : linkStatus?.error ? <ResultState kind="error">{linkStatus.error}</ResultState>
       : !linkStatus ? <ResultState kind="loading">Checking your invitation…</ResultState>
-      : linkStatus.data !== 'ready' ? <><ResultState kind="error">{problem}</ResultState><Link to="/login">Return to sign in</Link></>
+      : linkStatus.data?.state !== 'ready' ? <><ResultState kind="error">{problem}</ResultState><Link to="/login">Return to sign in</Link></>
       : passwordSaved ? <><p>Verify an authenticator to activate your account.</p><TotpForm mode="setup" verified={activate} /></>
       : <form className="student-auth-form" onSubmit={savePassword}>
         <div className="student-auth-field"><label htmlFor={nameLabel}>Full name</label>
-          <input id={nameLabel} name="fullName" autoComplete="name" required maxLength={120} disabled={busy} />
+          <input id={nameLabel} name="fullName" autoComplete="name" defaultValue={linkStatus.data.name} required maxLength={120} disabled={busy} />
         </div>
-        <PasswordField name="password" label="New password" autoComplete="new-password" invalid={Boolean(error)} errorId={errorLabel} disabled={busy} />
-        <PasswordField name="confirmPassword" label="Confirm new password" autoComplete="new-password" invalid={Boolean(error)} errorId={errorLabel} disabled={busy} />
-        <small>Use at least 12 characters.</small>
+        {linkStatus.data.passwordSet ? <p role="status">Your password is saved. Continue with your authenticator.</p> : <>
+          <PasswordField name="password" label="New password" autoComplete="new-password" invalid={Boolean(error)} errorId={errorLabel} disabled={busy} />
+          <PasswordField name="confirmPassword" label="Confirm new password" autoComplete="new-password" invalid={Boolean(error)} errorId={errorLabel} disabled={busy} />
+          <small>Use at least 12 characters.</small>
+        </>}
         {error && <p id={errorLabel} role="alert" className="student-auth-notice">{error}</p>}
         <ActionButton variant="primary" type="submit" pending={busy}>Continue to authenticator</ActionButton>
         <Link to="/login">Cancel setup</Link>

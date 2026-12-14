@@ -3,7 +3,8 @@ import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { ActionButton } from '../ui/InteractionControls'
 import { AuthShell, PasswordField } from './StudentAuth'
-import { isStudentEmail, studentEmailHint } from './studentEmail'
+import { TotpForm } from './AdministratorAuth'
+import { isStudentEmail, legacyStudentDomains, studentEmailHint } from './studentEmail'
 
 export const emailCodesEnabled = import.meta.env?.VITE_AUTH_EMAIL_CODES === 'true'
 const configuredCooldown = Number(import.meta.env?.VITE_AUTH_EMAIL_RESEND_SECONDS)
@@ -81,7 +82,9 @@ export function EmailCode({ email, recovery = false, changeEmail, onVerified }: 
   </div></AuthShell>
 }
 
-export function ForgotPassword({ onVerified, sharedLogin = false }: { onVerified: (id: string) => void; sharedLogin?: boolean }) {
+export function ForgotPassword({ onVerified, sharedLogin = false, studentDomains = legacyStudentDomains }: {
+  onVerified: (id: string) => void; sharedLogin?: boolean; studentDomains?: readonly string[]
+}) {
   const title = useId(), field = useId()
   const [email, setEmail] = useState('')
   const [sent, setSent] = useState(false)
@@ -93,7 +96,7 @@ export function ForgotPassword({ onVerified, sharedLogin = false }: { onVerified
     event.preventDefault()
     if (request.current) return
     const address = String(new FormData(event.currentTarget).get('email') ?? '').trim().toLowerCase()
-    if (!sharedLogin && !isStudentEmail(address)) { setError(studentEmailHint); return }
+    if (!sharedLogin && !isStudentEmail(address, studentDomains)) { setError(studentEmailHint(studentDomains)); return }
     if (sharedLogin && !/^[^\s@]+@[^\s@]+$/.test(address)) { setError('Enter your email address.'); return }
     request.current = true
     setError(''); setBusy(true)
@@ -117,13 +120,15 @@ export function ForgotPassword({ onVerified, sharedLogin = false }: { onVerified
   </div></AuthShell>
 }
 
-export function ResetPassword({ recoveryUser, signedInUser, clearRecovery, sharedAccountActive = false }: {
+export function ResetPassword({ recoveryUser, signedInUser, clearRecovery, sharedAccountActive = false, studentDomains = legacyStudentDomains }: {
   recoveryUser: string | null; signedInUser: string | null | undefined; clearRecovery: () => void; sharedAccountActive?: boolean
+  studentDomains?: readonly string[]
 }) {
   const title = useId(), errorId = useId()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [saved, setSaved] = useState(false)
+  const [requiresAuthenticator, setRequiresAuthenticator] = useState(false)
   const request = useRef(false)
   const valid = !!recoveryUser && signedInUser === recoveryUser
   async function update(event: FormEvent<HTMLFormElement>) {
@@ -137,10 +142,11 @@ export function ResetPassword({ recoveryUser, signedInUser, clearRecovery, share
     try {
       const { data, error } = await supabase.auth.getUser()
       if (error || data.user?.id !== recoveryUser || !data.user.email_confirmed_at ||
-        (!sharedAccountActive && !isStudentEmail(data.user.email))) {
+        (!sharedAccountActive && !isStudentEmail(data.user.email, studentDomains))) {
         setError('This recovery session has expired. Request another reset.'); return
       }
       const result = await supabase.auth.updateUser({ password })
+      if (result.error?.code === 'insufficient_aal') { setRequiresAuthenticator(true); return }
       if (result.error) { setError(authFeedback(result.error.code)); return }
       setSaved(true)
     } catch { setError('CampusLink could not connect. Please try again.') }
@@ -157,10 +163,13 @@ export function ResetPassword({ recoveryUser, signedInUser, clearRecovery, share
   }
   if (saved && signedInUser === null) return <Navigate to="/login" replace state={{ passwordReset: true }} />
   return <AuthShell titleId={title}><div className="student-auth-body">
-    <h1 id={title}>{saved ? 'Password updated' : 'Choose a new password'}</h1>
+    <h1 id={title}>{saved ? 'Password updated' : requiresAuthenticator && valid ? 'Verify your authenticator' : 'Choose a new password'}</h1>
     {error && <p id={errorId} role="alert" className="student-auth-notice">{error}</p>}
     {saved ? <ActionButton variant="primary" pending={busy} onClick={() => void finish()}>Return to sign in</ActionButton>
-      : valid ? <form className="student-auth-form" onSubmit={update}>
+      : valid && requiresAuthenticator ? <>
+        <p>Verify an enrolled authenticator before changing your password.</p>
+        <TotpForm mode="signin" verified={async () => setRequiresAuthenticator(false)} />
+      </> : valid ? <form className="student-auth-form" onSubmit={update}>
         <PasswordField name="password" label="New password" autoComplete="new-password" invalid={false} errorId={errorId} disabled={busy} />
         <PasswordField name="confirmPassword" label="Confirm new password" autoComplete="new-password" invalid={false} errorId={errorId} disabled={busy} />
         <ActionButton type="submit" variant="primary" pending={busy}>Save new password</ActionButton>

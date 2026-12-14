@@ -15,6 +15,16 @@ type Record = { id: string; name: string; email: string; authority: 'administrat
 type AuditRow = { id: string; action: string; actor_name: string; actor_authority: string; reason: string | null; recorded_at: string }
 type Command = { kind: 'invite' } | { kind: Exclude<keyof typeof labels,'invite'>; record: Record }
 const pageSize = 20
+const countStates = ['active', 'pending', 'suspended'] as const
+type Counts = { [State in typeof countStates[number]]: number }
+
+async function getCounts(signal: AbortSignal): Promise<Counts> {
+  const { data, error } = await supabase.rpc('campuslink_admin_account_counts').abortSignal(signal)
+  if (error || !data || !countStates.every(state => Number.isSafeInteger(data[state]) && data[state]>=0)) {
+    throw error ?? new Error('Invalid administrator totals')
+  }
+  return data
+}
 
 function when(value: string) {
   const time = new Date(value)
@@ -145,6 +155,7 @@ export default function AdministratorAccounts() {
   const [notice, setNotice] = useState('')
   const load = useCallback((signal: AbortSignal) => getAccounts(search,status,page,signal), [search,status,page])
   const accounts = useAsyncLoad(load, 'Could not load administrator accounts.', revision, 160)
+  const totals = useAsyncLoad(getCounts, 'Could not load administrator totals.', revision)
   const refresh = () => setRevision(value => value + 1)
 
   function actions(record: Record): ContextAction[] {
@@ -164,6 +175,10 @@ export default function AdministratorAccounts() {
       <h1>Administrators</h1>
       <ActionButton variant="primary" onClick={() => setCommand({ kind: 'invite' })}><Plus size={16} aria-hidden="true" />Invite administrator</ActionButton>
     </header>
+    <dl className="administrator-account-totals" aria-label="All administrator accounts">
+      {countStates.map(state => <div key={state}><dt>{formatLabel(state)}</dt><dd>{totals?.data?.[state] ?? '—'}</dd></div>)}
+    </dl>
+    {totals?.error && <ResultState kind="error" retry={refresh}>{totals.error}</ResultState>}
     <CompactToolbar aria-label="Administrator filters">
       <CompactSearch label="Search administrators" value={search} change={value => { setSearch(value); setPage(0) }} />
       <select aria-label="Status filter" value={status} onChange={event => { setStatus(event.target.value as State | ''); setPage(0) }}>

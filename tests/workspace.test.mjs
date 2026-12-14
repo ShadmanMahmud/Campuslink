@@ -32,6 +32,7 @@ globalThis.__workspaceClient={
    async maybeSingle(){return{data:{full_name:this.completion ? names.get(this.id) ?? 'Fixture Student' : names.get(this.id),course:incompleteProfile ? '   ' : 'Computer Science'},error:null}}
  }},
  rpc(name){calls.push(name);const owner=session?.user.id;const run=async()=>{if(hold)await new Promise(resolve=>pending.push(resolve));return{data:error?null:roles.has(owner),error:error?{code:'42501',message:'SECRET SQL DETAILS'}:null}};return{abortSignal(){return this},then(a,b){
+   if(name==='campuslink_student_domains')return Promise.resolve({data:['sd.taylors.edu.my'],error:null}).then(a,b)
    if(name==='campuslink_message_inbox')return Promise.resolve({data:{threads:[],unread:false},error:null}).then(a,b)
    if(['list_academic_modules','list_academic_questions'].includes(name))return Promise.resolve({data:[],error:null}).then(a,b)
    if(name==='get_admin_published_club_events'||name==='get_admin_club_event_review_queue')return Promise.resolve({data:roles.has(owner)?[]:null,error:roles.has(owner)?null:{code:'42501'}}).then(a,b)
@@ -189,6 +190,6 @@ assert.equal(path,'/complete-profile')
 assert.ok(heading('Complete your profile'))
 assert.equal(studentNav(),null)
 assert.equal(host.querySelector('.workspace-messages'),null)
-assert.ok(calls.every(name=>['get_my_clubs_admin_status','get_admin_published_club_events','get_admin_club_event_review_queue','list_academic_modules','list_academic_questions','campuslink_message_inbox','signOut'].includes(name)),'Mode switching performs no role/database mutations')
+assert.ok(calls.every(name=>['get_my_clubs_admin_status','get_admin_published_club_events','get_admin_club_event_review_queue','list_academic_modules','list_academic_questions','campuslink_message_inbox','campuslink_student_domains','signOut'].includes(name)),'Mode switching performs no role/database mutations')
 await act(async()=>root.unmount());assert.equal(intervals.size,0);assert.equal(listeners.size,0);await window.happyDOM.abort()
 console.log('PASS workspace selection, account-scoped preference, deep links/history, backend guards, logout/revocation, private-state clearing and existing routes (mounted mocked APIs)')

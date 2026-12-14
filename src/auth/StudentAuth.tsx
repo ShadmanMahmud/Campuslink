@@ -5,7 +5,7 @@ import type { AuthError, SignInWithPasswordCredentials, SignUpWithPasswordCreden
 import { ActionButton } from '../ui/InteractionControls'
 import { CampusBrand } from '../ui/CampusBrand'
 import { AuthCampusIllustration } from './AuthCampusIllustration'
-import { isStudentEmail, studentDomain, studentEmailHint } from './studentEmail'
+import { isStudentEmail, legacyStudentDomains, studentEmailHint } from './studentEmail'
 import './auth.css'
 import './student-auth.css'
 
@@ -85,8 +85,9 @@ export function AuthShell({ children, titleId, showMobileBrand = true }: { child
   </main>
 }
 
-export function StudentAuth({ mode, auth, verifyEmail, sharedLogin = false }: {
+export function StudentAuth({ mode, auth, verifyEmail, sharedLogin = false, studentDomains = legacyStudentDomains }: {
   mode: AuthMode; auth: StudentAuthTransport; sharedLogin?: boolean
+  studentDomains?: readonly string[]
   verifyEmail?: (email: string, changeEmail: () => void) => ReactNode
 }) {
   const signingUp = mode === 'signup'
@@ -123,8 +124,8 @@ export function StudentAuth({ mode, auth, verifyEmail, sharedLogin = false }: {
     const password = String(fields.get('password') ?? '')
     setError(null)
 
-    if ((signingUp || !sharedLogin) && !isStudentEmail(email)) {
-      setError({ text: studentEmailHint, field: 'email' })
+    if ((signingUp || !sharedLogin) && !isStudentEmail(email, studentDomains)) {
+      setError({ text: studentEmailHint(studentDomains), field: 'email' })
       return
     }
     if (!signingUp && sharedLogin && !/^[^\s@]+@[^\s@]+$/.test(email)) {
@@ -159,7 +160,7 @@ export function StudentAuth({ mode, auth, verifyEmail, sharedLogin = false }: {
         }
       } else {
         const { error } = await auth.signInWithPassword({ email, password })
-        if (error?.code === 'email_not_confirmed' && verifyEmail && isStudentEmail(email)) {
+        if (error?.code === 'email_not_confirmed' && verifyEmail && isStudentEmail(email, studentDomains)) {
           setVerificationEmail(email)
           setConfirmationSent(true)
         } else if (error) setError({ text: authErrorMessage(error, false, sharedLogin) })
@@ -193,7 +194,7 @@ export function StudentAuth({ mode, auth, verifyEmail, sharedLogin = false }: {
               <input id={emailId} name="email" type="email" autoComplete="username" autoCapitalize="none" spellCheck={false}
                 required disabled={submitting} aria-invalid={error?.field === 'email' || undefined}
                 aria-describedby={error?.field === 'email' ? errorId : emailHintId} />
-              <small id={emailHintId}>{sharedLogin && !signingUp ? 'Use the email associated with your account.' : <>Use your <strong>@{studentDomain}</strong> address.</>}</small>
+              <small id={emailHintId}>{sharedLogin && !signingUp ? 'Use the email associated with your account.' : studentEmailHint(studentDomains)}</small>
             </div>
             <PasswordField name="password" label="Password" autoComplete={signingUp ? 'new-password' : 'current-password'}
               invalid={error?.field === 'password'} errorId={errorId} disabled={submitting} />

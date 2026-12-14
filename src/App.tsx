@@ -1,11 +1,12 @@
 import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react'
-import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
 import AuthPage from './auth/AuthPage'
 import { ForgotPassword, ResetPassword } from './auth/AuthRecovery'
 import { AdministratorBackup, AdministratorMfa, AdministratorSetup } from './auth/AdministratorAuth'
-import { isStudentEmail, studentEmailHint } from './auth/studentEmail'
+import { isStudentEmail, legacyStudentDomains, studentEmailHint } from './auth/studentEmail'
+import { loadApprovedStudentDomains } from './auth/approvedStudentDomains'
 import ProfilePage from './profile/ProfilePage'
 import CompleteProfile from './profile/CompleteProfile'
 import { loadStudentProfileCompletion } from './profile/studentProfile'
@@ -41,10 +42,12 @@ function RouteLoading({ label }: { label: string }) {
 export function RequireStudent({
   session,
   backendVerified = false,
+  studentDomains = legacyStudentDomains,
   children,
 }: {
   session: Session | null | undefined
   backendVerified?: boolean
+  studentDomains?: readonly string[]
   children: ReactNode
 }) {
   if (session === null) return <Navigate to="/login" replace />
@@ -52,8 +55,8 @@ export function RequireStudent({
 
   let message = 'Checking your session…'
   if (session) {
-    if (!isStudentEmail(session.user.email)) {
-      message = studentEmailHint
+    if (!isStudentEmail(session.user.email, studentDomains)) {
+      message = studentEmailHint(studentDomains)
     } else if (!session.user.email_confirmed_at) {
       message = 'Verify your student email using the link in your inbox to access this feature.'
     } else {
@@ -73,9 +76,12 @@ export default function App() {
   const [loggingOut, setLoggingOut] = useState(false)
   const [recoveryUser, setRecoveryUser] = useState<string | null>(null)
   const { pathname } = useLocation()
+  const navigate = useNavigate()
   const path = workspacePathname(pathname)
   const userId = session?.user.id ?? ''
   const focus = useClubRefresh()
+  const studentDomains = useAsyncLoad(loadApprovedStudentDomains, 'Could not load approved student email domains.',
+    focus.revision, 0, undefined, true)?.data ?? legacyStudentDomains
   const accountLoad = useCallback((signal: AbortSignal) =>
     governanceAccountsEnabled && userId ? readAccountContext(signal) : Promise.resolve(null), [userId])
   const accountResult = useAsyncLoad(accountLoad, 'Could not verify your CampusLink account.', authRevision + focus.revision, 0, undefined, true, false)
@@ -87,7 +93,7 @@ export default function App() {
   const administratorSetup = governanceAccountsEnabled && path === '/admin/accept'
   const adminPath = isAdministratorPath(pathname)
   const verifiedStudent = Boolean(
-    governanceAccountsEnabled ? account?.category === 'student' : session?.user.email_confirmed_at && isStudentEmail(session.user.email),
+    governanceAccountsEnabled ? account?.category === 'student' : session?.user.email_confirmed_at && isStudentEmail(session.user.email, studentDomains),
   )
   const studentId = verifiedStudent ? session!.user.id : ''
   const backendVerified = governanceAccountsEnabled && verifiedStudent
@@ -143,7 +149,7 @@ export default function App() {
       {checkingAccount ? <RouteLoading label="Checking your account…" />
         : accountError ? <main className="container workspace-access"><ResultState kind="error"
           retry={focus.refresh}>{accountError}</ResultState></main>
-        : administratorSetup ? <AdministratorSetup userId={userId} refresh={() => {
+        : administratorSetup ? <AdministratorSetup userId={userId} active={Boolean(administrative)} refresh={() => {
           setRecoveryUser(null)
           focus.refresh()
         }} />
@@ -166,28 +172,31 @@ export default function App() {
           retry={() => setProfileRevision(value => value + 1)}>{profileAccess.error}</ResultState></main>
         : normalStudentRoute && studentId && profileAccess?.data === false ? <Navigate to="/complete-profile" replace />
         : <Routes>
-        <Route path="/" element={session === null ? <main className="container student-page"><h1>Welcome to CampusLink</h1><p><Link to="/login">Log in to view your campus activity</Link></p></main> : <RequireStudent session={session} backendVerified={backendVerified}>{session && <Suspense fallback={<RouteLoading label="Loading Home…" />}><StudentHome key={session.user.id} userId={session.user.id} /></Suspense>}</RequireStudent>} />
-        <Route path="/signup" element={<AuthPage key="signup" mode="signup" />} />
-        <Route path="/login" element={verifiedStudent ? <Navigate to="/" replace /> : <AuthPage key="login" mode="login" />} />
-        <Route path="/forgot-password" element={<ForgotPassword onVerified={setRecoveryUser} sharedLogin={governanceAccountsEnabled} />} />
+        <Route path="/" element={session === null ? <main className="container student-page"><h1>Welcome to CampusLink</h1><p><Link to="/login">Log in to view your campus activity</Link></p></main> : <RequireStudent session={session} backendVerified={backendVerified} studentDomains={studentDomains}>{session && <Suspense fallback={<RouteLoading label="Loading Home…" />}><StudentHome key={session.user.id} userId={session.user.id} /></Suspense>}</RequireStudent>} />
+        <Route path="/signup" element={<AuthPage key="signup" mode="signup" studentDomains={studentDomains} />} />
+        <Route path="/login" element={verifiedStudent ? <Navigate to="/" replace /> : <AuthPage key="login" mode="login" studentDomains={studentDomains} />} />
+        <Route path="/forgot-password" element={<ForgotPassword onVerified={setRecoveryUser} sharedLogin={governanceAccountsEnabled} studentDomains={studentDomains} />} />
         <Route path="/reset-password" element={<ResetPassword recoveryUser={recoveryUser} signedInUser={session === undefined ? undefined : session?.user.id ?? null}
-          clearRecovery={() => setRecoveryUser(null)} sharedAccountActive={Boolean(administrative || inactiveAccount === 'mfa_required')} />} />
+          clearRecovery={() => {
+            setRecoveryUser(null)
+            navigate('/login', { replace: true, state: { passwordReset: true } })
+          }} studentDomains={studentDomains} sharedAccountActive={Boolean(administrative || inactiveAccount === 'mfa_required')} />} />
         <Route path="/clubs/admin/administrators" element={administrative?.authority === 'super_administrator' ?
           <Suspense fallback={<RouteLoading label="Loading administrators…" />}><AdministratorAccounts /></Suspense> :
           <main className="container workspace-access"><ResultState kind="error">This page requires Super Administrator access.</ResultState></main>} />
         <Route path="/clubs/admin/security" element={administrative ? <main className="container administrator-accounts"><AdministratorBackup /></main> :
           <main className="container workspace-access"><ResultState kind="error">This page requires administrator access.</ResultState></main>} />
-        <Route path="/complete-profile" element={<RequireStudent session={session} backendVerified={backendVerified}>
+        <Route path="/complete-profile" element={<RequireStudent session={session} backendVerified={backendVerified} studentDomains={studentDomains}>
           {studentId && (profileAccess?.data === true ? <Navigate to="/" replace /> :
             <CompleteProfile key={studentId} userId={studentId} onSaved={() => setProfileRevision(value => value + 1)} />)}
         </RequireStudent>} />
         <Route path="/profile" element={
-          <RequireStudent session={session} backendVerified={backendVerified}>
+          <RequireStudent session={session} backendVerified={backendVerified} studentDomains={studentDomains}>
             {session && <ProfilePage key={`${session.user.id}:${session.user.email}`} userId={session.user.id} onSaved={() => setProfileRevision(value => value + 1)} />}
           </RequireStudent>
         } />
         <Route path="/marketplace/*" element={
-          <RequireStudent session={session} backendVerified={backendVerified}>
+          <RequireStudent session={session} backendVerified={backendVerified} studentDomains={studentDomains}>
             <Suspense fallback={<RouteLoading label="Loading Marketplace…" />}>
               {session && <Marketplace key={session.user.id} userId={session.user.id} />}
             </Suspense>
@@ -196,18 +205,18 @@ export default function App() {
         <Route path="/clubs/*" element={
           administrative && adminPath ? <Suspense fallback={<RouteLoading label="Loading University Administration…" />}>
             <Clubs key={userId} userId={userId} />
-          </Suspense> : <RequireStudent session={session} backendVerified={backendVerified}>
+          </Suspense> : <RequireStudent session={session} backendVerified={backendVerified} studentDomains={studentDomains}>
             <Suspense fallback={<RouteLoading label="Loading Clubs &amp; Societies…" />}>
               {session && <Clubs key={session.user.id} userId={session.user.id} />}
             </Suspense>
           </RequireStudent>
         } />
-        <Route path="/events/*" element={<RequireStudent session={session} backendVerified={backendVerified}><Suspense fallback={<RouteLoading label="Loading campus activity…" />}><ActivityHub key={session?.user.id} userId={session?.user.id ?? ''} /></Suspense></RequireStudent>} />
-        <Route path="/academic-forums/*" element={<RequireStudent session={session} backendVerified={backendVerified}><Suspense fallback={<RouteLoading label="Loading Academic Forums…" />}>
+        <Route path="/events/*" element={<RequireStudent session={session} backendVerified={backendVerified} studentDomains={studentDomains}><Suspense fallback={<RouteLoading label="Loading campus activity…" />}><ActivityHub key={session?.user.id} userId={session?.user.id ?? ''} /></Suspense></RequireStudent>} />
+        <Route path="/academic-forums/*" element={<RequireStudent session={session} backendVerified={backendVerified} studentDomains={studentDomains}><Suspense fallback={<RouteLoading label="Loading Academic Forums…" />}>
           <AcademicForums key={studentId} userId={studentId} />
         </Suspense></RequireStudent>} />
-        <Route path="/announcements/*" element={<RequireStudent session={session} backendVerified={backendVerified}><Suspense fallback={<RouteLoading label="Loading announcements…" />}><UniversityAnnouncements /></Suspense></RequireStudent>} />
-        <Route path="/messages" element={<RequireStudent session={session} backendVerified={backendVerified}><Suspense fallback={<RouteLoading label="Loading messages…" />}>
+        <Route path="/announcements/*" element={<RequireStudent session={session} backendVerified={backendVerified} studentDomains={studentDomains}><Suspense fallback={<RouteLoading label="Loading announcements…" />}><UniversityAnnouncements /></Suspense></RequireStudent>} />
+        <Route path="/messages" element={<RequireStudent session={session} backendVerified={backendVerified} studentDomains={studentDomains}><Suspense fallback={<RouteLoading label="Loading messages…" />}>
           <Messaging scope="student" userId={studentId} />
         </Suspense></RequireStudent>} />
         <Route path="*" element={<Navigate to="/" replace />} />

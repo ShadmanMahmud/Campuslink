@@ -1,5 +1,4 @@
 import { supabase } from '../lib/supabase'
-import { isStudentEmail } from '../auth/studentEmail'
 
 const profileFields = 'full_name, course'
 const university = "Taylor's University"
@@ -44,7 +43,7 @@ export async function loadStudentProfile(expectedId: string, signal: AbortSignal
   }
 
   const email = user.email
-  if (!email || !isStudentEmail(email) || !user.email_confirmed_at) {
+  if (!email || !user.email_confirmed_at) {
     throw new Error('Verify your Taylor’s student email to access your profile.')
   }
 

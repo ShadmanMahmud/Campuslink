@@ -1,4 +1,3 @@
-import { isStudentEmail } from '../auth/studentEmail'
 import { supabase } from '../lib/supabase'
 import { loadStudentProfile } from '../profile/studentProfile'
 import { imageExtensions, MarketplaceError, maxPhotos, validatePhotos, type Listing, type ListingFields } from './listing'
@@ -135,7 +134,7 @@ export async function createListing(expectedId: string, fields: ListingFields, f
 
 async function verifySeller(expectedId: string) {
   const { data: { user }, error } = await supabase.auth.getUser()
-  if (error || user?.id !== expectedId || !user.email_confirmed_at || !isStudentEmail(user.email)) {
+  if (error || user?.id !== expectedId || !user.email_confirmed_at) {
     throw new MarketplaceError('Could not verify your student session. Log in and try again.')
   }
   return user.id

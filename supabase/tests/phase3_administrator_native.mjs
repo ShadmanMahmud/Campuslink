@@ -8,11 +8,12 @@ const denied = { code:'42501' }
 export async function exercisePhase3({a,b,as,owner,install,race,legacyAdmin,guest,send}) {
   await a.query("alter table auth.users add column raw_app_meta_data jsonb not null default '{}',"+
     "add column encrypted_password text,add column deleted_at timestamptz,add column banned_until timestamptz;"+
-    "create table auth.mfa_factors(id uuid primary key,user_id uuid not null references auth.users(id),status text not null,factor_type text not null);"+
-    "create table auth.sessions(id uuid primary key,user_id uuid not null references auth.users(id),aal text not null,factor_id uuid,created_at timestamptz not null default clock_timestamp(),not_after timestamptz);"+
+    "create table auth.mfa_factors(id uuid primary key,user_id uuid not null references auth.users(id) on delete cascade,status text not null,factor_type text not null);"+
+    "create table auth.sessions(id uuid primary key,user_id uuid not null references auth.users(id) on delete cascade,aal text not null,factor_id uuid,created_at timestamptz not null default clock_timestamp(),not_after timestamptz);"+
     "create function auth.jwt() returns jsonb language sql stable as $$select coalesce(nullif(current_setting('request.jwt.claims',true),'')::jsonb,'{}')$$")
   await install(a,'20261214000500')
   await install(a,'20261214000600')
+  await install(a,'20261214000700')
 
   async function signIn(db,user,session,aal='aal2',issued=Math.floor(Date.now()/1000)){
     await as(db,user)
@@ -36,11 +37,24 @@ export async function exercisePhase3({a,b,as,owner,install,race,legacyAdmin,gues
 
   // Hosted hook behavior is exercised under precisely the managed hook role.
   await a.query('set role supabase_auth_admin')
-  for(const [email,allowed] of [['student@SD.TAYLORS.EDU.MY',true],['person@taylors.edu.my',false],['person@sd.taylors.edu.my.example.invalid',false],['operator@example.invalid',false]]){
+  for(const [email,allowed] of [['student@SD.TAYLORS.EDU.MY',true],['person@taylors.edu.my',false],['person@sd.taylors.edu.my.example.invalid',false],['operator@example.invalid',false],['fixture@lab.taylors.edu.my',false]]){
     const result=await a.query('select public.campuslink_before_user_created($1::jsonb) hook',[JSON.stringify({user:{email,user_metadata:{campuslink_admin_invitation:randomUUID()}}})])
     assert.equal(!result.rows[0].hook.error,allowed,email)
   }
   await owner(a)
+  const addedStudent=randomUUID(), deceptiveStudent=randomUUID()
+  await a.query(`insert into campuslink_private.approved_student_domains values ('lab.taylors.edu.my','taylors.edu.my',true);
+    insert into auth.users(id,email,email_confirmed_at) values ('${addedStudent}','fixture@lab.taylors.edu.my',now()),
+      ('${deceptiveStudent}','fixture@lab.taylors.edu.my.example.invalid',now());`)
+  await a.query('set role anon')
+  assert.deepEqual((await a.query('select public.campuslink_student_domains() domains')).rows[0].domains,['lab.taylors.edu.my','sd.taylors.edu.my'])
+  await owner(a)
+  const separation=await a.query(`select campuslink_private.is_verified_student($1) added,
+    campuslink_private.is_verified_student($2) deceptive, campuslink_private.is_verified_student($3) existing,
+    public.campuslink_before_user_created('{"user":{"email":"fixture@LAB.TAYLORS.EDU.MY"}}') approved,
+    public.campuslink_before_user_created('{"user":{"email":"fixture@notlab.taylors.edu.my"}}') rejected`,
+  [addedStudent,deceptiveStudent,guest])
+  assert.deepEqual(separation.rows[0],{added:true,deceptive:false,existing:true,approved:{},rejected:{error:{http_code:403,message:'Use your approved Taylor’s student email to create a CampusLink account.'}}})
   await signIn(a,legacyAdmin,null,'aal1')
   assert.equal((await context(a)).authority,'legacy_administrator')
   await assert.rejects(prepare(a,randomUUID(),'invite','unapproved@example.invalid','Forbidden fixture',proof()),denied)
@@ -68,6 +82,11 @@ export async function exercisePhase3({a,b,as,owner,install,race,legacyAdmin,gues
   assert.equal(await status(a,superInvite,superProof),'used')
   await assert.rejects(activate(a,superInvite,superProof,'Synthetic Super'),denied)
   assert.equal((await context(a)).authority,'super_administrator')
+  assert.equal((await a.query('select * from public.campuslink_admin_students(p_id=>$1)',[addedStudent])).rowCount,1)
+  assert.equal((await a.query('select * from public.campuslink_admin_students(p_id=>$1)',[deceptiveStudent])).rowCount,0)
+  await owner(a)
+  await a.query("delete from campuslink_private.approved_student_domains where domain='lab.taylors.edu.my'")
+  await signIn(a,superUser,strong)
   await signIn(a,superUser,weak,'aal2')
   assert.equal((await context(a)).state,'mfa_required')
   await assert.rejects(a.query('select * from public.campuslink_admin_accounts()'),denied)
@@ -132,7 +151,12 @@ export async function exercisePhase3({a,b,as,owner,install,race,legacyAdmin,gues
   await signIn(a,invited,current)
   assert.equal(await status(a,id,oldProof),'invalid')
   await assert.rejects(activate(a,id,oldProof,'Superseded invitee'),denied)
-  await activate(a,id,freshProof,'Synthetic administrator')
+  assert.equal((await a.query('select public.campuslink_claim_administrator_setup($1,$2) status',[id,freshProof])).rows[0].status,'ready')
+  await signIn(a,invited,stale)
+  assert.equal((await a.query('select public.campuslink_resume_administrator_setup() setup')).rows[0].setup.state,'invalid')
+  await signIn(a,invited,current)
+  assert.equal((await a.query('select public.campuslink_resume_administrator_setup() setup')).rows[0].setup.password_set,true)
+  await activate(a,null,null,'Synthetic administrator')
   assert.equal((await context(a)).authority,'administrator')
   await assert.rejects(a.query('select * from public.campuslink_admin_account_history($1)',[id]),denied)
   await assert.rejects(a.query("insert into public.profiles(id) values($1)",[invited]),denied)
@@ -152,6 +176,52 @@ export async function exercisePhase3({a,b,as,owner,install,race,legacyAdmin,gues
   await race('invitation revoke before activation',
     ()=>a.query("select public.campuslink_admin_account_action($1,'revoke','Synthetic revoke')",[revokeId]),
     ()=>activate(b,revokeId,revokeProof,'Revoked fixture'),result=>assert.equal(result.error?.code,'42501'))
+  await signIn(a,superUser,backup)
+  await assert.rejects(a.query("select campuslink_private.retire_revoked_administrator_setup($1,'Synthetic re-invitation')",[revokeId]),denied)
+  await owner(a)
+  assert.equal((await a.query("select campuslink_private.retire_revoked_administrator_setup($1,'Synthetic re-invitation') as retired",[revokeId])).rows[0].retired,revokeUser)
+  assert.equal((await a.query('select 1 from auth.users where id=$1',[revokeUser])).rowCount,0)
+  assert.equal((await a.query('select 1 from auth.sessions where id=$1',[revokeSession])).rowCount,0)
+  await signIn(a,superUser,backup)
+  const replacement=randomUUID()
+  await prepare(a,replacement,'invite','revoked@example.invalid','Replacement fixture',proof())
+  assert.deepEqual((await a.query('select public.campuslink_admin_account_counts() counts')).rows[0].counts,{active:2,pending:1,suspended:0})
+  await assert.rejects(a.query("select campuslink_private.retire_revoked_administrator_setup($1,'Synthetic attempt')",[id]),denied)
+  await owner(a)
+  await a.query(`insert into campuslink_private.administrator_invitations(id,email,recipient_name,proof_digest,issued_at,expires_at)
+    select gen_random_uuid(),'fixture-'||n||'@example.invalid','Pagination fixture',repeat('a',64),now(),
+      now()+interval '1 day' from generate_series(1,23) n`)
+  await signIn(a,superUser,backup)
+  assert.equal((await a.query("select * from public.campuslink_admin_accounts('', 'pending')")).rowCount,21)
+  assert.deepEqual((await a.query('select public.campuslink_admin_account_counts() counts')).rows[0].counts,{active:2,pending:24,suspended:0})
+  await owner(a)
+  await a.query('begin')
+  try{
+    await a.query('select id from auth.sessions where id=$1 for update',[current])
+    await signIn(b,invited,current)
+    await assert.rejects(send(b,'administrator',null,thread,'Denied while Auth changes the session'),denied)
+  } finally {
+    await a.query('rollback')
+    await owner(b)
+  }
+  await a.query('begin')
+  try {
+    await a.query('select id from auth.mfa_factors where id=$1 for update',[factorId])
+    await signIn(b,invited,current)
+    await assert.rejects(send(b,'administrator',null,thread,'Denied while Auth changes the factor'),denied)
+  } finally {
+    await a.query('rollback')
+    await owner(b)
+  }
+  await signIn(a,invited,current)
+  await race('Authorized write holds its Auth session against a concurrent downgrade',
+    ()=>send(a,'administrator',null,thread,'Authorized before Auth session downgrade'),
+    ()=>b.query("update auth.sessions set aal='aal1' where id=$1",[current]),
+    outcome=>assert.equal(outcome.value?.rowCount,1))
+  await signIn(a,invited,current)
+  await assert.rejects(send(a,'administrator',null,thread,'Denied after Auth session downgrade'),denied)
+  await owner(a)
+  await a.query("update auth.sessions set aal='aal2' where id=$1",[current])
   await signIn(a,superUser,backup)
   await signIn(b,invited,current)
   await race('Phase 3 suspension before Official Message',

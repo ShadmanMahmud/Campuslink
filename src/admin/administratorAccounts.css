@@ -27,6 +27,28 @@
   list-style: none;
 }
 
+.administrator-account-totals {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cl-space-2);
+}
+
+.administrator-account-totals > div {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--cl-space-2);
+  padding: var(--cl-space-1) var(--cl-space-3);
+  border-radius: var(--cl-radius-control);
+  background: var(--cl-surface);
+}
+
+.administrator-account-totals dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
 .administrator-account-record {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(8rem, auto) minmax(8rem, auto) auto;

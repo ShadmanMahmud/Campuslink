@@ -1,6 +1,8 @@
-export const studentDomain = import.meta.env?.VITE_CAMPUSLINK_STUDENT_DOMAIN || 'sd.taylors.edu.my'
-export const studentEmailHint = 'Use your @' + studentDomain + ' student email address.'
+export const legacyStudentDomains = ['sd.taylors.edu.my'] as const
+export const studentEmailHint = (domains: readonly string[]) =>
+  domains.length ? 'Use your student email at ' + domains.map(domain => '@' + domain).join(' or ') + '.'
+    : 'No student email domains are currently approved.'
 
-export function isStudentEmail(email: string | undefined): boolean {
-  return /^[^\s@]+@[^\s@]+$/.test(email ?? '') && email?.slice(email.indexOf('@') + 1).toLowerCase() === studentDomain
+export function isStudentEmail(email: string | undefined, domains: readonly string[] = legacyStudentDomains): boolean {
+  return !!email && /^[^\s@]+@[^\s@]+$/.test(email) && domains.includes(email.slice(email.indexOf('@') + 1).toLowerCase())
 }

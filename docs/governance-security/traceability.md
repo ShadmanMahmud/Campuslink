@@ -31,6 +31,8 @@ Stable IDs refer to the numbered [master specification](specification.md). “Pa
 | GOV-07.01–07.03 | Super-only directory, search, status filters, lifecycle actions and account history. Independent administrators require a current AAL2 session backed by the account's pinned TOTP factor. Suspension and reactivation invalidate existing app sessions. | Rehearse backup-authenticator recovery under the independent project owner. |
 | GOV-08.01 | Private append-only account audit, including provisioning, issuance, delivery result, activation, lifecycle decisions and owner TOTP recovery. | Central cross-module audit and protected-action enforcement remain Phase 4. |
 
+The Phase 3 correction migration adds the exact enabled-domain set and uses it in both hooks, student inspection and frontend forms. It adds a session-bound onboarding claim for reload, owner-only retirement and fresh re-invitation for revoked setups, administrator totals independent of pagination, and session/factor locks on privileged writes. Complete authenticator loss remains a hosted-cutover blocker until an independently approved managed recovery procedure is demonstrated.
+
 ## Surface and control key
 
 | Code | Routes/components | Database and authorization boundary |

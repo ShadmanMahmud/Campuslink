@@ -24,6 +24,7 @@ const compile = frontendLoader({
 const { default: AuthPage } = await import(await compile('src/auth/AuthPage.tsx'))
 const { StudentAuth } = await import(await compile('src/auth/StudentAuth.tsx'))
 const { readAccountContext } = await import(await compile('src/auth/accountContext.ts'))
+const { isStudentEmail } = await import(await compile('src/auth/studentEmail.ts'))
 const { ForgotPassword, ResetPassword, EmailCode } = await import(await compile('src/auth/AuthRecovery.tsx'))
 const { createRoot } = await import('react-dom/client')
 const host = document.body.appendChild(document.createElement('div'))
@@ -38,6 +39,15 @@ const field = name => host.querySelector(`[name="${name}"]`)
 const set = (name, value) => { field(name).value = value }
 const submit = () => act(async () => host.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })))
 const alarm = () => host.querySelector('[role="alert"]')
+
+test('Student email matches only exact domains from the policy list', () => {
+  const domains = ['sd.taylors.edu.my', 'lab.taylors.edu.my']
+  assert.equal(isStudentEmail('fixture@LAB.TAYLORS.EDU.MY', domains), true)
+  assert.equal(isStudentEmail('fixture@lab.taylors.edu.my'), false)
+  for (const email of ['fixture@lab.taylors.edu.my.example.invalid', 'fixture@child.lab.taylors.edu.my', 'two@names@lab.taylors.edu.my']) {
+    assert.equal(isStudentEmail(email, domains), false)
+  }
+})
 
 test('Student auth preserves university validation, confirmation and the password credential contracts', async () => {
   try {

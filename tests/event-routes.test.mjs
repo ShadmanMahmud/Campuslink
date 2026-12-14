@@ -22,6 +22,7 @@ globalThis.__eventRouteClient = {
   auth: { onAuthStateChange(callback) { listeners.add(callback); queueMicrotask(() => callback('INITIAL_SESSION', session)); return { data: { subscription: { unsubscribe() { listeners.delete(callback) } } } } }, async signOut() { return { error: null } } },
   rpc(name) {
     calls.push(name)
+    if (name === 'campuslink_student_domains') return { abortSignal: async () => ({ data: ['sd.taylors.edu.my'], error: null }) }
     const run = async () => name === 'get_admin_university_venue' ? {error:null,data:{venue:{venue_id:uid,name:'Test University Venue',capacity:100,enabled:true,version:1,availability_source:'manual',availability_reference:null},policy:{timezone:'Asia/Kuala_Lumpur',opens:'08:00',closes:'24:00',enforced:true}}} : name === 'get_admin_event_administration_version' ? {error:{code:'PGRST202'},data:null} : ({ error: null, data: name === 'get_my_clubs_admin_status' ? adminAllowed && session?.user.id === adminId
       : name === 'get_my_club_post_tools' || name === 'has_club_post_image_cleanup' ? false
       : name === 'get_my_club_officer_permissions' ? { can_post: false, manage_invitations: false, manage_members: false } : [] })
