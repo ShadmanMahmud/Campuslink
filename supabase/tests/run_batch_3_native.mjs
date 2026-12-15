@@ -7,6 +7,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { authorizationCatalog, verifyAuthorizationCatalog, exercisePhase2Review } from './phase2_account_review_native.mjs'
 import { exercisePhase3 } from './phase3_administrator_native.mjs'
 import { verifyMarketplaceReview } from './marketplace_review_native.mjs'
+import { verifyMarketplaceFinal } from './marketplace_final_native.mjs'
 
 // Pass the local module entry for the optional embedded-postgres package.
 if (!process.argv[2]) throw Error('Provide the local embedded-postgres entry path.')
@@ -545,6 +546,8 @@ try {
           for select to authenticated using(bucket_id='marketplace-images')`)
         await verifyMarketplaceReview({a,b,as,owner,signIn,race,send,denied,conflict,leader,guest,officer,
           other,otherSession,superUser,backup,item,saleThread})
+        await install(a,'20261214002000')
+        await verifyMarketplaceFinal({a,b,observer,as,owner,signIn,race,leader,guest,other,otherSession,superUser,backup})
       }
     }
   } else {

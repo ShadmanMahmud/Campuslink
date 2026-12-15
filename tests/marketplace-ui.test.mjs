@@ -144,6 +144,22 @@ const photoField=host.querySelector('[name=photos]');await choose(photoField,Arr
 listing={...row,status:'Sold',trade_open:false};await mount('/marketplace/'+id+'/edit');assert.match(host.textContent,/retained as a record of the sale/);assert.equal(host.querySelector('form'),null)
 listing={...row,owner_archived_at:'2026-12-01T00:00:00Z',trade_open:false};await mount('/marketplace/'+id+'/edit');assert.match(host.textContent,/Update campus meetup/);assert.equal(host.querySelector('[name=title]'),null);assert.equal(host.querySelector('[type=file]'),null)
 listing={...row,moderation_state:'blocked',trade_open:false};await mount('/marketplace/'+id+'/edit');assert.match(host.textContent,/under administrative moderation/);assert.equal(host.querySelector('form'),null)
+listing={...row,moderation_state:'blocked',trade_open:false,can_fix_moderated_meetup:true,meetup_policy_version:1,
+  meetup_location_id:'disabled-location',meetup_acknowledged:true}
+await mount('/marketplace/'+id+'/edit')
+assert.match(host.textContent,/listing stays unavailable/)
+assert.match(host.textContent,/previous meetup location is no longer approved/)
+assert.equal(host.querySelector('[name=meetup_acknowledged]').checked,false)
+assert.equal(host.querySelector('[name=title]'),null)
+assert.equal(host.querySelector('[type=file]'),null)
+await value(host.querySelector('select'),'other')
+await value(host.querySelector('[name=meetup_other]'),'Synthetic public campus entrance')
+await click(host.querySelector('[name=meetup_custom_declared]'))
+await click(host.querySelector('[name=meetup_acknowledged]'))
+await act(async()=>host.querySelector('form').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true})))
+await settle()
+assert.deepEqual(calls.filter(c=>c[0]==='update').at(-1)[3],{meetup_location_id:null,
+  meetup_other:'Synthetic public campus entrance',meetup_instructions:null,meetup_acknowledged:true,meetup_custom_declared:true})
 listing={...row,historical_snapshot:true,trade_open:false,status:'Sold'};await mount('/marketplace/'+id,'buyer');assert.match(host.textContent,/retained when your conversation opened/)
 await act(async()=>root.unmount());await window.happyDOM.abort()
 // Real API code against a transport mock: preserve seller projection and owner filters.

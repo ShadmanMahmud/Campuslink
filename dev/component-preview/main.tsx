@@ -125,7 +125,7 @@ if (import.meta.env.DEV && import.meta.env.MODE === 'component-preview' && locat
   const view = params.get('view')
   const fixture = params.get('fixture')
   const authEntry = params.get('mode') === 'signup' ? '/signup' : '/login'
-  const marketplacePaths: Record<string, string> = { details: '/' + previewListing, new: '/new', edit: '/' + previewListing + '/edit', mine: '/mine', restricted:'/mine' }
+  const marketplacePaths: Record<string, string> = { details: '/' + previewListing, new: '/new', edit: '/' + previewListing + '/edit', 'moderated-meetup': '/' + previewListing + '/edit', mine: '/mine', restricted:'/mine' }
   const initialEntry = (view === 'prototype-batch-2' || view === 'prototype-batch-3') ? batch2Path(params,restrictedClub) : view === 'prototype-completion' ? completionPreviewPath(params.get('surface'),params.get('question')) : view === 'auth'
     ? authEntry + (fixture === 'expired' ? '#error=access_denied' : '')
     : view === 'marketplace' ? '/marketplace' + (marketplacePaths[params.get('surface') ?? ''] ?? '')

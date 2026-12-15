@@ -94,12 +94,16 @@ function ListingForm({ userId, listing }: { userId: string; listing?: Listing })
     return () => window.removeEventListener('beforeunload',warn)
   }, [dirty,busy])
   const fieldError = (name: string) => fieldErrors[name] ? <small id={`listing-error-${name}`} className="auth-error">{fieldErrors[name]}</small> : null
-  const meetupOnly = Boolean(listing && listingEditPolicy(listing).mode === 'meetup')
+  const editPolicy = listing ? listingEditPolicy(listing) : null
+  const meetupOnly = editPolicy?.mode === 'meetup'
+  const unavailableLocation = Boolean(location && location !== 'other' && locations?.data &&
+    !locations.data.some(row => row.id === location))
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (submitting.current) return
     if (!listing && selling?.data?.restricted) { setError('Selling is restricted for this account.'); return }
+    if (unavailableLocation) { setError('Choose a currently approved campus meetup location.'); return }
     const form = new FormData(event.currentTarget)
     const files = selected.map(photo => photo.file)
     submitting.current = true
@@ -122,7 +126,7 @@ function ListingForm({ userId, listing }: { userId: string; listing?: Listing })
         await createListing(userId, { ...listingFields(form), ...meetup }, files, setUploaded)
       }
       navigate('/marketplace/mine', {
-        state: { notice: listing ? 'Listing updated.' : 'Listing published.' },
+        state: { notice: meetupOnly ? 'Campus meetup updated. The listing remains unavailable.' : listing ? 'Listing updated.' : 'Listing published.' },
         replace: true,
       })
     } catch (failure) {
@@ -148,6 +152,7 @@ function ListingForm({ userId, listing }: { userId: string; listing?: Listing })
         <button className="listing-back" type="button" disabled={busy} onClick={cancel}>Back to My Listings</button>
       </header>
       {!listing && selling?.data?.restricted && <ResultState kind="error">Selling is restricted{selling.data.expires_at ? ` until ${new Date(selling.data.expires_at).toLocaleString('en-MY')}` : ''}. {selling.data.reason}</ResultState>}
+      {meetupOnly && <p className="listing-field-note">{editPolicy.explanation}</p>}
       <form className="listing-form" aria-busy={busy} onSubmit={submit} onChangeCapture={event => {
         if (!(event.target instanceof HTMLInputElement && event.target.type === 'file')) setDirty(true)
       }}
@@ -190,17 +195,18 @@ function ListingForm({ userId, listing }: { userId: string; listing?: Listing })
         </fieldset>}
         <fieldset className="listing-editor-section listing-editor-grid" disabled={busy}>
           <legend>Meetup &amp; Payment</legend>
-          <label>Campus meetup location<select required value={location} onChange={event=>setLocation(event.target.value)}>
+          <label>Campus meetup location<select required value={unavailableLocation ? '' : location} onChange={event=>setLocation(event.target.value)}>
             <option value="">Choose a location</option>
             {locations?.data?.map(row=><option key={row.id} value={row.id}>{row.name}</option>)}
             <option value="other">Other public on-campus location</option>
           </select></label>
+          {unavailableLocation && <p role="status">The previous meetup location is no longer approved. Choose a new location.</p>}
           {locations?.error && <p role="status">{locations.error}</p>}
           {location==='other' && <label>Public campus location<input name="meetup_other" required minLength={3} maxLength={160} defaultValue={listing?.meetup_other??''}/></label>}
           {location==='other' && <label className="listing-checkbox"><input name="meetup_custom_declared" type="checkbox" required defaultChecked={listing?.meetup_custom_declared}/> I confirm this is a public location physically on Taylor’s University campus.</label>}
           <label>Meetup instructions (optional)<textarea name="meetup_instructions" maxLength={500} defaultValue={listing?.meetup_instructions??''}/></label>
           <p>{meetupWarning}</p>
-          <label className="listing-checkbox"><input name="meetup_acknowledged" type="checkbox" required defaultChecked={listing?.meetup_acknowledged}/> I acknowledge the transaction safety guidelines.</label>
+          <label className="listing-checkbox"><input name="meetup_acknowledged" type="checkbox" required defaultChecked={listing?.meetup_policy_version === 2 && listing.meetup_acknowledged}/> I acknowledge the transaction safety guidelines.</label>
         </fieldset>
         {!meetupOnly && <fieldset className="listing-editor-section listing-editor-grid" disabled={busy}>
           <legend><TextCursorInput size={18} aria-hidden="true" />Product information</legend>

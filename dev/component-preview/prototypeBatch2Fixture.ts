@@ -14,7 +14,9 @@ export function batch2Path(params:URLSearchParams,club:string) {
     'admin-inbox':'/clubs/admin/messages','admin-compose':'/clubs/admin/messages',
     'admin-reports':'/clubs/admin/messages?view=reports','admin-students':'/clubs/admin/students',
     'admin-student':'/clubs/admin/students/'+studentId,'admin-new-seller':'/clubs/admin/students/'+otherThread,
-    'admin-marketplace':'/clubs/admin/marketplace/'+batchListingId,'admin-audit':'/clubs/admin/audit','announcement-editor':'/clubs/admin/university-announcements/new',
+    'admin-marketplace':'/clubs/admin/marketplace/'+batchListingId,
+    'admin-marketplace-remediation':'/clubs/admin/marketplace/'+batchListingId,
+    'admin-audit':'/clubs/admin/audit','announcement-editor':'/clubs/admin/university-announcements/new',
     busy:'/',quiet:'/',
   }
   return paths[params.get('surface')??'']??'/messages'
@@ -69,8 +71,10 @@ export function batch2Responses(params:URLSearchParams,club:string,actor:string)
         status:'Available',price:55,category:'Electronics',item_condition:'Good',created_at:moment(250),
         description:args.p_id?'Programmable scientific calculator with protective case. All keys and the display are working. Local pickup on campus.':null,
         image_paths:[studentId+'/calculator.png']} ]):err('42501')
-      case 'marketplace_admin_listing_state':return moderator?ok({seller:studentId,moderation:'clear',sale_status:'Available',
-        revision:batchListingId,protected:false,can_override:false,meetup:'Synthetic campus entrance'}):err('42501')
+      case 'marketplace_admin_listing_state':return moderator?ok({seller:studentId,
+        moderation:surface==='admin-marketplace-remediation'?'blocked':'clear',sale_status:'Available',
+        revision:batchListingId,protected:surface==='admin-marketplace-remediation',can_override:false,restricted:false,
+        meetup_ready:surface!=='admin-marketplace-remediation',meetup:'Synthetic campus entrance'}):err('42501')
       case 'marketplace_admin_seller_state':
         if (!moderator) return err('42501')
         if (args.p_seller===otherThread) return ok({decision:newSellerReason?otherThread:null,restricted:Boolean(newSellerReason),

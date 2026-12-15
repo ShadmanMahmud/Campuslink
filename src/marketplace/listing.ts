@@ -28,12 +28,17 @@ export type Listing = ListingFields & {
   trade_open?: boolean
   listing_revision?: string
   hold_revision?: string | null
+  meetup_policy_version?: number | null
+  can_fix_moderated_meetup?: boolean
   historical_snapshot?: boolean
 }
 
 export function listingEditPolicy(listing: Listing) {
   if (listing.status === 'Sold') return { mode: 'read' as const, explanation: 'Sold listings are retained as a record of the sale.' }
   if (listing.moderation_state === 'blocked' || listing.moderation_state === 'archived') {
+    if (listing.can_fix_moderated_meetup) {
+      return { mode: 'meetup' as const, explanation: 'Update the campus meetup for review. The listing stays unavailable until an administrator clears moderation.' }
+    }
     return { mode: 'read' as const, explanation: 'The listing is under administrative moderation.' }
   }
   if (listing.owner_archived_at || listing.trade_open === false) {

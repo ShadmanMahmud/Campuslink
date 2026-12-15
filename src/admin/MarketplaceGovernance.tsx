@@ -7,7 +7,7 @@ import { safePhotoPaths } from '../marketplace/marketplaceApi'
 import { messagesRpc } from '../messaging/messagingApi'
 import useAsyncLoad from '../lib/useAsyncLoad'
 
-type State={seller:string;moderation:string;revision:string;sale_status:string;protected:boolean;can_override:boolean;meetup:string|null}
+type State={seller:string;moderation:string;revision:string;sale_status:string;protected:boolean;can_override:boolean;meetup:string|null;meetup_ready:boolean;restricted:boolean}
 type Decision={id:string;action:string;recorded_at:string;actor_name?:string;reason:string|null;protected:boolean;expires_at:string|null;location?:string;location_version?:string;result?:string}
 type SellerState={decision:string|null;restricted_since:string|null;restricted:boolean;expires_at:string|null;protected:boolean;can_override:boolean;history:Decision[]}
 type Place={id:string;name:string;version:number;enabled:boolean}
@@ -43,11 +43,16 @@ export function MarketplaceGovernance({listingId}:{listingId:string}) {
       <p>Moderation · {state.moderation}</p>
       {state.meetup && <p>Campus meetup · {state.meetup}</p>}
       {state.protected && <p>This moderation decision is protected.</p>}
+      {state.moderation!=='clear' && state.sale_status!=='Sold' && !state.meetup_ready &&
+        <p>The seller must update the campus meetup and acknowledge the current guidelines before restoration.</p>}
+      {state.moderation!=='clear' && state.sale_status!=='Sold' && state.restricted &&
+        <p>The active selling restriction must end before moderation can be cleared.</p>}
       {(!state.protected || state.can_override) && <form className="ai-audit-filters" onSubmit={event=>void save(event,state)}>
         <label>Decision<select name="decision" required defaultValue=""><option value="" disabled>Choose an action</option>
           {state.moderation!=='archived' && <option value="archived">Archive listing</option>}
           {state.moderation!=='blocked' && <option value="blocked">Block listing</option>}
-          {state.moderation!=='clear' && state.sale_status!=='Sold' && <option value="clear">Clear moderation</option>}
+          {state.moderation!=='clear' && state.sale_status!=='Sold' && state.meetup_ready && !state.restricted &&
+            <option value="clear">Clear moderation</option>}
         </select></label>
         <label>Administrative reason<input name="reason" required maxLength={2000} /></label>
         <ActionButton type="submit" variant="primary" pending={busy}>Save decision</ActionButton>

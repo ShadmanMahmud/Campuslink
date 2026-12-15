@@ -24,10 +24,15 @@ function common(index: number, title: string, category: Listing['category'], pri
     id: `10000000-0000-4000-8000-${String(index).padStart(12, '0')}`, seller_id: owner, title, category, price,
     image_paths: images.map(image => `${owner}/${image}.png`), description: 'Fictional product for local review.',
     created_at: '2026-12-08T09:00:00.000Z', item_condition: 'Like New', is_negotiable: false, status: 'Available',
-    meetup_location_id:fixtureLocation.id,meetup_location_name:fixtureLocation.name,meetup_acknowledged:true,
+    meetup_location_id:fixtureLocation.id,meetup_location_name:fixtureLocation.name,meetup_acknowledged:true,meetup_policy_version:2,
     moderation_state:'clear',trade_open:true,
   }
 }
+
+if(scene==='moderated-meetup') Object.assign(records[0],{
+  moderation_state:'blocked',trade_open:false,can_fix_moderated_meetup:true,meetup_policy_version:1,
+  meetup_location_id:'10000000-0000-4000-8000-000000000098',meetup_location_name:'Synthetic former entrance',
+})
 
 function delay(milliseconds: number) {
   return new Promise<void>(resolve => setTimeout(resolve, milliseconds))
@@ -69,6 +74,7 @@ export async function updateListing(user: string, listing: Listing, fields: Part
   const record = await getListing(listing.id, new AbortController().signal, user)
   if (!record) throw Error('Local fixture denied')
   Object.assign(record, fields)
+  if (scene==='moderated-meetup') record.can_fix_moderated_meetup=false
   return record
 }
 export async function listingAction(user:string, listing:Listing, action:string, confirmed=false) {

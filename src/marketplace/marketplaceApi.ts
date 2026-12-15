@@ -2,7 +2,7 @@ import { supabase } from '../lib/supabase'
 import { loadStudentProfile } from '../profile/studentProfile'
 import { imageExtensions, MarketplaceError, maxPhotos, validatePhotos, type Listing, type ListingFields } from './listing'
 
-const columns = 'id, seller_id, title, description, price, is_negotiable, category, item_condition, status, image_paths, created_at, owner_archived_at, moderation_state, meetup_location_id, meetup_location_name, meetup_other, meetup_instructions, meetup_acknowledged, meetup_custom_declared, listing_revision'
+const columns = 'id, seller_id, title, description, price, is_negotiable, category, item_condition, status, image_paths, created_at, owner_archived_at, moderation_state, meetup_location_id, meetup_location_name, meetup_other, meetup_instructions, meetup_acknowledged, meetup_custom_declared, meetup_policy_version, listing_revision'
 const listings = () => supabase.from('marketplace_listings')
 export const photos = supabase.storage.from('marketplace-images')
 export const pageSize = 24
@@ -71,8 +71,8 @@ export async function getListing(id: string, signal: AbortSignal, sellerId?: str
 async function listingAvailability(ids:string[],signal:AbortSignal) {
   const {data,error}=await supabase.rpc('marketplace_listing_availability',{p_listings:ids}).abortSignal(signal)
   if(error) throw error
-  return new Map((data as {id:string;trade_open:boolean;hold_revision:string|null}[]).map(
-    ({id,trade_open,hold_revision})=>[id,{trade_open,hold_revision}]))
+  return new Map((data as Array<{id:string} & Pick<Listing,'trade_open'|'hold_revision'|'can_fix_moderated_meetup'>>).map(
+    ({id,...availability})=>[id,availability]))
 }
 
 export async function getMarketplaceSellers(listingIds: string[], signal: AbortSignal) {
