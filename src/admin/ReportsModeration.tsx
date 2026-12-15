@@ -16,20 +16,26 @@ const statuses={pending:'Pending',under_review:'Under review',resolved:'Resolved
 type Status=keyof typeof statuses
 const targetLabels:Record<ReportKind,string>={listing:'Listing',conversation:'Marketplace conversation',message:'Marketplace message',question:'Forum thread',reply:'Forum reply'}
 type RecordRow={id:string;title:string;status:Status;target_kind:ReportKind;updated_at:string}
-type CaseRow=RecordRow & {student:string;report_count:number;reviewer_name:string|null}
+type CaseRow=RecordRow & {student:string;report_count:number;reviewer_name:string|null;awaiting_evidence:number}
 type Queue={cases:CaseRow[];counts:Partial<Record<Status,number>>;reviewers:{id:string;name:string}[]}
 type Decision={id:string;action:string;entity_type:string;reason:string|null;actor_name:string|null;actor_authority:string;
   recorded_at:string;protected:boolean;reverses_id:string|null;investigation_id:string|null;after_values:Snapshot}
 type Snapshot={title?:string;body?:string;description?:string;author?:string;version?:string|number;course?:string;module?:string;
   question?:string;locked_at?:string|null;archived_at?:string|null;hidden_at?:string|null;removed_at?:string|null;
   removed?:string|null;status?:string;listing_status?:string;moderation_state?:string;available?:boolean;
-  meetup_location_name?:string|null;restricted?:boolean;meetup_ready?:boolean}
-type Report={id:string;reason:string;recorded_at:string;has_snapshot:boolean}
+  meetup_location_name?:string|null;participant_role?:'reporting_participant'|'reported_participant'}
+type Report={id:string;reason:string;recorded_at:string;has_snapshot:boolean;awaiting_review:boolean}
+type MarketplaceCaseState={listing_id:string;listing_revision:string;status:string;moderation:string;meetup_ready:boolean;
+  restricted:boolean;listing_protected:boolean;seller?:string;selling_decision?:string|null;selling_protected?:boolean;
+  restricted_at?:string|null;expires_at?:string|null}
 type CaseDetail={id:string;kind:ReportKind;title:string;status:Status;revision:string;student:string|null;student_id:string;
   protected:boolean;can_override:boolean;target:string;scope:string;reports:Report[];related:RecordRow[];
+  awaiting_evidence:number;marketplace:MarketplaceCaseState|null;
   decisions:Decision[];current:Snapshot|null;forum_participation:{revision:string;restricted_at:string|null;expires_at:string|null;
     protected:boolean;restricted:boolean}|null}
 type Evidence={reason:string;date:string;explanation:string;captured:Snapshot|null;listing:Snapshot|null;
+  listing_evidence_source:'current_listing'|'conversation_opening'|'legacy_capture'|'unavailable'|null;
+  listing_recorded_at:string|null;
   conversation:{message:(Snapshot&{id:string})|null;support:(Snapshot&{id:string})[]}|null;
   image_paths:string[]|null;seller:string|null}
 
@@ -37,7 +43,10 @@ const dateFormat=new Intl.DateTimeFormat('en-MY',{dateStyle:'medium',timeStyle:'
 const date=(value:string)=>dateFormat.format(new Date(value))
 const caseStatus=(state:Status)=><StatusBadge state={state}>{statuses[state]}</StatusBadge>
 const reasons=[...new Set([...marketplaceReasons,...forumReasons])]
-const filterKeys=['module','reason','status','from','to','target','student','reviewer'] as const
+const filterKeys=['module','reason','status','from','to','target','student','reviewer','awaiting'] as const
+const evidenceLabel=(count:number)=>`${count} ${count===1?'report':'reports'} awaiting review`
+const listingSources={current_listing:'Listing visible at the time of reporting',
+  conversation_opening:'Listing snapshot from when the conversation opened',legacy_capture:'Retained listing snapshot'}
 
 function FilterSelect({name,label,values,value}:{name:string;label:string;values:readonly (readonly [string,string])[];value:string}) {
   return <label className="cl-field">{label}<select name={name} defaultValue={value}><option value="">Any</option>
@@ -62,7 +71,7 @@ function CaseQueue() {
       p_module:values.get('module'),p_reason:values.get('reason'),p_status:values.get('status'),
       p_from:dateValue('from'),p_to:dateValue('to'),p_target:values.get('target'),p_student:values.get('student'),
       p_reviewer:reviewer&&/^[0-9a-f-]{36}$/i.test(reviewer)?reviewer:null,
-      p_search:(values.get('q')??'').slice(0,160),p_offset:page*30,
+      p_search:(values.get('q')??'').slice(0,160),p_offset:page*30,p_awaiting:values.get('awaiting')==='yes',
     },signal)
   },[filter,page])
   const data=useAsyncLoad(load,'Could not load moderation cases.',revision,150,reportError)
@@ -100,6 +109,7 @@ function CaseQueue() {
       <label className="cl-field">Through date<input name="to" type="date" defaultValue={params.get('to')??''}/></label>
       <label className="cl-field">Reported student<input name="student" maxLength={160} defaultValue={params.get('student')??''}/></label>
       <FilterSelect name="reviewer" label="Reviewing administrator" values={data?.data?.reviewers.map(row=>[row.id,row.name])??[]} value={params.get('reviewer')??''}/>
+      <FilterSelect name="awaiting" label="Evidence review" values={ [['yes','Reports awaiting review']] } value={params.get('awaiting')??''}/>
       <ActionButton type="submit" variant="primary">Apply filters</ActionButton>
       {active && <ActionButton onClick={()=>{setParams(search?{q:search}:{});setShowFilters(false)}}>Clear filters</ActionButton>}
     </form>}
@@ -109,7 +119,9 @@ function CaseQueue() {
     <ul className="rm-records">{data?.data?.cases.slice(0,30).map(row=><li key={row.id}>
       <Link to={{pathname:root+'/'+row.id,search:filter}}><span><strong>{row.title}</strong>
         <small>{targetLabels[row.target_kind]} · {row.student} · {row.report_count} {row.report_count===1?'report':'reports'}</small>
-        <small>{date(row.updated_at)}{row.reviewer_name && ' · '+row.reviewer_name}</small></span>{caseStatus(row.status)}</Link>
+        <small>{date(row.updated_at)}{row.reviewer_name && ' · '+row.reviewer_name}</small>
+        {row.awaiting_evidence>0 && <StatusBadge state="awaiting" tone="info">{evidenceLabel(row.awaiting_evidence)}</StatusBadge>}
+      </span>{caseStatus(row.status)}</Link>
     </li>)}</ul>
     {data?.data && <CompactPages label="Case pages" page={page} more={data.data.cases.length>30}
       change={value=>setParams(prior=>{const next=new URLSearchParams(prior);if(value)next.set('page',String(value));else next.delete('page');return next})}/>}
@@ -120,7 +132,9 @@ function ContentSnapshot({data}:{data:Snapshot|null}) {
   if (!data) return <p>Content snapshot unavailable.</p>
   return <div className="rm-snapshot">
     {data.title && <strong>{data.title}</strong>}
-    <small>{[data.author,data.module,data.course,data.version!==null&&data.version!==undefined?'Version '+data.version:null].filter(Boolean).join(' · ')}</small>
+    <small>{[data.participant_role==='reporting_participant'?'Reporting participant':
+      data.participant_role==='reported_participant'?'Reported participant':data.author,
+      data.module,data.course,data.version!==null&&data.version!==undefined?'Version '+data.version:null].filter(Boolean).join(' · ')}</small>
     {(data.body||data.description) && <p>{data.body??data.description}</p>}
     {data.meetup_location_name && <p>Meetup · {data.meetup_location_name}</p>}
     {data.removed||data.removed_at ? <StatusBadge state="removed">Removed</StatusBadge> : null}
@@ -142,15 +156,21 @@ function CaseEvidence({caseId,report}:{caseId:string;report:Report}) {
   const data=result?.data
   return <article className="rm-panel">
     <h3>{report.reason}</h3><small>{date(report.recorded_at)}</small>
+    {report.awaiting_review && <StatusBadge state="awaiting" tone="info">Awaiting review</StatusBadge>}
     {!opened && <ActionButton onClick={()=>setOpened(true)}>View report evidence</ActionButton>}
     {opened && !result && <ResultState kind="loading">Loading report evidence…</ResultState>}
     {result?.error && <ResultState kind="error" retry={()=>refresh(value=>value+1)}>{result.error}</ResultState>}
     {data && <>
       <h4>Allegation</h4><p>{data.explanation||'No explanation was supplied.'}</p>
       {data.captured && <ContentSnapshot data={data.captured}/>}
-      {data.listing && <><h4>Captured listing</h4><ContentSnapshot data={data.listing}/>
+      {data.listing && <><h4>Captured listing</h4>
+        {data.listing_evidence_source && data.listing_evidence_source!=='unavailable' && <small>
+          {listingSources[data.listing_evidence_source]}{data.listing_recorded_at && ' · '+date(data.listing_recorded_at)}
+        </small>}
+        <ContentSnapshot data={data.listing}/>
         {data.seller && <div className="rm-photos">{safePhotoPaths(data.seller,data.image_paths).map(path=><ListingPhoto key={path} path={path} alt="Captured listing photo"/>)}</div>}
       </>}
+      {data.listing_evidence_source==='unavailable' && <p>No listing snapshot was available for this report.</p>}
       {data.conversation?.message && <><h4>Reported message</h4><ContentSnapshot data={data.conversation.message}/></>}
       {data.conversation?.support?.length ? <><h4>Supporting messages</h4>
         {data.conversation.support.map(message=><ContentSnapshot key={message.id} data={message}/>)}</> : null}
@@ -177,12 +197,17 @@ function CaseActions({record,refresh}:{record:CaseDetail;refresh:()=>void}) {
   const open=status==='pending'||status==='under_review'
   const forum=record.kind==='question'||record.kind==='reply'
   const participation=record.forum_participation
+  const marketplace=record.marketplace
   const caseAction=(action:string,label:string)=>decide(label,reason=>messagesRpc('decide_moderation_case',
     {p_case:id,p_revision:revision,p_action:action,p_reason:reason}))
   const forumAction=(action:string,label:string)=>decide(label,reason=>messagesRpc('moderate_forum_content',
     {p_case:id,p_question:record.scope,p_reply:record.kind==='reply'?record.target:null,p_action:action,p_version:current?.version,p_reason:reason}))
   const marketplaceAction=(action:string,label:string)=>decide(label,reason=>messagesRpc('moderate_marketplace_listing',
-    {p_case:id,p_id:record.target,p_revision:current?.version,p_decision:action,p_reason:reason}))
+    {p_case:id,p_id:marketplace?.listing_id,p_revision:marketplace?.listing_revision,p_decision:action,p_reason:reason}))
+  const sellingAction=(restrict:boolean,label:string)=>decide(label,reason=>messagesRpc('marketplace_selling_decision',{
+    p_case:id,p_seller:marketplace?.seller,p_restrict:restrict,p_reason:reason,p_expected:marketplace?.selling_decision??null,
+    p_expires:restrict&&expiration?new Date(expiration).toISOString():null,
+  }))
   const studentAction=(action:string,label:string)=>decide(label,reason=>messagesRpc('decide_forum_participation',{
     p_case:id,p_student:record.student_id,p_revision:participation?.revision??null,p_action:action,p_reason:reason,
     p_expires:action==='restrict'&&expiration?new Date(expiration).toISOString():null,
@@ -206,15 +231,26 @@ function CaseActions({record,refresh}:{record:CaseDetail;refresh:()=>void}) {
       </> : <ActionButton onClick={()=>forumAction(current.hidden_at?'restore_reply':'hide_reply',current.hidden_at?'Restore reply':'Hide reply')}>
         {current.hidden_at?'Restore reply':'Hide reply'}</ActionButton>}</div>
     </>}
-    {open && record.kind==='listing' && current && <>
-      <h3>Marketplace listing</h3><div className="rm-actions">
-        {current.moderation_state!=='archived' && <ActionButton onClick={()=>marketplaceAction('archived','Archive listing')}>Archive listing</ActionButton>}
-        {current.moderation_state!=='blocked' && <ActionButton onClick={()=>marketplaceAction('blocked','Block listing')}>Block listing</ActionButton>}
-        {current.moderation_state!=='clear' && current.status!=='Sold' && current.meetup_ready && !current.restricted &&
+    {open && marketplace && <>
+      <h3>Marketplace listing</h3>
+      {marketplace.listing_protected && !record.can_override ? <p>Super Administrator review is required for listing moderation.</p> : <div className="rm-actions">
+        {marketplace.moderation!=='archived' && <ActionButton onClick={()=>marketplaceAction('archived','Archive listing')}>Archive listing</ActionButton>}
+        {marketplace.moderation!=='blocked' && <ActionButton onClick={()=>marketplaceAction('blocked','Block listing')}>Block listing</ActionButton>}
+        {marketplace.moderation!=='clear' && marketplace.status!=='Sold' && marketplace.meetup_ready && !marketplace.restricted &&
           <ActionButton onClick={()=>marketplaceAction('clear','Clear moderation')}>Clear moderation</ActionButton>}
-      </div>
-      {current.moderation_state!=='clear' && current.status!=='Sold' && (!current.meetup_ready||current.restricted) &&
+      </div>}
+      {marketplace.moderation!=='clear' && marketplace.status!=='Sold' && (!marketplace.meetup_ready||marketplace.restricted) &&
         <p>Restoration requires a current meetup acknowledgement and an unrestricted seller.</p>}
+      {marketplace.seller && <>
+        <h3>Selling restrictions</h3>
+        <p>{marketplace.restricted ? marketplace.expires_at ? 'Restricted until '+date(marketplace.expires_at) : 'Restricted indefinitely' : 'No active selling restriction'}</p>
+        {marketplace.selling_protected && !record.can_override ? <p>Super Administrator review is required for a selling decision.</p> :
+          <div className="rm-actions">
+            <label className="cl-field">Selling restriction expiration (optional)<input type="datetime-local" value={expiration} onChange={event=>setExpiration(event.target.value)}/></label>
+            <ActionButton onClick={()=>sellingAction(true,'Restrict selling')}>Restrict selling</ActionButton>
+            {marketplace.restricted_at && <ActionButton onClick={()=>sellingAction(false,'Lift selling restriction')}>Lift selling restriction</ActionButton>}
+          </div>}
+      </>}
     </>}
     {open && forum && <>
       <h3>Student participation</h3>
@@ -243,6 +279,7 @@ function CasePage() {
   const read=useAsyncLoad(load,'Could not load the case.',revision,0,reportError)
   const reload=()=>refresh(value=>value+1)
   const data=read?.data
+  const {decide,dialog}=useCaseDecision(()=>{setPage(0);reload()})
   return <section className="rm-page">
     <Link className="rm-back" to={{pathname:root,search}}><ArrowLeft size={16} aria-hidden="true"/>Cases</Link>
     {!read && <ResultState kind="loading">Loading investigation…</ResultState>}
@@ -250,7 +287,9 @@ function CasePage() {
     {read?.data===null && <ResultState kind="empty">Case unavailable.</ResultState>}
     {data && <>
       <header className="rm-heading rm-case-heading"><div><h1>{data.title}</h1>
-        <p>{targetLabels[data.kind]} · {data.student??'Student'} · {caseStatus(data.status)}</p></div>
+        <p>{targetLabels[data.kind]} · {data.student??'Student'} · {caseStatus(data.status)}</p>
+        {data.awaiting_evidence>0 && <ActionButton variant="ghost" onClick={()=>setTab('Evidence')}>{evidenceLabel(data.awaiting_evidence)}</ActionButton>}
+      </div>
         <IconButton label="Refresh case" onClick={reload}><RefreshCw size={17}/></IconButton>
       </header>
       <TabNavigation className="rm-tabs" aria-label="Investigation sections">{['Overview','Evidence','History','Actions'].map(name=>
@@ -267,6 +306,11 @@ function CasePage() {
       </section>}
       {tab==='Evidence' && <section className="rm-evidence" aria-label="Individual reports">
         <p>Opening report evidence is logged.</p>
+        {data.awaiting_evidence>0 && <div className="rm-actions">
+          <p>Open each new report before marking its evidence reviewed.</p>
+          <ActionButton onClick={()=>decide('Mark evidence reviewed',reason=>messagesRpc('decide_moderation_case',
+            {p_case:data.id,p_revision:data.revision,p_action:'acknowledge_evidence',p_reason:reason}))}>Mark evidence reviewed</ActionButton>
+        </div>}
         {data.reports.slice(0,30).map(report=><CaseEvidence key={report.id} caseId={data.id} report={report}/>)}
         <CompactPages label="Report pages" page={page} more={data.reports.length>30} change={setPage}/>
       </section>}
@@ -281,6 +325,7 @@ function CasePage() {
         </li>)}</ol>
       </section>}
       {tab==='Actions' && <CaseActions record={data} refresh={reload}/>}
+      {dialog}
     </>}
   </section>
 }

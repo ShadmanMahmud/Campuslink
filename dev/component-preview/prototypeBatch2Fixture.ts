@@ -20,6 +20,7 @@ export function batch2Path(params:URLSearchParams,club:string) {
     'admin-marketplace':'/clubs/admin/marketplace/'+batchListingId,
     'admin-marketplace-remediation':'/clubs/admin/marketplace/'+batchListingId,
     'admin-cases':'/clubs/admin/reports','admin-investigation':'/clubs/admin/reports/'+moderationCase,
+    'admin-late-report':'/clubs/admin/reports/'+moderationCase,
     'forum-report':'/academic-forums/question/'+forumQuestion,
     'admin-audit':'/clubs/admin/audit','announcement-editor':'/clubs/admin/university-announcements/new',
     busy:'/',quiet:'/',
@@ -33,7 +34,10 @@ export function batch2Responses(params:URLSearchParams,club:string,actor:string)
   const active=['member','members','group','busy'].includes(surface??'')
   const moderator=/^admin-|^announcement-editor$/.test(surface??'')
   let newSellerReason=''
-  let caseStatus='pending'
+  const lateReport=surface==='admin-late-report'
+  let caseStatus=lateReport?'dismissed':'pending'
+  let awaitingEvidence=lateReport?1:0
+  let evidenceOpened=false
   const group:Thread={id:club,kind:'group',subject:club,name:'Campus Hiking Club',context:'Campus Hiking Club',activity:moment(5),latest:'The route map is ready for Saturday.',unread:true}
   const privateThread:Thread={id:batchPrivateId,kind:'marketplace',subject:batchListingId,name:'Maya Chen',context:'Scientific calculator',listing_status:'Available',
     price:55,seller:studentId,cover_path:studentId+'/calculator.png',activity:moment(22),latest:'I can bring it to the library tomorrow.',unread:true}
@@ -72,22 +76,32 @@ export function batch2Responses(params:URLSearchParams,club:string,actor:string)
   const err=(code:string)=>({data:null,error:{code}})
   return (name:string,args:Record<string,unknown>)=>{
     switch(name) {
-      case 'list_moderation_cases':return moderator?ok({cases:[{...caseRow,status:caseStatus}].filter(row=>
-        !args.p_status||row.status===args.p_status),counts:{[caseStatus]:1},reviewers:[]}):err('42501')
+      case 'list_moderation_cases':return moderator?ok({cases:[{...caseRow,status:caseStatus,awaiting_evidence:awaitingEvidence}].filter(row=>
+        (!args.p_status||row.status===args.p_status) && (!args.p_awaiting || row.awaiting_evidence>0)),counts:{[caseStatus]:1},reviewers:[]}):err('42501')
       case 'read_moderation_case':return moderator&&args.p_case===moderationCase?ok({
         id:moderationCase,kind:'message',title:caseRow.title,status:caseStatus,revision:moderationCase,
-        report_count:1,student:'Maya Chen',student_id:studentId,protected:false,can_override:false,target:'4',scope:batchListingId,
-        reports:[{id:moderationReport,reason:'Suspicious Payment Request',recorded_at:moment(22),has_snapshot:true}],
+        report_count:1,student:'Maya Chen',student_id:studentId,protected:lateReport,can_override:false,target:'4',scope:batchListingId,
+        awaiting_evidence:awaitingEvidence,marketplace:null,
+        reports:[{id:moderationReport,reason:'Suspicious Payment Request',recorded_at:moment(22),has_snapshot:true,awaiting_review:awaitingEvidence>0}],
         related:[],decisions:[],current:{version:2,removed:'deleted'},forum_participation:null,
       }):err('42501')
-      case 'read_moderation_evidence':return moderator&&args.p_case===moderationCase&&args.p_report===moderationReport?ok({
+      case 'read_moderation_evidence':
+        if(!moderator||args.p_case!==moderationCase||args.p_report!==moderationReport) return err('42501')
+        evidenceOpened=true
+        return ok({
         reason:'Suspicious Payment Request',date:moment(22),explanation:'The seller asked me to transfer a deposit before seeing the item.',
         captured:null,listing:{title:'Scientific calculator',description:'Working calculator with a protective case.',status:'Available'},
-        conversation:{message:{id:'4',version:1,body:'Could you transfer a deposit before we meet?'},support:[
-          {id:'3',version:1,body:'I can inspect it when we meet on campus.'}]},image_paths:[],seller:studentId,
-      }):err('42501')
+        listing_evidence_source:lateReport?'current_listing':null,listing_recorded_at:lateReport?moment(24):null,
+        conversation:{message:{id:'4',version:1,participant_role:lateReport?'reported_participant':null,body:'Could you transfer a deposit before we meet?'},support:[
+          {id:'3',version:1,participant_role:lateReport?'reporting_participant':null,body:'I can inspect it when we meet on campus.'}]},image_paths:[],seller:studentId,
+      })
       case 'decide_moderation_case':
         if(!moderator||args.p_case!==moderationCase) return err('42501')
+        if(args.p_action==='acknowledge_evidence') {
+          if(!evidenceOpened) return err('PT422')
+          awaitingEvidence=0
+          return ok(moderationCase)
+        }
         caseStatus=args.p_action==='dismiss'?'dismissed':args.p_action==='resolve'?'resolved':'under_review'
         return ok(moderationCase)
       case 'submit_moderation_report':return moderator?err('42501'):ok(moderationReport)
