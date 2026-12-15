@@ -9,6 +9,18 @@ export function ListingStatus({ status }: { status: Listing['status'] }) {
   return <StatusBadge className="listing-status" state={status} tone={tone}>{status}</StatusBadge>
 }
 
+export function ListingAvailability({ listing }: { listing: Listing }) {
+  const moderation = listing.moderation_state === 'blocked' ? 'Blocked by administration'
+    : listing.moderation_state === 'archived' ? 'Archived by administration' : null
+  const held = listing.trade_open === false && !listing.historical_snapshot && !moderation
+    && !listing.owner_archived_at && listing.status !== 'Sold'
+  return <>
+    {listing.owner_archived_at && <small>Archived by seller</small>}
+    {moderation && <small>{moderation}</small>}
+    {held && <small>Held after selling restriction</small>}
+  </>
+}
+
 export function ListingSeller({ name, university, photoSrc }: { name?: string; university?: string; photoSrc?: string }) {
   return <div className="listing-seller">
     <VisualAvatar name={name} photoSrc={photoSrc} />

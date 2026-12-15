@@ -3,7 +3,7 @@ import { Camera, ImagePlus, Tag, TextCursorInput, X } from 'lucide-react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ActionButton, ResultState } from '../ui/InteractionControls'
 import { IconButton } from '../ui/CompactControls'
-import { categories, conditions, errorMessage, listingFields, maxPhotos, meetupWarning, validatePhotos, type Listing } from './listing'
+import { categories, conditions, errorMessage, listingEditPolicy, listingFields, maxPhotos, meetupWarning, validatePhotos, type Listing } from './listing'
 import { createListing, getListing, meetupLocations, safePhotoPaths, sellingNotice, updateListing } from './marketplaceApi'
 import ListingPhoto from './ListingPhoto'
 import { MarketplaceBack } from './ListingPresentation'
@@ -94,6 +94,7 @@ function ListingForm({ userId, listing }: { userId: string; listing?: Listing })
     return () => window.removeEventListener('beforeunload',warn)
   }, [dirty,busy])
   const fieldError = (name: string) => fieldErrors[name] ? <small id={`listing-error-${name}`} className="auth-error">{fieldErrors[name]}</small> : null
+  const meetupOnly = Boolean(listing && listingEditPolicy(listing).mode === 'meetup')
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -108,15 +109,17 @@ function ListingForm({ userId, listing }: { userId: string; listing?: Listing })
     setUploaded(0)
     setBusy(true)
     try {
-      const fields = {...listingFields(form),meetup_location_id:location==='other'?null:location,
+      const meetup = {meetup_location_id:location==='other'?null:location,
         meetup_other:location==='other'?String(form.get('meetup_other')??'').trim():null,
-        meetup_instructions:String(form.get('meetup_instructions')??'').trim()||null,meetup_acknowledged:form.has('meetup_acknowledged')}
+        meetup_instructions:String(form.get('meetup_instructions')??'').trim()||null,
+        meetup_acknowledged:form.has('meetup_acknowledged'),meetup_custom_declared:location==='other' && form.has('meetup_custom_declared')}
       validatePhotos(files)
       if (listing) {
-        await updateListing(userId,listing.id,fields,files.length || retained.length!==safePhotoPaths(listing.seller_id,listing.image_paths).length ?
+        const fields = meetupOnly ? meetup : { ...listingFields(form), ...meetup }
+        await updateListing(userId,listing,fields,files.length || retained.length!==safePhotoPaths(listing.seller_id,listing.image_paths).length ?
           {retained,files,onUpload:setUploaded} : undefined)
       } else {
-        await createListing(userId, fields, files, setUploaded)
+        await createListing(userId, { ...listingFields(form), ...meetup }, files, setUploaded)
       }
       navigate('/marketplace/mine', {
         state: { notice: listing ? 'Listing updated.' : 'Listing published.' },
@@ -141,7 +144,7 @@ function ListingForm({ userId, listing }: { userId: string; listing?: Listing })
   return (
     <section className="listing-form-panel">
       <header className="listing-editor-heading">
-        <h1>{listing ? 'Edit listing' : 'Create a listing'}</h1>
+        <h1>{meetupOnly ? 'Update campus meetup' : listing ? 'Edit listing' : 'Create a listing'}</h1>
         <button className="listing-back" type="button" disabled={busy} onClick={cancel}>Back to My Listings</button>
       </header>
       {!listing && selling?.data?.restricted && <ResultState kind="error">Selling is restricted{selling.data.expires_at ? ` until ${new Date(selling.data.expires_at).toLocaleString('en-MY')}` : ''}. {selling.data.reason}</ResultState>}
@@ -150,7 +153,7 @@ function ListingForm({ userId, listing }: { userId: string; listing?: Listing })
       }}
         onInvalidCapture={event => { const field = event.target as HTMLInputElement; setFieldErrors(current => ({ ...current, [field.name]: field.validationMessage })) }}
         onInput={event => { const field = event.target as HTMLInputElement; setFieldErrors(current => ({ ...current, [field.name]: '' })) }}>
-        <fieldset className="listing-editor-section" disabled={busy}>
+        {!meetupOnly && <fieldset className="listing-editor-section" disabled={busy}>
           <legend><Camera size={18} aria-hidden="true" />Product photos</legend>
           {listing && retained.length>0 && <div className="listing-preview-grid" aria-label="Photos to keep">
             {retained.map((path, index) => <figure key={path}>
@@ -184,7 +187,7 @@ function ListingForm({ userId, listing }: { userId: string; listing?: Listing })
               <figcaption>{index === 0 && retained.length===0 && 'Cover · '}{photo.file.name}</figcaption>
             </figure>)}
           </div>}
-        </fieldset>
+        </fieldset>}
         <fieldset className="listing-editor-section listing-editor-grid" disabled={busy}>
           <legend>Meetup &amp; Payment</legend>
           <label>Campus meetup location<select required value={location} onChange={event=>setLocation(event.target.value)}>
@@ -194,11 +197,12 @@ function ListingForm({ userId, listing }: { userId: string; listing?: Listing })
           </select></label>
           {locations?.error && <p role="status">{locations.error}</p>}
           {location==='other' && <label>Public campus location<input name="meetup_other" required minLength={3} maxLength={160} defaultValue={listing?.meetup_other??''}/></label>}
+          {location==='other' && <label className="listing-checkbox"><input name="meetup_custom_declared" type="checkbox" required defaultChecked={listing?.meetup_custom_declared}/> I confirm this is a public location physically on Taylor’s University campus.</label>}
           <label>Meetup instructions (optional)<textarea name="meetup_instructions" maxLength={500} defaultValue={listing?.meetup_instructions??''}/></label>
           <p>{meetupWarning}</p>
           <label className="listing-checkbox"><input name="meetup_acknowledged" type="checkbox" required defaultChecked={listing?.meetup_acknowledged}/> I acknowledge the transaction safety guidelines.</label>
         </fieldset>
-        <fieldset className="listing-editor-section listing-editor-grid" disabled={busy}>
+        {!meetupOnly && <fieldset className="listing-editor-section listing-editor-grid" disabled={busy}>
           <legend><TextCursorInput size={18} aria-hidden="true" />Product information</legend>
           <label>Title
             <input name="title" aria-invalid={!!fieldErrors.title} aria-describedby={fieldErrors.title ? 'listing-error-title' : undefined} defaultValue={listing?.title} required minLength={3} maxLength={120} />{fieldError('title')}
@@ -218,8 +222,8 @@ function ListingForm({ userId, listing }: { userId: string; listing?: Listing })
               {conditions.map((condition) => <option key={condition}>{condition}</option>)}
             </select>{fieldError('condition')}
           </label>
-        </fieldset>
-        <fieldset className="listing-editor-section listing-editor-pricing" disabled={busy}>
+        </fieldset>}
+        {!meetupOnly && <fieldset className="listing-editor-section listing-editor-pricing" disabled={busy}>
           <legend><Tag size={18} aria-hidden="true" />Pricing</legend>
           <label>Price (RM)
             <input name="price" aria-invalid={!!fieldErrors.price} aria-describedby={fieldErrors.price ? 'listing-error-price' : undefined} type="number" defaultValue={listing?.price} required min="0" max="99999999.99" step="0.01" />{fieldError('price')}
@@ -227,7 +231,7 @@ function ListingForm({ userId, listing }: { userId: string; listing?: Listing })
           <label className="listing-checkbox">
             <input type="checkbox" name="negotiable" defaultChecked={listing?.is_negotiable} /> Price is negotiable
           </label>
-        </fieldset>
+        </fieldset>}
         {error && <p className="marketplace-error" role="alert">{error}</p>}
         <div className="listing-form-actions">
           <ActionButton type="submit" variant="primary" pending={busy} pendingLabel="Saving…">{listing ? 'Save changes' : 'Publish listing'}</ActionButton>
@@ -255,6 +259,8 @@ export function EditListing({ userId }: { userId: string }) {
   if (!result) return <><MarketplaceBack mine /><ResultState className="marketplace-state" kind="loading">Loading listing…</ResultState></>
   if (result.error) return <><MarketplaceBack mine /><ResultState className="marketplace-state" kind="error" retry={() => setRevision(value => value + 1)}>{result.error}</ResultState></>
   if (!result.data) return <><MarketplaceBack mine /><ResultState className="marketplace-state" kind="empty">This listing is unavailable.</ResultState></>
+  const policy = listingEditPolicy(result.data)
+  if (policy.mode === 'read') return <><MarketplaceBack mine /><ResultState className="marketplace-state" kind="empty">{policy.explanation}</ResultState></>
 
   return <ListingForm key={listingId} userId={userId} listing={result.data} />
 }

@@ -13,7 +13,8 @@ export function batch2Path(params:URLSearchParams,club:string) {
     visitor:'/clubs/'+club,contacts:'/clubs/'+club,member:'/clubs/'+club,members:'/clubs/'+club+'/members',
     'admin-inbox':'/clubs/admin/messages','admin-compose':'/clubs/admin/messages',
     'admin-reports':'/clubs/admin/messages?view=reports','admin-students':'/clubs/admin/students',
-    'admin-student':'/clubs/admin/students/'+studentId,'admin-marketplace':'/clubs/admin/marketplace/'+batchListingId,'admin-audit':'/clubs/admin/audit','announcement-editor':'/clubs/admin/university-announcements/new',
+    'admin-student':'/clubs/admin/students/'+studentId,'admin-new-seller':'/clubs/admin/students/'+otherThread,
+    'admin-marketplace':'/clubs/admin/marketplace/'+batchListingId,'admin-audit':'/clubs/admin/audit','announcement-editor':'/clubs/admin/university-announcements/new',
     busy:'/',quiet:'/',
   }
   return paths[params.get('surface')??'']??'/messages'
@@ -24,6 +25,7 @@ export function batch2Responses(params:URLSearchParams,club:string,actor:string)
   const quiet=surface==='quiet'
   const active=['member','members','group','busy'].includes(surface??'')
   const moderator=/^admin-|^announcement-editor$/.test(surface??'')
+  let newSellerReason=''
   const group:Thread={id:club,kind:'group',subject:club,name:'Campus Hiking Club',context:'Campus Hiking Club',activity:moment(5),latest:'The route map is ready for Saturday.',unread:true}
   const privateThread:Thread={id:batchPrivateId,kind:'marketplace',subject:batchListingId,name:'Maya Chen',context:'Scientific calculator',listing_status:'Available',
     price:55,seller:studentId,cover_path:studentId+'/calculator.png',activity:moment(22),latest:'I can bring it to the library tomorrow.',unread:true}
@@ -67,8 +69,22 @@ export function batch2Responses(params:URLSearchParams,club:string,actor:string)
         status:'Available',price:55,category:'Electronics',item_condition:'Good',created_at:moment(250),
         description:args.p_id?'Programmable scientific calculator with protective case. All keys and the display are working. Local pickup on campus.':null,
         image_paths:[studentId+'/calculator.png']} ]):err('42501')
-      case 'marketplace_admin_listing_state':return moderator?ok({seller:studentId,moderation:'clear',restricted:true,
-        restricted_since:moment(120),expires_at:null,restriction_reason:'Synthetic Marketplace policy decision.',meetup:'Synthetic campus entrance',decision:batchListingId}):err('42501')
+      case 'marketplace_admin_listing_state':return moderator?ok({seller:studentId,moderation:'clear',sale_status:'Available',
+        revision:batchListingId,protected:false,can_override:false,meetup:'Synthetic campus entrance'}):err('42501')
+      case 'marketplace_admin_seller_state':
+        if (!moderator) return err('42501')
+        if (args.p_seller===otherThread) return ok({decision:newSellerReason?otherThread:null,restricted:Boolean(newSellerReason),
+          restricted_since:newSellerReason?moment(0):null,expires_at:null,protected:false,can_override:false,
+          history:newSellerReason?[{id:otherThread,action:'selling_restricted',recorded_at:moment(0),reason:newSellerReason}]:[]})
+        return ok({decision:batchListingId,restricted:true,restricted_since:moment(120),
+        expires_at:null,protected:true,can_override:false,history:[{id:batchListingId,action:'selling_restricted',recorded_at:moment(120),
+          expires_at:null,protected:true,actor_name:'Aisha Tan',reason:'Synthetic Marketplace policy decision.'}]})
+      case 'marketplace_selling_decision':
+        if (!moderator || args.p_seller!==otherThread) return err('42501')
+        newSellerReason=args.p_restrict?String(args.p_reason):''
+        return ok(otherThread)
+      case 'marketplace_listing_decisions':return moderator?ok([{id:batchListingId,action:'selling_restricted',recorded_at:moment(120),
+        expires_at:null,protected:true,reason:'Synthetic Marketplace policy decision.'}]):err('42501')
       case 'marketplace_listing_history':return moderator?ok([{recorded_at:moment(120),details:{title:'Synthetic calculator',
         status:'Available',meetup_location_name:'Synthetic campus entrance'},image_paths:[]} ]):err('42501')
       case 'marketplace_meetup_locations':return moderator?ok([{id:batchListingId,name:'Synthetic campus entrance',version:1,enabled:true}]):ok([])

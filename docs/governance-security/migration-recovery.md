@@ -84,4 +84,11 @@ Expired unfinished Super setup can be reissued through the owner-only `campuslin
 Review `20261214000800` through `20261214001500` in ascending order after the approved Phase 3 sequence. Apply the sequence only during a separately approved write-free window so the legacy import and the new write triggers cannot capture the same operation twice. Verify legacy source counts, routine ACLs and the absence of new effective permissions for API roles. Update the Club Management client in the same rollout as `20261214001400`. Once installed, the database rejects stale clients that do not send a Club status revision. Rehearse an ordinary decision reversal, a denied protected reversal, a linked Super Administrator reversal and a direct comprehensive-audit denial before enabling the new route. Maintain the Phase 3 requirement for independently rehearsed total-authenticator-loss recovery before hosted cutover.
 ## Phase 5 Marketplace installation planning
 
-After the accepted Phase 4 sequence, review `20261214001600_marketplace_governance.sql`, `20261214001700_marketplace_meetup.sql` and `20261214001800_marketplace_read_models.sql` in that order. Coordinate the application rollout with the SQL sequence because listing actions and browsing use the new RPCs. Check retained listing and Storage object counts, seller restrictions, authorized historical downloads, Sold and blocked conversations, and the disabled named-location catalog before activation. Existing hosted-cutover approval and total-authenticator-loss recovery requirements still apply. No record may be discarded under a retention policy until that policy has been separately approved.
+After the accepted Phase 4 sequence, review these migrations in order:
+
+1. `20261214001600_marketplace_governance.sql`
+2. `20261214001700_marketplace_meetup.sql`
+3. `20261214001800_marketplace_read_models.sql`
+4. `20261214001900_marketplace_review_corrections.sql`
+
+Coordinate the application rollout with this SQL sequence. The final migration retires state-only mutation RPCs and direct listing UPDATE grants. Confirm listing and Storage inventory counts after replay. Check seller restrictions in Student Inspection, stale write rejection, authenticated historical downloads and denied access to later revisions, Sold and blocked conversations, and an empty named-location catalog. Existing hosted-cutover approval and total-authenticator-loss recovery requirements still apply. No record may be discarded under a retention policy until that policy has been separately approved.

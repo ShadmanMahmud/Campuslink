@@ -2,7 +2,7 @@ import { supabase } from '../lib/supabase'
 import { loadStudentProfile } from '../profile/studentProfile'
 import { imageExtensions, MarketplaceError, maxPhotos, validatePhotos, type Listing, type ListingFields } from './listing'
 
-const columns = 'id, seller_id, title, description, price, is_negotiable, category, item_condition, status, image_paths, created_at, owner_archived_at, moderation_state, meetup_location_id, meetup_location_name, meetup_other, meetup_instructions, meetup_acknowledged'
+const columns = 'id, seller_id, title, description, price, is_negotiable, category, item_condition, status, image_paths, created_at, owner_archived_at, moderation_state, meetup_location_id, meetup_location_name, meetup_other, meetup_instructions, meetup_acknowledged, meetup_custom_declared, listing_revision'
 const listings = () => supabase.from('marketplace_listings')
 export const photos = supabase.storage.from('marketplace-images')
 export const pageSize = 24
@@ -50,7 +50,7 @@ export async function browseListings(filters: ListingQuery, signal: AbortSignal)
   if (error) throw error
   const items=data.slice(0,pageSize) as Listing[]
   const availability=items.length ? await listingAvailability(items.map(row=>row.id),signal) : new Map()
-  return { items:items.map(row=>({...row,trade_open:availability.get(row.id)})), hasNext: data.length > pageSize }
+  return { items:items.map(row=>({...row,...availability.get(row.id)})), hasNext: data.length > pageSize }
 }
 
 export async function getListing(id: string, signal: AbortSignal, sellerId?: string) {
@@ -59,14 +59,20 @@ export async function getListing(id: string, signal: AbortSignal, sellerId?: str
   if (sellerId) query.eq('seller_id', sellerId)
   const { data, error } = await query.abortSignal(signal).maybeSingle()
   if (error) throw error
-  if(!data) return null
-  return {...data,trade_open:(await listingAvailability([id],signal)).get(id)} as Listing
+  if (!data) {
+    if (sellerId) return null
+    const history = await supabase.rpc('marketplace_participant_listing', { p_listing: id }).abortSignal(signal)
+    if (history.error) throw history.error
+    return history.data as Listing | null
+  }
+  return {...data,...(await listingAvailability([id],signal)).get(id)} as Listing
 }
 
 async function listingAvailability(ids:string[],signal:AbortSignal) {
   const {data,error}=await supabase.rpc('marketplace_listing_availability',{p_listings:ids}).abortSignal(signal)
   if(error) throw error
-  return new Map<string,boolean>((data as {id:string;trade_open:boolean}[]).map(row=>[row.id,row.trade_open]))
+  return new Map((data as {id:string;trade_open:boolean;hold_revision:string|null}[]).map(
+    ({id,trade_open,hold_revision})=>[id,{trade_open,hold_revision}]))
 }
 
 export async function getMarketplaceSellers(listingIds: string[], signal: AbortSignal) {
@@ -157,7 +163,7 @@ async function verifySeller(expectedId: string) {
   return user.id
 }
 
-export async function updateListing(expectedId: string, id: string, fields: Partial<ListingFields & Pick<Listing, 'status'>>,
+export async function updateListing(expectedId: string, listing: Listing, fields: Partial<ListingFields>,
   images?:{retained:string[];files:File[];onUpload?:(count:number)=>void}) {
   const sellerId = await verifySeller(expectedId)
   let image_paths: string[]|undefined
@@ -173,18 +179,25 @@ export async function updateListing(expectedId: string, id: string, fields: Part
       images.onUpload?.(index+1)
     }
   }
-  const { data, error } = await listings().update({ ...fields,...(image_paths?{image_paths}:{}) }).eq('id', id).eq('seller_id', sellerId).select(columns).single()
-  if (error) throw error
+  const { data, error } = await supabase.rpc('edit_marketplace_listing', {
+    p_id: listing.id, p_revision: listing.listing_revision, p_patch: { ...fields, ...(image_paths ? { image_paths } : {}) },
+  })
+  if (error) throw listingMutationError(error)
   return data as Listing
 }
 
 export async function listingAction(expectedId: string, listing: Listing, action: string, confirmSold = false) {
   await verifySeller(expectedId)
   const { data, error } = await supabase.rpc('marketplace_listing_action',{
-    p_id:listing.id,p_action:action,p_expected_status:listing.status,p_confirm_sold:confirmSold,
+    p_id:listing.id,p_action:action,p_revision:listing.listing_revision,p_confirm_sold:confirmSold,
+    ...(action === 'restore' ? { p_hold_revision: listing.hold_revision ?? null } : {}),
   })
-  if (error) throw error
+  if (error) throw listingMutationError(error)
   return data as string
+}
+
+function listingMutationError(error: { code: string; message: string }) {
+  return ['PT409', 'PT422', '22023'].includes(error.code) ? new MarketplaceError(error.message) : error
 }
 
 export async function meetupLocations(signal:AbortSignal) {

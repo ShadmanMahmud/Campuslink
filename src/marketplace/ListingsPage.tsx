@@ -2,7 +2,7 @@ import { useConfirmation } from '../ui/useConfirmation'
 import { ResultState } from '../ui/InteractionControls'
 import { Toast } from '../ui/Toast'
 import ListingMenu from './ListingMenu'
-import { ListingSeller, ListingStatus, MarketplaceHeading } from './ListingPresentation'
+import { ListingAvailability, ListingSeller, ListingStatus, MarketplaceHeading } from './ListingPresentation'
 import { CompactPages, CompactToolbar, IconButton } from '../ui/CompactControls'
 import { ChevronDown, FilterX } from 'lucide-react'
 import { useCallback, useState, type ReactNode } from 'react'
@@ -28,7 +28,7 @@ function ListingCard({ listing, seller, children }: { listing: Listing; seller?:
         </div>
       </Link>
       <div className="listing-card-footer"><ListingSeller name={seller} /><ListingStatus status={listing.status} />
-        {listing.owner_archived_at ? <small>Archived</small> : listing.trade_open===false && listing.status!=='Sold' && <small>Unavailable for sale</small>}</div>
+        <ListingAvailability listing={listing}/></div>
       {children}
     </article>
   )
@@ -176,8 +176,8 @@ export default function ListingsPage({ userId, mine = false }: { userId: string;
                 <ListingCard key={listing.id} listing={listing} seller={result.data?.sellers.find(seller => seller.id === listing.seller_id)?.fullName}>
                   {mine && (
                     <div className="listing-actions">
-                      <ListingMenu id={listing.id} busy={Boolean(busyId)} status={listing.status}
-                        change={listing.trade_open===false ? undefined : value=>value==='Sold' ? void confirmation.confirm({title:'Mark this listing Sold?',description:'This seller declaration is irreversible and closes associated conversations. It does not verify a financial transaction.',confirmLabel:'Mark Sold',destructive:true},()=>changeStatus(listing,value)) : void changeStatus(listing,value)}
+                      <ListingMenu listing={listing} busy={Boolean(busyId)}
+                        change={listing.trade_open===false ? undefined : value=>value==='Sold' ? void confirmation.confirm({title:'Mark this listing Sold?',description:'This irreversible seller declaration closes conversations to new messages. Authorized listing and conversation history remains available. CampusLink does not verify the transaction.',confirmLabel:'Mark Sold',destructive:true},()=>changeStatus(listing,value)) : void changeStatus(listing,value)}
                         remove={listing.owner_archived_at ? undefined : ()=>void confirmation.confirm({title:'Archive this listing?',description:'The listing will be unavailable for sale. Its photos and history will be kept.',confirmLabel:'Archive'},()=>archiveOrRestore(listing,'archive'))}
                         restore={listing.trade_open===false && listing.status!=='Sold' && listing.moderation_state==='clear' && !selling?.data?.restricted ? ()=>void archiveOrRestore(listing,'restore') : undefined} />
                       {busyId === listing.id && <p role="status">Updating listing…</p>}

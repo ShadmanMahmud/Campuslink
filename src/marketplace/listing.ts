@@ -13,6 +13,7 @@ export type ListingFields = {
   meetup_other?: string | null
   meetup_instructions?: string | null
   meetup_acknowledged?: boolean
+  meetup_custom_declared?: boolean
 }
 
 export type Listing = ListingFields & {
@@ -25,6 +26,20 @@ export type Listing = ListingFields & {
   moderation_state?: 'clear' | 'archived' | 'blocked'
   meetup_location_name?: string | null
   trade_open?: boolean
+  listing_revision?: string
+  hold_revision?: string | null
+  historical_snapshot?: boolean
+}
+
+export function listingEditPolicy(listing: Listing) {
+  if (listing.status === 'Sold') return { mode: 'read' as const, explanation: 'Sold listings are retained as a record of the sale.' }
+  if (listing.moderation_state === 'blocked' || listing.moderation_state === 'archived') {
+    return { mode: 'read' as const, explanation: 'The listing is under administrative moderation.' }
+  }
+  if (listing.owner_archived_at || listing.trade_open === false) {
+    return { mode: 'meetup' as const, explanation: 'You can correct the campus meetup before restoring availability.' }
+  }
+  return { mode: 'full' as const, explanation: undefined }
 }
 
 export const meetupWarning='CampusLink does not process payments. Buyers and sellers must meet on campus, inspect the item and arrange payment directly during the meetup. Do not send advance payments or share sensitive banking information.'

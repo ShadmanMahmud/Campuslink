@@ -12,7 +12,8 @@ const {createRoot}=await import('react-dom/client')
 let nextUrl=0;const revoked=[]
 URL.createObjectURL=()=>`blob:marketplace-${++nextUrl}`;URL.revokeObjectURL=url=>revoked.push(url)
 const seller='11111111-1111-4111-8111-111111111111',id='22222222-2222-4222-8222-222222222222'
-const row={id,seller_id:seller,title:'Campus textbook',description:'A useful textbook for students.',price:15,is_negotiable:true,category:'Textbooks',item_condition:'Good',status:'Available',image_paths:[`${seller}/book.jpg`,`${seller}/second.jpg`],created_at:'2026-12-01T00:00:00Z'}
+const listingRevision='33333333-3333-4333-8333-333333333333'
+const row={id,listing_revision:listingRevision,seller_id:seller,title:'Campus textbook',description:'A useful textbook for students.',price:15,is_negotiable:true,category:'Textbooks',item_condition:'Good',status:'Available',image_paths:[`${seller}/book.jpg`,`${seller}/second.jpg`],created_at:'2026-12-01T00:00:00Z'}
 let releaseSuggestion,slowSuggestion=false,finishCreate
 let listing={...row},hasNext=true,allowed=true,fail=false,confirm=false,peerPhoto
 const calls=[];window.confirm=()=>confirm
@@ -25,7 +26,7 @@ globalThis.__market={
  async suggestListingTitles(term,category){calls.push(['suggest',term,category]);if(slowSuggestion)return new Promise(resolve=>{releaseSuggestion=()=>resolve(['Late suggestion'])});return ['Campus textbook','Campus notebook']},
  safePhotoPaths(owner,paths){return paths??[]},
  async getListing(key,signal,owner){calls.push(['get',key,owner]);return owner && !allowed?null:listing},
- async updateListing(user,key,fields){calls.push(['update',user,key,fields]);if(!allowed)throw Error('denied');listing={...listing,...fields};return listing},
+ async updateListing(user,key,fields){calls.push(['update',user,key.id,fields]);if(!allowed)throw Error('denied');listing={...listing,...fields};return listing},
  async createListing(user,fields,files,onPhotoUploaded){calls.push(['create',user,fields,files]);if(fail)throw Error('uncertain');await new Promise(resolve=>{finishCreate=resolve});onPhotoUploaded(files.length);return id},
  async listingAction(user,current,action,confirmed){calls.push(['action',user,current.id,action,confirmed]);if(!allowed)throw Error('denied');
    listing=action==='archive'?{...listing,owner_archived_at:'2026-12-01T00:00:00Z',trade_open:false}:action==='restore'?{...listing,owner_archived_at:null,trade_open:true}:{...listing,status:action};return current.id},
@@ -140,10 +141,14 @@ await mount(`/marketplace/${id}/edit`);assert.ok(host.querySelector('[type=file]
 fail=true;await mount('/marketplace');assert.ok(host.querySelector('[role=alert]'));assert.ok(!host.textContent.includes('private error'));fail=false
 await mount('/marketplace/new');let invalidTitle=host.querySelector('[name=title]');await act(async()=>invalidTitle.dispatchEvent(new Event('invalid',{bubbles:false})));assert.equal(invalidTitle.getAttribute('aria-invalid'),'true');assert.ok(document.getElementById('listing-error-title'));await value(invalidTitle,'Valid title');assert.equal(invalidTitle.getAttribute('aria-invalid'),'false')
 const photoField=host.querySelector('[name=photos]');await choose(photoField,Array.from({length:6},(_,index)=>photo(`photo-${index}.jpg`)));assert.match(host.querySelector('[role=alert]').textContent,/maximum 5/);assert.equal(host.querySelector('.listing-preview-grid'),null)
+listing={...row,status:'Sold',trade_open:false};await mount('/marketplace/'+id+'/edit');assert.match(host.textContent,/retained as a record of the sale/);assert.equal(host.querySelector('form'),null)
+listing={...row,owner_archived_at:'2026-12-01T00:00:00Z',trade_open:false};await mount('/marketplace/'+id+'/edit');assert.match(host.textContent,/Update campus meetup/);assert.equal(host.querySelector('[name=title]'),null);assert.equal(host.querySelector('[type=file]'),null)
+listing={...row,moderation_state:'blocked',trade_open:false};await mount('/marketplace/'+id+'/edit');assert.match(host.textContent,/under administrative moderation/);assert.equal(host.querySelector('form'),null)
+listing={...row,historical_snapshot:true,trade_open:false,status:'Sold'};await mount('/marketplace/'+id,'buyer');assert.match(host.textContent,/retained when your conversation opened/)
 await act(async()=>root.unmount());await window.happyDOM.abort()
 // Real API code against a transport mock: preserve seller projection and owner filters.
 let verified=true;const queryCalls=[]
-globalThis.__marketContract={storage:{from(){return {}}},auth:{async getUser(){return {data:{user:{id:seller,email:'student@sd.taylors.edu.my',email_confirmed_at:verified?'confirmed':null}},error:null}}},rpc(name,args){if(name==='marketplace_listing_action'){queryCalls.push(['listing-action',args]);return Promise.resolve({data:id,error:null})}if(name==='browse_marketplace_listings'){queryCalls.push(['browse-rpc',args]);return {async abortSignal(){return {data:[],error:null}}}}assert.equal(name,'get_marketplace_sellers_for_listings');assert.deepEqual(args,{p_listings:[id]});return {async abortSignal(){return {data:[{id:seller,full_name:' Student Seller ',university:"Taylor's University",email:'never expose'}],error:null}}}},from(name){assert.equal(name,'marketplace_listings');const query={};for(const method of ['select','eq','ilike','order','range','update','delete'])query[method]=(...args)=>{queryCalls.push([method,...args]);return query};query.single=async()=>({data:{...row,image_paths:[]},error:null});query.abortSignal=async()=>({data:[],error:null});return query}}
+globalThis.__marketContract={storage:{from(){return {}}},auth:{async getUser(){return {data:{user:{id:seller,email:'student@sd.taylors.edu.my',email_confirmed_at:verified?'confirmed':null}},error:null}}},rpc(name,args){if(name==='edit_marketplace_listing'){queryCalls.push(['edit-rpc',args]);return Promise.resolve({data:row,error:null})}if(name==='marketplace_listing_action'){queryCalls.push(['listing-action',args]);return Promise.resolve({data:id,error:null})}if(name==='browse_marketplace_listings'){queryCalls.push(['browse-rpc',args]);return {async abortSignal(){return {data:[],error:null}}}}assert.equal(name,'get_marketplace_sellers_for_listings');assert.deepEqual(args,{p_listings:[id]});return {async abortSignal(){return {data:[{id:seller,full_name:' Student Seller ',university:"Taylor's University",email:'never expose'}],error:null}}}},from(name){assert.equal(name,'marketplace_listings');const query={};for(const method of ['select','eq','ilike','order','range','update','delete'])query[method]=(...args)=>{queryCalls.push([method,...args]);return query};query.single=async()=>({data:{...row,image_paths:[]},error:null});query.abortSignal=async()=>({data:[],error:null});return query}}
 const apiCompile=frontendLoader({'/lib/supabase.ts':'export const supabase=globalThis.__marketContract'})
 const actual=await import(await apiCompile('src/marketplace/marketplaceApi.ts'))
 const signal=new AbortController().signal
@@ -151,7 +156,7 @@ assert.deepEqual(await actual.getMarketplaceSellers([id,id],signal),[{id:seller,
 await actual.browseListings({search:'Book',category:'Textbooks',sort:'low',page:2},signal);assert.deepEqual(queryCalls.at(-1),['browse-rpc',{p_search:'Book',p_category:'Textbooks',p_sort:'low',p_location:null,p_offset:48}])
 assert.equal((await actual.getSeller(id,seller,signal)).id,seller)
 assert.deepEqual(await actual.getMarketplaceSellers(['invalid'],signal),[])
-queryCalls.length=0;await actual.updateListing(seller,id,{status:'Sold'});assert.ok(queryCalls.some(c=>c[0]==='eq'&&c[1]==='seller_id'&&c[2]===seller));queryCalls.length=0;verified=false;await assert.rejects(actual.updateListing(seller,id,{status:'Sold'}),/verify your student session/);await assert.rejects(actual.listingAction(seller,row,'archive'),/verify your student session/);assert.equal(queryCalls.length,0)
+queryCalls.length=0;await actual.updateListing(seller,row,{title:'Revised title'});assert.deepEqual(queryCalls,[['edit-rpc',{p_id:id,p_revision:listingRevision,p_patch:{title:'Revised title'}}]]);queryCalls.length=0;verified=false;await assert.rejects(actual.updateListing(seller,row,{title:'Revised title'}),/verify your student session/);await assert.rejects(actual.listingAction(seller,row,'archive'),/verify your student session/);assert.equal(queryCalls.length,0)
 
 const uploads=[]
 let mutationResult, createPayload, uploadFailure
@@ -186,5 +191,6 @@ verified=true
 mutationResult={data:{id},error:null,status:200}
 assert.equal(await hardened.listingAction(seller,row,'archive'),id)
 assert.equal(queryCalls.at(-1)[1].p_action,'archive')
+assert.equal(queryCalls.at(-1)[1].p_revision,listingRevision)
 assert.equal(queryCalls.some(call=>call[0]==='delete'),false)
 console.log('PASS Marketplace browse/search keyboard/filter/paging, seller display, owner controls, Sold/archive confirmation, create/edit/photo previews, dirty cancel/reload, errors and privacy (mocked APIs)')

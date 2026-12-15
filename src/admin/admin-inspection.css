@@ -29,6 +29,14 @@
 }
 .ai-audit-filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); align-items:end; gap:12px; margin-block:12px; }
 .ai-audit-filters label { display:grid; gap:4px; font-size:13px; }
+.ai-marketplace-governance { margin-block:16px 0; }
+.ai-marketplace-governance summary { cursor:pointer; padding-block:8px; }
+.ai-marketplace-governance summary:focus-visible { outline:2px solid var(--cl-focus); outline-offset:2px; }
+.ai-marketplace-history-entry { display:grid; gap:4px; margin-block:10px; padding-inline-start:12px; overflow-wrap:anywhere; }
+.ai-marketplace-history-entry :is(h3,p) { margin:0; }
+@media (pointer:coarse) {
+  .ai-marketplace-governance summary { min-height:44px; align-content:center; }
+}
 .ai-audit-date { font-size:14px; margin:10px 0 6px; }
 .ai-audit-entity { color:var(--cl-text-secondary); font-size:13px; overflow-wrap:anywhere; }
 .ai-audit-entry { background:var(--cl-surface); border-radius:8px; padding:12px; overflow-wrap:anywhere; }

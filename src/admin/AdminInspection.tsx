@@ -15,7 +15,7 @@ import { ListingSeller, ListingStatus } from '../marketplace/ListingPresentation
 import ListingPhoto from '../marketplace/ListingPhoto'
 import { safePhotoPaths } from '../marketplace/marketplaceApi'
 import './admin-inspection.css'
-import { MarketplaceGovernance, MeetupCatalog } from './MarketplaceGovernance'
+import { MarketplaceGovernance, MeetupCatalog, SellerRestrictions } from './MarketplaceGovernance'
 
 type Student = {id:string; name:string|null; student_id:string|null; course:string|null; university:string|null; email:string|null;
   account_state:'verified'|'incomplete'|'unverified'; can_message:boolean}
@@ -134,6 +134,7 @@ function StudentDetail() {
         <div><dt>Programme</dt><dd>{row.course??'Unavailable'}</dd></div>
         <div><dt>University</dt><dd>{row.university??'Unavailable'}</dd></div>
       </dl>
+      <SellerRestrictions key={row.id} studentId={row.id}/>
     </article>}
   </div>
 }

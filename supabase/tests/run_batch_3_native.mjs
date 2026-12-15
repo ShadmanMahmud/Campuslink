@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { authorizationCatalog, verifyAuthorizationCatalog, exercisePhase2Review } from './phase2_account_review_native.mjs'
 import { exercisePhase3 } from './phase3_administrator_native.mjs'
+import { verifyMarketplaceReview } from './marketplace_review_native.mjs'
 
 // Pass the local module entry for the optional embedded-postgres package.
 if (!process.argv[2]) throw Error('Provide the local embedded-postgres entry path.')
@@ -538,6 +539,12 @@ try {
         await a.query("select public.moderate_marketplace_listing($1,'blocked','clear','Synthetic authorized restoration')",[moderated])
         await owner(a)
         console.log('PASS Phase 5 restriction, protected reversal, historical access, meetup validation, terminal sale and archive evidence')
+        await install(a,'20261214001900')
+        // Reproduce the hosted permissive policy that the production restrictive policy intersects.
+        await a.query(`create policy "Students can view marketplace images" on storage.objects
+          for select to authenticated using(bucket_id='marketplace-images')`)
+        await verifyMarketplaceReview({a,b,as,owner,signIn,race,send,denied,conflict,leader,guest,officer,
+          other,otherSession,superUser,backup,item,saleThread})
       }
     }
   } else {

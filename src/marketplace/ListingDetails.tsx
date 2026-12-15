@@ -6,7 +6,7 @@ import { IconButton } from '../ui/CompactControls'
 import { ResultState } from '../ui/InteractionControls'
 import { useParams } from 'react-router-dom'
 import ListingPhoto from './ListingPhoto'
-import { ListingSeller, ListingStatus, MarketplaceBack } from './ListingPresentation'
+import { ListingAvailability, ListingSeller, ListingStatus, MarketplaceBack } from './ListingPresentation'
 import { formatPrice } from './listing'
 import { getListing, getSeller, safePhotoPaths } from './marketplaceApi'
 import useMarketplaceLoad from './useMarketplaceLoad'
@@ -42,16 +42,18 @@ export default function ListingDetails({ userId }: { userId: string }) {
         <header className="listing-detail-heading">
           <div>
             <ListingStatus status={listing.status} />
+            <ListingAvailability listing={listing}/>
             <h1>{listing.title}</h1>
             <p className="listing-detail-price"><span className="listing-price">{formatPrice(listing.price)}</span>
               <span className="listing-negotiable">{listing.is_negotiable ? 'Negotiable' : 'Fixed price'}</span></p>
           </div>
-          {listing.seller_id === userId && <ListingMenu id={listing.id} />}
+          {listing.seller_id === userId && <ListingMenu listing={listing} />}
         </header>
         <ProductGallery key={listing.id} title={listing.title} paths={paths} />
         <div className="listing-detail-info">
           <section className="listing-detail-section">
             <h2>Description</h2>
+            {listing.historical_snapshot && <p className="listing-meta">Listing details retained when your conversation opened.</p>}
             <p className="listing-description">{listing.description}</p>
             <dl className="listing-specs"><div><dt>Campus meetup</dt><dd>{listing.meetup_location_name??'Location not recorded'}</dd></div>
               {listing.meetup_instructions && <div><dt>Meetup instructions</dt><dd>{listing.meetup_instructions}</dd></div>}</dl>

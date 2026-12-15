@@ -63,6 +63,14 @@ Recommend ordinary administrator catalog maintenance with audited create, rename
 
 Report unsafe meetup or suspicious payment requests with a case-scoped snapshot of the version, label/instructions and authorized message evidence. Keep location history available on sold/archived details and to authorized moderation. Restriction expiry/lift restores selling eligibility but held listings never republish automatically. Explicit eligible restoration cannot override Sold, a separate admin block, a superseding restriction, or a protected decision.
 
+### Phase 5 review boundaries
+
+For closed Marketplace conversations, the buyer can retrieve the listing snapshot captured at opening. Later listing revisions and photographs require independent Marketplace or administrative authorization. Pre-existing conversations with no reliable snapshot retain their authorized messages and recorded title. The migration neither reconstructs historic evidence nor assigns permissions based on an approximation of the listing version.
+
+Sold and administrator-moderated listings retain their details and photographs without owner edits. Owner-archived and restriction-held listings permit meetup-only corrections before eligible restoration. An enabled catalog entry is required when restoring a listing with a named location. Catalog changes preserve the original name and version on previously recorded listings and do not evict currently available listings. Super Administrator catalog changes are protected against ordinary edits to the same entry. Policy version 2 records an acknowledgement using server time and requires sellers to declare that custom locations are public and on campus. Moderation remains the review path for inaccurate declarations.
+
+Any wider retrospective evidence access, named-location approval, legacy transition deadline and retention or disposal policy still needs an owner decision. Listing-level reporting, message evidence snapshots and centralized investigations remain Phase 6 work.
+
 ## Owner decisions still required
 
 - Approve the protected action boundaries in the table, including treatment of protected reinstatements and new independent matters. No ordinary emergency override is proposed.

@@ -65,8 +65,8 @@ export async function getListing(id: string, _signal: AbortSignal, owner?: strin
 export function safePhotoPaths(owner: string, paths: string[] | null) {
   return (paths ?? []).filter(path => path.startsWith(`${owner}/`)).slice(0, 5)
 }
-export async function updateListing(user: string, id: string, fields: Partial<Listing>) {
-  const record = await getListing(id, new AbortController().signal, user)
+export async function updateListing(user: string, listing: Listing, fields: Partial<Listing>) {
+  const record = await getListing(listing.id, new AbortController().signal, user)
   if (!record) throw Error('Local fixture denied')
   Object.assign(record, fields)
   return record

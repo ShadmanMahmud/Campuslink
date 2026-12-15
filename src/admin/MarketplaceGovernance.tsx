@@ -7,8 +7,9 @@ import { safePhotoPaths } from '../marketplace/marketplaceApi'
 import { messagesRpc } from '../messaging/messagingApi'
 import useAsyncLoad from '../lib/useAsyncLoad'
 
-type State={seller:string;moderation:string;decision:string|null;restricted_since:string|null;restricted:boolean;
-  expires_at:string|null;restriction_reason:string|null;meetup:string|null}
+type State={seller:string;moderation:string;revision:string;sale_status:string;protected:boolean;can_override:boolean;meetup:string|null}
+type Decision={id:string;action:string;recorded_at:string;actor_name?:string;reason:string|null;protected:boolean;expires_at:string|null;location?:string;location_version?:string;result?:string}
+type SellerState={decision:string|null;restricted_since:string|null;restricted:boolean;expires_at:string|null;protected:boolean;can_override:boolean;history:Decision[]}
 type Place={id:string;name:string;version:number;enabled:boolean}
 const errorCopy='Could not save the decision. Refresh the current record before trying again.'
 
@@ -22,64 +23,141 @@ export function MarketplaceGovernance({listingId}:{listingId:string}) {
     event.preventDefault()
     const fields=new FormData(event.currentTarget)
     const action=String(fields.get('decision'))
-    const expiry=String(fields.get('expiry')??'')
     const reason=String(fields.get('reason')??'').trim()
     setBusy(true)
     setError('')
     try {
-      if(action==='restrict'||action==='lift') {
-        await messagesRpc('marketplace_selling_decision',{p_seller:state.seller,p_restrict:action==='restrict',
-          p_expires:action==='restrict' && expiry?new Date(expiry).toISOString():null,p_reason:reason,p_expected:state.decision})
-      } else {
-        await messagesRpc('moderate_marketplace_listing',{p_id:listingId,p_expected:state.moderation,p_decision:action,p_reason:reason})
-      }
+      await messagesRpc('moderate_marketplace_listing',{p_id:listingId,p_revision:state.revision,p_decision:action,p_reason:reason})
       setRevision(value=>value+1)
     } catch {setError(errorCopy)}
     finally {setBusy(false)}
   }
   const state=current?.data
-  return <section>
+  return <section className="ai-marketplace-governance">
     <h2>Marketplace governance</h2>
     <Link to="/clubs/admin/marketplace/meetup">Meetup locations</Link>
     {!current && <ResultState kind="loading">Loading Marketplace governance…</ResultState>}
     {current?.error && <ResultState kind="error" retry={()=>setRevision(value=>value+1)}>{current.error}</ResultState>}
     {error && <ResultState kind="error">{error}</ResultState>}
     {state && <>
-      <p>Moderation {state.moderation}. {state.restricted?'Selling restricted.':'No active selling restriction.'}</p>
+      <p>Moderation · {state.moderation}</p>
       {state.meetup && <p>Campus meetup · {state.meetup}</p>}
-      {state.restricted && <p>{state.restriction_reason} {state.expires_at ? new Date(state.expires_at).toLocaleString('en-MY') : 'Indefinite restriction'}</p>}
-      <form className="ai-audit-filters" onSubmit={event=>void save(event,state)}>
+      {state.protected && <p>This moderation decision is protected.</p>}
+      {(!state.protected || state.can_override) && <form className="ai-audit-filters" onSubmit={event=>void save(event,state)}>
         <label>Decision<select name="decision" required defaultValue=""><option value="" disabled>Choose an action</option>
-          <option value="restrict">Restrict selling</option>{state.restricted_since && <option value="lift">Lift selling restriction</option>}
           {state.moderation!=='archived' && <option value="archived">Archive listing</option>}
           {state.moderation!=='blocked' && <option value="blocked">Block listing</option>}
-          {state.moderation!=='clear' && <option value="clear">Clear moderation</option>}
+          {state.moderation!=='clear' && state.sale_status!=='Sold' && <option value="clear">Clear moderation</option>}
         </select></label>
-        <label>Restriction expiration (optional)<input type="datetime-local" name="expiry" /></label>
         <label>Administrative reason<input name="reason" required maxLength={2000} /></label>
         <ActionButton type="submit" variant="primary" pending={busy}>Save decision</ActionButton>
-      </form>
-      <ListingEvidence listingId={listingId} sellerId={state.seller}/>
+      </form>}
+      <Link to={'/clubs/admin/students/' + state.seller}>Manage seller restrictions</Link>
+      <ListingEvidence key={revision} listingId={listingId} sellerId={state.seller}/>
     </>}
   </section>
 }
 
+export function SellerRestrictions({studentId}:{studentId:string}) {
+  const [revision,setRevision]=useState(0)
+  const [page,setPage]=useState(0)
+  const [busy,setBusy]=useState(false)
+  const [error,setError]=useState('')
+  const load=useCallback((signal:AbortSignal)=>messagesRpc<SellerState|null>('marketplace_admin_seller_state',
+    {p_seller:studentId,p_offset:page*30},signal),[studentId,page])
+  const current=useAsyncLoad(load,'Could not load selling restrictions.',revision)
+  const state=current?.data
+
+  async function save(event:FormEvent<HTMLFormElement>,state:SellerState) {
+    event.preventDefault()
+    const fields=new FormData(event.currentTarget)
+    const restrict=fields.get('decision')==='restrict'
+    const expiry=String(fields.get('expiry')??'')
+    setBusy(true)
+    setError('')
+    try {
+      await messagesRpc('marketplace_selling_decision',{p_seller:studentId,p_restrict:restrict,
+        p_expires:restrict&&expiry?new Date(expiry).toISOString():null,p_reason:String(fields.get('reason')??'').trim(),
+        p_expected:state.decision})
+      setPage(0)
+      setRevision(value=>value+1)
+    } catch {setError(errorCopy)}
+    finally {setBusy(false)}
+  }
+
+  if (current?.data===null) return null
+  return <section className="ai-marketplace-governance" aria-label="Marketplace selling restrictions">
+    <h2>Marketplace selling</h2>
+    {!current && <ResultState kind="loading">Loading selling restrictions…</ResultState>}
+    {current?.error && <ResultState kind="error" retry={()=>setRevision(value=>value+1)}>{current.error}</ResultState>}
+    {error && <ResultState kind="error">{error}</ResultState>}
+    {state && <>
+      <p>{state.restricted ? state.expires_at ? 'Restricted until '+new Date(state.expires_at).toLocaleString('en-MY') :
+        'Restricted indefinitely' : state.restricted_since ? 'Restriction expired' : 'No active restriction'}
+        {state.protected && ' · Protected decision'}</p>
+      {(!state.protected||state.can_override) && <form key={state.decision??'new'} className="ai-audit-filters" onSubmit={event=>void save(event,state)}>
+        <label>Decision<select name="decision" defaultValue="restrict">
+          <option value="restrict">{state.restricted?'Update restriction':'Restrict selling'}</option>
+          {state.restricted_since && <option value="lift">Lift selling restriction</option>}
+        </select></label>
+        <label>Expiration (optional)<input type="datetime-local" name="expiry"/></label>
+        <label>Administrative reason<input name="reason" required maxLength={2000}/></label>
+        <ActionButton type="submit" variant="primary" pending={busy}>Save decision</ActionButton>
+      </form>}
+      {state.history.length>0 && <details>
+        <summary>Selling decision history</summary>
+        {state.history.slice(0,30).map(row=><DecisionEntry key={row.id} row={row}/>)}
+        <CompactPages page={page} more={state.history.length>30} change={setPage} label="Selling decision pages"/>
+      </details>}
+    </>}
+  </section>
+}
+
+const decisionLabels:Record<string,string>={
+  selling_restricted:'Selling restricted',selling_restored:'Selling restriction lifted',
+  owner_archived:'Archived by seller',availability_restored:'Availability restored',
+  meetup_changed:'Campus meetup updated',moderation_changed:'Administrative moderation',
+  status_changed:'Sale status changed',
+}
+
+function DecisionEntry({row}:{row:Decision}) {
+  return <div className="ai-marketplace-history-entry">
+    <strong>{decisionLabels[row.action]??row.action.replaceAll('_',' ')}{row.result && ' · '+row.result}{row.protected && ' · Protected'}</strong>
+    <p>{new Date(row.recorded_at).toLocaleString('en-MY')}{row.actor_name && ' · '+row.actor_name}</p>
+    {row.reason && <p>{row.reason}</p>}
+    {row.expires_at && <p>Expiration · {new Date(row.expires_at).toLocaleString('en-MY')}</p>}
+    {row.location && <p>{row.location}{row.location_version && ' · Version '+row.location_version}</p>}
+  </div>
+}
+
+
 function ListingEvidence({listingId,sellerId}:{listingId:string;sellerId:string}) {
   const [open,setOpen]=useState(false)
   const [page,setPage]=useState(0)
+  const [decisionPage,setDecisionPage]=useState(0)
   const load=useCallback((signal:AbortSignal)=>open ? messagesRpc<{recorded_at:string;details:Record<string,unknown>;image_paths:string[]}[]>(
     'marketplace_listing_history',{p_listing:listingId,p_offset:page*30},signal):Promise.resolve([]),[open,listingId,page])
   const read=useAsyncLoad(load,'Could not load retained listing evidence.')
+  const decisions=useCallback((signal:AbortSignal)=>open ? messagesRpc<Decision[]>('marketplace_listing_decisions',
+    {p_listing:listingId,p_offset:decisionPage*30},signal):Promise.resolve([]),[open,listingId,decisionPage])
+  const lifecycle=useAsyncLoad(decisions,'Could not load listing decisions.')
   return <details onToggle={event=>setOpen(event.currentTarget.open)}><summary>Retained listing history</summary>
+    {open && <>
+      <h3>Lifecycle decisions</h3>
+      {lifecycle?.error && <ResultState kind="error">{lifecycle.error}</ResultState>}
+      {lifecycle?.data?.length===0 && <p>No lifecycle decisions recorded.</p>}
+      {lifecycle?.data?.slice(0,30).map(row=><DecisionEntry key={row.id} row={row}/>)}
+      <CompactPages page={decisionPage} more={(lifecycle?.data?.length??0)>30} change={setDecisionPage} label="Lifecycle pages"/>
+    </>}
     {open && !read && <ResultState kind="loading">Loading listing history…</ResultState>}
     {open && read?.error && <ResultState kind="error">{read.error}</ResultState>}
-    {open && read?.data?.slice(0,30).map((entry,index)=><article key={entry.recorded_at+index}>
+    {open && read?.data?.slice(0,30).map((entry,index)=><div className="ai-marketplace-history-entry" key={entry.recorded_at+index}>
       <h3>{String(entry.details.title??'Listing revision')}</h3>
       <p>{new Date(entry.recorded_at).toLocaleString('en-MY')} · {String(entry.details.status??'')}</p>
       <p>{String(entry.details.description??'')}</p>
-      <p>{String(entry.details.meetup_location_name??'Meetup location not recorded')}</p>
+      <p>{String(entry.details.meetup_location_name??'Meetup location not recorded')}{entry.details.meetup_location_version ? ' · Version '+String(entry.details.meetup_location_version) : ''}</p>
       <div className="ai-photos">{safePhotoPaths(sellerId,entry.image_paths).map(path=><ListingPhoto key={path} path={path} alt="Retained listing photograph"/>)}</div>
-    </article>)}
+    </div>)}
     {open && <CompactPages page={page} more={(read?.data?.length??0)>30} change={setPage}/>}
   </details>
 }
