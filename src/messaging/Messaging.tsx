@@ -245,7 +245,9 @@ function Conversation({ id, scope, clubId, userId, back }: { id: string; scope: 
     </header>
     {thread.kind==='marketplace' && <div className="cm-context">
       {thread.seller && thread.cover_path && safePhotoPaths(thread.seller,[thread.cover_path]).length>0 && <ListingPhoto path={thread.cover_path} alt="" />}
-      <div><strong>{thread.context}</strong><small>{typeof thread.price==='number' && formatPrice(thread.price)+' · '}{thread.listing_status}</small></div>
+      <div><strong>{thread.context}</strong><small>{typeof thread.price==='number' && formatPrice(thread.price)+' · '}{thread.listing_status}</small>
+        {data.meetup?.location && <small>{data.meetup.location}{data.meetup.instructions && ` · ${data.meetup.instructions}`}</small>}
+        {data.can_write && <small>Meet on campus. Inspect the item before payment and never pay in advance.</small>}</div>
       {thread.listing_status!=='Deleted' && <Link className="cl-button" to={'/marketplace/'+thread.subject}>Open listing</Link>}
     </div>}
     {scope==='club' && data.invitee && <div className="cm-context"><span>{thread.context}</span><Link className="cl-button"
@@ -285,7 +287,7 @@ function Conversation({ id, scope, clubId, userId, back }: { id: string; scope: 
       {problem && <small role="alert">{problem}</small>}{(sending || notice) && <small role="status">{sending?'Sending…':notice}</small>}
     </form> : <p className="cm-read-only">This conversation is read-only.</p>}
     {dialog.dialog}
-    {report && <ReportDialog message={report} close={()=>setReport(undefined)} submit={(reason, explanation)=>mutate('report',{p_id:report.id,p_body:reason,p_explanation:explanation})} />}
+    {report && <ReportDialog message={report} marketplace={thread.kind==='marketplace'} close={()=>setReport(undefined)} submit={(reason, explanation)=>mutate('report',{p_id:report.id,p_body:reason,p_explanation:explanation})} />}
   </section>
 }
 
@@ -332,7 +334,7 @@ function OfficialCompose({ close, open }: { close:()=>void;open:(id:string)=>voi
     <div className="cl-confirmation-actions"><ActionButton onClick={close}>Cancel</ActionButton><ActionButton type="submit" variant="primary" disabled={!target||!draft.trim()||busy}>{busy?'Sending…':'Send'}</ActionButton></div>
   </form></MessageDialog>
 }
-function ReportDialog({ message,close,submit }: { message:Message; close:()=>void; submit:(reason:string,explanation:string)=>Promise<unknown> }) {
+function ReportDialog({ message,marketplace,close,submit }: { message:Message; marketplace:boolean; close:()=>void; submit:(reason:string,explanation:string)=>Promise<unknown> }) {
   const [status,setStatus]=useState<'idle'|'busy'|'error'|'done'>('idle')
   const [reason,setReason]=useState('')
   const [explanation,setExplanation]=useState('')
@@ -345,7 +347,8 @@ function ReportDialog({ message,close,submit }: { message:Message; close:()=>voi
   return <MessageDialog close={close} title="Report message">{status==='done' ? <p role="status">Report submitted.</p> : <form onSubmit={event=>void send(event)}>
     <blockquote>{message.body}</blockquote>
     <label className="cl-field">Reason<select required value={reason} onChange={event=>setReason(event.target.value)}>
-      <option value="">Choose a reason</option>{['Harassment','Unwanted contact','Scam or impersonation','Other harmful content'].map(value=><option key={value}>{value}</option>)}</select></label>
+      <option value="">Choose a reason</option>{['Harassment','Unwanted contact','Scam or impersonation','Other harmful content',
+        ...(marketplace?['Unsafe Meetup Arrangement','Suspicious Payment Request']:[])].map(value=><option key={value}>{value}</option>)}</select></label>
     <label className="cl-field">Explanation (optional)<textarea value={explanation} maxLength={2000} onChange={event=>setExplanation(event.target.value)} /></label>
     {status==='error' && <p role="alert">Could not submit the report.</p>}
     <div className="cl-confirmation-actions"><ActionButton onClick={close}>Cancel</ActionButton><ActionButton type="submit" variant="primary" disabled={status==='busy'||!reason}>Submit report</ActionButton></div>

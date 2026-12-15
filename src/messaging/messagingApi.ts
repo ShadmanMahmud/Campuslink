@@ -12,7 +12,7 @@ export type Message = {
   edited: boolean; author_role?: string; removed: 'deleted' | 'moderated' | null; has_quote: boolean
   quote?: { body: string | null; removed: Message['removed']; author: string }
 }
-export type History = { thread: Thread; messages: Message[]; first_unread: string | null; invitee?: string; can_write: boolean; can_moderate: boolean; earlier: boolean; later: boolean }
+export type History = { thread: Thread; messages: Message[]; first_unread: string | null; invitee?: string; can_write: boolean; can_moderate: boolean; earlier: boolean; later: boolean; meetup?:{location:string|null;instructions:string|null}|null }
 export type Recipient = { id: string; name: string; student_id: string; course: string }
 export type Report = { id: string; created_at: string; reason: string; explanation: string; body: string | null; kind: string }
 

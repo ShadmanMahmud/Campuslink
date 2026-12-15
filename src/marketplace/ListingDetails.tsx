@@ -53,6 +53,8 @@ export default function ListingDetails({ userId }: { userId: string }) {
           <section className="listing-detail-section">
             <h2>Description</h2>
             <p className="listing-description">{listing.description}</p>
+            <dl className="listing-specs"><div><dt>Campus meetup</dt><dd>{listing.meetup_location_name??'Location not recorded'}</dd></div>
+              {listing.meetup_instructions && <div><dt>Meetup instructions</dt><dd>{listing.meetup_instructions}</dd></div>}</dl>
             <dl className="listing-specs">
               <div><dt>Condition</dt><dd>{listing.item_condition}</dd></div>
               <div><dt>Category</dt><dd>{listing.category}</dd></div>
@@ -62,7 +64,7 @@ export default function ListingDetails({ userId }: { userId: string }) {
           <section className="listing-detail-section" aria-label="Seller information">
             <h2>Seller</h2>
             <ListingSeller name={seller?.fullName} university={seller?.university} photoSrc={sellerPhoto} />
-            {listing.seller_id !== userId && listing.status === 'Available' && <MessageAction kind="marketplace" subject={listing.id} label="Message seller" />}
+            {listing.seller_id !== userId && listing.status === 'Available' && listing.trade_open===true && <MessageAction kind="marketplace" subject={listing.id} label="Message seller" />}
           </section>
         </div>
       </article>

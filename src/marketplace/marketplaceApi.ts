@@ -2,7 +2,7 @@ import { supabase } from '../lib/supabase'
 import { loadStudentProfile } from '../profile/studentProfile'
 import { imageExtensions, MarketplaceError, maxPhotos, validatePhotos, type Listing, type ListingFields } from './listing'
 
-const columns = 'id, seller_id, title, description, price, is_negotiable, category, item_condition, status, image_paths, created_at'
+const columns = 'id, seller_id, title, description, price, is_negotiable, category, item_condition, status, image_paths, created_at, owner_archived_at, moderation_state, meetup_location_id, meetup_location_name, meetup_other, meetup_instructions, meetup_acknowledged'
 const listings = () => supabase.from('marketplace_listings')
 export const photos = supabase.storage.from('marketplace-images')
 export const pageSize = 24
@@ -19,10 +19,20 @@ export type ListingQuery = {
   sort?: string
   seller?: string
   status?: Listing['status']
+  location?: string
   page: number
 }
 
 export async function browseListings(filters: ListingQuery, signal: AbortSignal) {
+  if (!filters.seller) {
+    const {data,error}=await supabase.rpc('browse_marketplace_listings',{
+      p_search:filters.search??'',p_category:filters.category||null,p_sort:filters.sort||null,
+      p_location:filters.location==='other'?null:filters.location||null,p_offset:filters.page*pageSize,
+      ...(filters.location==='other'?{p_other:true}:{}),
+    }).abortSignal(signal)
+    if(error) throw error
+    return {items:data.slice(0,pageSize) as Listing[],hasNext:data.length>pageSize}
+  }
   const query = listings().select(columns)
   if (filters.search?.trim()) query.ilike('title', titlePattern(filters.search))
   if (filters.category) query.eq('category', filters.category)
@@ -38,7 +48,9 @@ export async function browseListings(filters: ListingQuery, signal: AbortSignal)
     .range(start, start + pageSize)
     .abortSignal(signal)
   if (error) throw error
-  return { items: data.slice(0, pageSize) as Listing[], hasNext: data.length > pageSize }
+  const items=data.slice(0,pageSize) as Listing[]
+  const availability=items.length ? await listingAvailability(items.map(row=>row.id),signal) : new Map()
+  return { items:items.map(row=>({...row,trade_open:availability.get(row.id)})), hasNext: data.length > pageSize }
 }
 
 export async function getListing(id: string, signal: AbortSignal, sellerId?: string) {
@@ -47,7 +59,14 @@ export async function getListing(id: string, signal: AbortSignal, sellerId?: str
   if (sellerId) query.eq('seller_id', sellerId)
   const { data, error } = await query.abortSignal(signal).maybeSingle()
   if (error) throw error
-  return data as Listing | null
+  if(!data) return null
+  return {...data,trade_open:(await listingAvailability([id],signal)).get(id)} as Listing
+}
+
+async function listingAvailability(ids:string[],signal:AbortSignal) {
+  const {data,error}=await supabase.rpc('marketplace_listing_availability',{p_listings:ids}).abortSignal(signal)
+  if(error) throw error
+  return new Map<string,boolean>((data as {id:string;trade_open:boolean}[]).map(row=>[row.id,row.trade_open]))
 }
 
 export async function getMarketplaceSellers(listingIds: string[], signal: AbortSignal) {
@@ -69,9 +88,7 @@ export async function suggestListingTitles(search: string, category: string, sig
   const term = search.trim().toLowerCase()
   if (!term) return []
 
-  const query = listings().select('title').ilike('title', titlePattern(term))
-  if (category) query.eq('category', category)
-  const { data, error } = await query.order('created_at', { ascending: false }).order('id').limit(30).abortSignal(signal)
+  const { data, error } = await supabase.rpc('browse_marketplace_listings',{p_search:term,p_category:category||null,p_limit:30}).abortSignal(signal)
   if (error) throw error
 
   const titles = new Map<string, string>()
@@ -140,17 +157,44 @@ async function verifySeller(expectedId: string) {
   return user.id
 }
 
-export async function updateListing(expectedId: string, id: string, fields: Partial<ListingFields & Pick<Listing, 'status'>>) {
+export async function updateListing(expectedId: string, id: string, fields: Partial<ListingFields & Pick<Listing, 'status'>>,
+  images?:{retained:string[];files:File[];onUpload?:(count:number)=>void}) {
   const sellerId = await verifySeller(expectedId)
-  const { data, error } = await listings().update(fields).eq('id', id).eq('seller_id', sellerId).select(columns).single()
+  let image_paths: string[]|undefined
+  if(images) {
+    validatePhotos(images.files)
+    image_paths=safePhotoPaths(sellerId,images.retained)
+    if(image_paths.length+images.files.length>maxPhotos) throw new MarketplaceError('Choose up to 5 photos.')
+    for(const [index,file] of images.files.entries()) {
+      const path = `${sellerId}/${crypto.randomUUID()}.${imageExtensions.get(file.type)}`
+      const {error}=await photos.upload(path,file,{contentType:file.type,upsert:false})
+      if(error) throw new MarketplaceError('Could not upload the replacement photos. The saved listing is unchanged.')
+      image_paths.push(path)
+      images.onUpload?.(index+1)
+    }
+  }
+  const { data, error } = await listings().update({ ...fields,...(image_paths?{image_paths}:{}) }).eq('id', id).eq('seller_id', sellerId).select(columns).single()
   if (error) throw error
   return data as Listing
 }
 
-export async function deleteListing(expectedId: string, id: string) {
-  const sellerId = await verifySeller(expectedId)
-  const { data, error } = await listings()
-    .delete().eq('id', id).eq('seller_id', sellerId).select('id').single()
+export async function listingAction(expectedId: string, listing: Listing, action: string, confirmSold = false) {
+  await verifySeller(expectedId)
+  const { data, error } = await supabase.rpc('marketplace_listing_action',{
+    p_id:listing.id,p_action:action,p_expected_status:listing.status,p_confirm_sold:confirmSold,
+  })
   if (error) throw error
-  return data.id as string
+  return data as string
+}
+
+export async function meetupLocations(signal:AbortSignal) {
+  const {data,error}=await supabase.rpc('marketplace_meetup_locations').abortSignal(signal)
+  if(error) throw error
+  return data as {id:string;name:string}[]
+}
+
+export async function sellingNotice(signal:AbortSignal) {
+  const {data,error}=await supabase.rpc('marketplace_selling_notice').abortSignal(signal)
+  if(error) throw error
+  return data as {restricted:boolean;expires_at:string|null;reason:string|null}|null
 }

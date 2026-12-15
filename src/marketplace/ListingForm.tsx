@@ -3,8 +3,8 @@ import { Camera, ImagePlus, Tag, TextCursorInput, X } from 'lucide-react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ActionButton, ResultState } from '../ui/InteractionControls'
 import { IconButton } from '../ui/CompactControls'
-import { categories, conditions, errorMessage, listingFields, maxPhotos, validatePhotos, type Listing } from './listing'
-import { createListing, getListing, safePhotoPaths, updateListing } from './marketplaceApi'
+import { categories, conditions, errorMessage, listingFields, maxPhotos, meetupWarning, validatePhotos, type Listing } from './listing'
+import { createListing, getListing, meetupLocations, safePhotoPaths, sellingNotice, updateListing } from './marketplaceApi'
 import ListingPhoto from './ListingPhoto'
 import { MarketplaceBack } from './ListingPresentation'
 import useMarketplaceLoad from './useMarketplaceLoad'
@@ -25,6 +25,10 @@ function ListingForm({ userId, listing }: { userId: string; listing?: Listing })
   const [dirty, setDirty] = useState(false)
   const [fieldErrors, setFieldErrors] = useState<Record<string,string>>({})
   const [selected, setSelected] = useState<SelectedPhoto[]>([])
+  const [retained,setRetained]=useState(()=>listing ? safePhotoPaths(listing.seller_id,listing.image_paths) : [])
+  const [location,setLocation]=useState(listing?.meetup_location_id??(listing?.meetup_other?'other':''))
+  const locations=useMarketplaceLoad(meetupLocations,'Could not load campus meetup locations.')
+  const selling=useMarketplaceLoad(sellingNotice,'Could not check your selling status.')
   const submitting = useRef(false)
   const previewUrls = useRef(new Set<string>())
   useEffect(() => {
@@ -47,7 +51,7 @@ function ListingForm({ userId, listing }: { userId: string; listing?: Listing })
       seen.add(key)
       return true
     })
-    const remaining = maxPhotos - selected.length
+    const remaining = maxPhotos - selected.length - retained.length
     setDuplicatesSkipped(false)
     if (additions.length > remaining) {
       setPhotoError(remaining === 0
@@ -94,6 +98,7 @@ function ListingForm({ userId, listing }: { userId: string; listing?: Listing })
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (submitting.current) return
+    if (!listing && selling?.data?.restricted) { setError('Selling is restricted for this account.'); return }
     const form = new FormData(event.currentTarget)
     const files = selected.map(photo => photo.file)
     submitting.current = true
@@ -103,10 +108,13 @@ function ListingForm({ userId, listing }: { userId: string; listing?: Listing })
     setUploaded(0)
     setBusy(true)
     try {
-      const fields = listingFields(form)
+      const fields = {...listingFields(form),meetup_location_id:location==='other'?null:location,
+        meetup_other:location==='other'?String(form.get('meetup_other')??'').trim():null,
+        meetup_instructions:String(form.get('meetup_instructions')??'').trim()||null,meetup_acknowledged:form.has('meetup_acknowledged')}
       validatePhotos(files)
       if (listing) {
-        await updateListing(userId, listing.id, fields)
+        await updateListing(userId,listing.id,fields,files.length || retained.length!==safePhotoPaths(listing.seller_id,listing.image_paths).length ?
+          {retained,files,onUpload:setUploaded} : undefined)
       } else {
         await createListing(userId, fields, files, setUploaded)
       }
@@ -122,8 +130,7 @@ function ListingForm({ userId, listing }: { userId: string; listing?: Listing })
     }
   }
 
-  const publishedPhotos = listing ? safePhotoPaths(listing.seller_id, listing.image_paths) : []
-  const uploadPending = !listing && selected.length > 0 && uploaded < selected.length
+  const uploadPending = selected.length > 0 && uploaded < selected.length
   const savingMessage = uploadPending ? `Uploading photos · ${uploaded} of ${selected.length}` :
     listing ? 'Saving changes…' : 'Publishing listing…'
 
@@ -137,6 +144,7 @@ function ListingForm({ userId, listing }: { userId: string; listing?: Listing })
         <h1>{listing ? 'Edit listing' : 'Create a listing'}</h1>
         <button className="listing-back" type="button" disabled={busy} onClick={cancel}>Back to My Listings</button>
       </header>
+      {!listing && selling?.data?.restricted && <ResultState kind="error">Selling is restricted{selling.data.expires_at ? ` until ${new Date(selling.data.expires_at).toLocaleString('en-MY')}` : ''}. {selling.data.reason}</ResultState>}
       <form className="listing-form" aria-busy={busy} onSubmit={submit} onChangeCapture={event => {
         if (!(event.target instanceof HTMLInputElement && event.target.type === 'file')) setDirty(true)
       }}
@@ -144,14 +152,14 @@ function ListingForm({ userId, listing }: { userId: string; listing?: Listing })
         onInput={event => { const field = event.target as HTMLInputElement; setFieldErrors(current => ({ ...current, [field.name]: '' })) }}>
         <fieldset className="listing-editor-section" disabled={busy}>
           <legend><Camera size={18} aria-hidden="true" />Product photos</legend>
-          {listing && <p className="listing-field-note">Published photos are read-only.</p>}
-          {listing && (publishedPhotos.length ? <div className="listing-preview-grid" aria-label="Published photos">
-            {publishedPhotos.map((path, index) => <figure key={path}>
+          {listing && retained.length>0 && <div className="listing-preview-grid" aria-label="Photos to keep">
+            {retained.map((path, index) => <figure key={path}>
               <ListingPhoto path={path} alt={listing.title + ', photo ' + (index + 1)} />
+              <IconButton label={'Remove saved photo '+(index+1)} onClick={()=>{setRetained(prior=>prior.filter(value=>value!==path));setDirty(true);setPhotoError('')}}><X size={16} aria-hidden="true"/></IconButton>
               {index === 0 && <figcaption>Cover photo</figcaption>}
             </figure>)}
-          </div> : <p className="listing-field-note">No published photos.</p>)}
-          {!listing && (
+          </div>}
+          {(
             <div className="listing-photo-field">
               <span className="listing-upload-icon"><ImagePlus size={23} aria-hidden="true" /></span>
               <div className="listing-photo-upload">
@@ -166,16 +174,29 @@ function ListingForm({ userId, listing }: { userId: string; listing?: Listing })
             </div>
           )}
           {photoError && <p id="listing-photo-error" className="marketplace-error" role="alert">{photoError}</p>}
-          {!listing && <p className="listing-field-note" role="status">
-            {selected.length}/{maxPhotos} photos selected.{duplicatesSkipped && ' Duplicate photos were skipped.'}
-          </p>}
+          <p className="listing-field-note" role="status">
+            {selected.length+retained.length}/{maxPhotos} photos selected.{duplicatesSkipped && ' Duplicate photos were skipped.'}
+          </p>
           {selected.length > 0 && <div className="listing-preview-grid" aria-label="Selected photos">
             {selected.map((photo, index) => <figure key={photo.url}>
               <img src={photo.url} alt={`Selected photo ${index + 1}`} />
               <IconButton label={'Remove ' + photo.file.name} onClick={() => removePhoto(photo)}><X size={16} aria-hidden="true" /></IconButton>
-              <figcaption>{index === 0 && 'Cover · '}{photo.file.name}</figcaption>
+              <figcaption>{index === 0 && retained.length===0 && 'Cover · '}{photo.file.name}</figcaption>
             </figure>)}
           </div>}
+        </fieldset>
+        <fieldset className="listing-editor-section listing-editor-grid" disabled={busy}>
+          <legend>Meetup &amp; Payment</legend>
+          <label>Campus meetup location<select required value={location} onChange={event=>setLocation(event.target.value)}>
+            <option value="">Choose a location</option>
+            {locations?.data?.map(row=><option key={row.id} value={row.id}>{row.name}</option>)}
+            <option value="other">Other public on-campus location</option>
+          </select></label>
+          {locations?.error && <p role="status">{locations.error}</p>}
+          {location==='other' && <label>Public campus location<input name="meetup_other" required minLength={3} maxLength={160} defaultValue={listing?.meetup_other??''}/></label>}
+          <label>Meetup instructions (optional)<textarea name="meetup_instructions" maxLength={500} defaultValue={listing?.meetup_instructions??''}/></label>
+          <p>{meetupWarning}</p>
+          <label className="listing-checkbox"><input name="meetup_acknowledged" type="checkbox" required defaultChecked={listing?.meetup_acknowledged}/> I acknowledge the transaction safety guidelines.</label>
         </fieldset>
         <fieldset className="listing-editor-section listing-editor-grid" disabled={busy}>
           <legend><TextCursorInput size={18} aria-hidden="true" />Product information</legend>

@@ -6,6 +6,7 @@ export const previewListing = '10000000-0000-4000-8000-000000000010'
 export const searchDelay = 120
 const otherSeller = '10000000-0000-4000-8000-000000000002'
 const scene = new URLSearchParams(window.location.search).get('surface')
+const fixtureLocation={id:'10000000-0000-4000-8000-000000000099',name:'Synthetic public campus entrance'}
 const sellers = [
   { id: previewSeller, fullName: 'Aisha Tan', university: 'Taylor’s University' },
   { id: otherSeller, fullName: 'Jamie Lee', university: 'Taylor’s University' },
@@ -23,6 +24,8 @@ function common(index: number, title: string, category: Listing['category'], pri
     id: `10000000-0000-4000-8000-${String(index).padStart(12, '0')}`, seller_id: owner, title, category, price,
     image_paths: images.map(image => `${owner}/${image}.png`), description: 'Fictional product for local review.',
     created_at: '2026-12-08T09:00:00.000Z', item_condition: 'Like New', is_negotiable: false, status: 'Available',
+    meetup_location_id:fixtureLocation.id,meetup_location_name:fixtureLocation.name,meetup_acknowledged:true,
+    moderation_state:'clear',trade_open:true,
   }
 }
 
@@ -35,13 +38,15 @@ export async function browseListings(filters: ListingQuery, signal: AbortSignal)
   if (scene === 'error') throw Error('Local fixture read failed')
   if (scene === 'empty' || scene === 'quiet') return { items: [], hasNext: false }
   const items = records.filter(record =>
+    (filters.seller || (record.status!=='Sold' && !record.owner_archived_at)) &&
+    (!filters.location || record.meetup_location_id===filters.location) &&
     (!filters.seller || record.seller_id === filters.seller) &&
     (!filters.category || record.category === filters.category) &&
     (!filters.status || record.status === filters.status) &&
     record.title.toLowerCase().includes(filters.search?.toLowerCase() ?? ''),
   )
   if (filters.sort === 'low' || filters.sort === 'high') items.sort((a, b) => filters.sort === 'low' ? a.price - b.price : b.price - a.price)
-  return { items, hasNext: false }
+  return { items:scene==='restricted'?items.map(item=>({...item,trade_open:false})):items, hasNext: false }
 }
 
 export async function getMarketplaceSellers(listingIds: string[]) {
@@ -66,12 +71,18 @@ export async function updateListing(user: string, id: string, fields: Partial<Li
   Object.assign(record, fields)
   return record
 }
-export async function deleteListing(user: string, id: string) {
-  const index = records.findIndex(record => record.id === id && record.seller_id === user)
-  if (index < 0) throw Error('Local fixture denied')
-  records.splice(index, 1)
-  return id
+export async function listingAction(user:string, listing:Listing, action:string, confirmed=false) {
+  const record=await getListing(listing.id,new AbortController().signal,user)
+  if(!record || record.status!==listing.status) throw Error('Local fixture denied')
+  if(action==='archive') {record.owner_archived_at=new Date().toISOString();record.trade_open=false}
+  else if(action==='restore' && record.status!=='Sold') {record.owner_archived_at=null;record.trade_open=true}
+  else if(record.status!=='Sold' && (action==='Available'||action==='Reserved'||(action==='Sold'&&confirmed))) {
+    record.status=action;record.trade_open=action!=='Sold'
+  } else throw Error('Local fixture denied')
+  return listing.id
 }
+export async function meetupLocations(){return [fixtureLocation]}
+export async function sellingNotice(){return scene==='restricted' ? {restricted:true,expires_at:null,reason:'Synthetic restriction for review.'} : null}
 export async function createListing(user: string, fields: ListingFields, files: File[], onPhotoUploaded?: (count: number) => void) {
   for (let index = 0; index < files.length; index++) {
     await delay(350)

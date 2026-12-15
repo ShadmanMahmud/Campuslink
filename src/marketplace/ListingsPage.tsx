@@ -10,7 +10,7 @@ import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import ListingPhoto from './ListingPhoto'
 import MarketplaceSearch from './MarketplaceSearch'
 import { categories, errorMessage, formatPrice, type Listing } from './listing'
-import { browseListings, deleteListing, getMarketplaceSellers, safePhotoPaths, searchDelay, updateListing } from './marketplaceApi'
+import { browseListings, getMarketplaceSellers, listingAction, meetupLocations, safePhotoPaths, searchDelay, sellingNotice } from './marketplaceApi'
 import useMarketplaceLoad from './useMarketplaceLoad'
 
 function ListingCard({ listing, seller, children }: { listing: Listing; seller?: string; children?: ReactNode }) {
@@ -22,11 +22,13 @@ function ListingCard({ listing, seller, children }: { listing: Listing; seller?:
         <div className="listing-card-body">
           <p className="listing-meta">{listing.category} · {listing.item_condition}</p>
           <h2>{listing.title}</h2>
+          {listing.meetup_location_name && <p className="listing-meta">{listing.meetup_location_name}</p>}
           <p className="listing-card-price"><span className="listing-price">{formatPrice(listing.price)}</span>
             {listing.is_negotiable && <span className="listing-negotiable">Negotiable</span>}</p>
         </div>
       </Link>
-      <div className="listing-card-footer"><ListingSeller name={seller} /><ListingStatus status={listing.status} /></div>
+      <div className="listing-card-footer"><ListingSeller name={seller} /><ListingStatus status={listing.status} />
+        {listing.owner_archived_at ? <small>Archived</small> : listing.trade_open===false && listing.status!=='Sold' && <small>Unavailable for sale</small>}</div>
       {children}
     </article>
   )
@@ -41,6 +43,7 @@ export default function ListingsPage({ userId, mine = false }: { userId: string;
   const searchInput = draft.source === urlSearch ? draft.value : urlSearch
   const search = searchInput.trim()
   const category = mine ? '' : params.get('category') ?? ''
+  const location = mine ? '' : params.get('location') ?? ''
   const sort = mine ? '' : params.get('sort') ?? ''
   const requestedPage = search === urlSearch.trim() ? Number(params.get('page') ?? 1) : 1
   const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 && requestedPage < 1000000 ? requestedPage - 1 : 0
@@ -50,13 +53,15 @@ export default function ListingsPage({ userId, mine = false }: { userId: string;
   const [notice, setNotice] = useState<string>(typeof state?.notice === 'string' ? state.notice : '')
   const load = useCallback(
     async (signal: AbortSignal) => {
-      const listings = await browseListings({ search, category, sort, page, seller: mine ? userId : undefined }, signal)
+      const listings = await browseListings({ search, category, location, sort, page, seller: mine ? userId : undefined }, signal)
       const sellers = await getMarketplaceSellers(listings.items.map(listing => listing.id), signal).catch(() => [])
       return { ...listings, sellers }
     },
-    [search, category, sort, page, mine, userId],
+    [search, category, location, sort, page, mine, userId],
   )
   const result = useMarketplaceLoad(load, 'Could not load listings. Please try again.', revision, mine ? 0 : searchDelay)
+  const locations=useMarketplaceLoad(meetupLocations,'Could not load meetup locations.')
+  const selling=useMarketplaceLoad(sellingNotice,'Could not check your selling status.')
 
   function setFilter(name: string, value: string) {
     const next = new URLSearchParams(params)
@@ -83,7 +88,7 @@ export default function ListingsPage({ userId, mine = false }: { userId: string;
     setNotice('')
     setError('')
     try {
-      await updateListing(userId, listing.id, { status })
+      await listingAction(userId,listing,status,status==='Sold')
       setNotice(`Listing marked ${status.toLowerCase()}.`)
       setRevision((value) => value + 1)
     } catch (failure) {
@@ -93,18 +98,17 @@ export default function ListingsPage({ userId, mine = false }: { userId: string;
     }
   }
 
-  async function remove(listing: Listing) {
+  async function archiveOrRestore(listing: Listing, action: 'archive'|'restore') {
     if (busyId) return
     setBusyId(listing.id)
     setError('')
     setNotice('')
     try {
-      await deleteListing(userId, listing.id)
-      setNotice('Listing deleted.')
-      if (page > 0 && result?.data?.items.length === 1) setPage(page - 1)
+      await listingAction(userId,listing,action)
+      setNotice(action==='archive'?'Listing archived.':'Listing restored.')
       setRevision((value) => value + 1)
     } catch (failure) {
-      setError(errorMessage(failure, 'Could not confirm deletion. Refresh My Listings to check before retrying.'))
+      setError(errorMessage(failure, 'Could not update listing availability. Refresh My Listings before retrying.'))
     } finally {
       setBusyId('')
     }
@@ -113,7 +117,8 @@ export default function ListingsPage({ userId, mine = false }: { userId: string;
   return (
     <>
       {confirmation.dialog}
-      <MarketplaceHeading mine={mine} />
+      <MarketplaceHeading mine={mine} restricted={selling?.data?.restricted} />
+      {mine && selling?.data?.restricted && <ResultState kind="error">Selling is restricted{selling.data.expires_at ? ` until ${new Date(selling.data.expires_at).toLocaleString('en-MY')}` : ''}. {selling.data.reason}</ResultState>}
       {!mine && (
         <CompactToolbar className="marketplace-filters" aria-label="Listing filters">
           <MarketplaceSearch
@@ -140,7 +145,13 @@ export default function ListingsPage({ userId, mine = false }: { userId: string;
             </select>
             <ChevronDown size={13} aria-hidden="true" />
           </span>
-          {(search || category || sort) && <IconButton label="Clear filters" onClick={() => {
+          <span className="marketplace-filter-select">
+            <select aria-label="Campus meetup location" value={location} onChange={event=>setFilter('location',event.target.value)}>
+              <option value="">Meetup location</option>{locations?.data?.map(row=><option key={row.id} value={row.id}>{row.name}</option>)}
+              <option value="other">Other public on-campus location</option>
+            </select><ChevronDown size={13} aria-hidden="true" />
+          </span>
+          {(search || category || sort || location) && <IconButton label="Clear filters" onClick={() => {
             setDraft({ source: '', value: '' })
             setParams({})
           }}><FilterX size={16} aria-hidden="true" /></IconButton>}
@@ -157,7 +168,7 @@ export default function ListingsPage({ userId, mine = false }: { userId: string;
               <ResultState className="marketplace-state" kind="empty">
                 {page > 0 ? 'No listings on this page.' : mine ? 'You haven’t created any listings yet.' : search || category ? 'No listings match your search.' : 'There are no listings yet.'}
               </ResultState>
-              {mine && page === 0 && <Link to="/marketplace/new" className="cl-button" data-variant="primary">Sell an Item</Link>}
+              {mine && page === 0 && !selling?.data?.restricted && <Link to="/marketplace/new" className="cl-button" data-variant="primary">Sell an Item</Link>}
             </section>
           ) : (
             <div className="marketplace-grid">
@@ -165,7 +176,10 @@ export default function ListingsPage({ userId, mine = false }: { userId: string;
                 <ListingCard key={listing.id} listing={listing} seller={result.data?.sellers.find(seller => seller.id === listing.seller_id)?.fullName}>
                   {mine && (
                     <div className="listing-actions">
-                      <ListingMenu id={listing.id} busy={Boolean(busyId)} status={listing.status} change={value => void changeStatus(listing,value)} remove={() => void confirmation.confirm({ title: "Delete this listing?", description: listing.title + " will be permanently removed.", confirmLabel: "Delete", destructive: true }, () => remove(listing))} />
+                      <ListingMenu id={listing.id} busy={Boolean(busyId)} status={listing.status}
+                        change={listing.trade_open===false ? undefined : value=>value==='Sold' ? void confirmation.confirm({title:'Mark this listing Sold?',description:'This seller declaration is irreversible and closes associated conversations. It does not verify a financial transaction.',confirmLabel:'Mark Sold',destructive:true},()=>changeStatus(listing,value)) : void changeStatus(listing,value)}
+                        remove={listing.owner_archived_at ? undefined : ()=>void confirmation.confirm({title:'Archive this listing?',description:'The listing will be unavailable for sale. Its photos and history will be kept.',confirmLabel:'Archive'},()=>archiveOrRestore(listing,'archive'))}
+                        restore={listing.trade_open===false && listing.status!=='Sold' && listing.moderation_state==='clear' && !selling?.data?.restricted ? ()=>void archiveOrRestore(listing,'restore') : undefined} />
                       {busyId === listing.id && <p role="status">Updating listing…</p>}
                     </div>
                   )}

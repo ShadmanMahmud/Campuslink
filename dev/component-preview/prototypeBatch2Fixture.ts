@@ -57,6 +57,7 @@ export function batch2Responses(params:URLSearchParams,club:string,actor:string)
   const err=(code:string)=>({data:null,error:{code}})
   return (name:string,args:Record<string,unknown>)=>{
     switch(name) {
+      case 'campuslink_student_domains':return ok(['sd.taylors.edu.my'])
       case 'get_my_clubs_admin_status':return ok(moderator)
       case 'campuslink_admin_students':return moderator?ok(students.filter(row=>!args.p_id || row.id===args.p_id)
         .filter(row=>(!args.p_course||row.course===args.p_course)&&((row.name??'').toLowerCase().includes(String(args.p_search??'').toLowerCase())||row.student_id===args.p_search))
@@ -66,6 +67,11 @@ export function batch2Responses(params:URLSearchParams,club:string,actor:string)
         status:'Available',price:55,category:'Electronics',item_condition:'Good',created_at:moment(250),
         description:args.p_id?'Programmable scientific calculator with protective case. All keys and the display are working. Local pickup on campus.':null,
         image_paths:[studentId+'/calculator.png']} ]):err('42501')
+      case 'marketplace_admin_listing_state':return moderator?ok({seller:studentId,moderation:'clear',restricted:true,
+        restricted_since:moment(120),expires_at:null,restriction_reason:'Synthetic Marketplace policy decision.',meetup:'Synthetic campus entrance',decision:batchListingId}):err('42501')
+      case 'marketplace_listing_history':return moderator?ok([{recorded_at:moment(120),details:{title:'Synthetic calculator',
+        status:'Available',meetup_location_name:'Synthetic campus entrance'},image_paths:[]} ]):err('42501')
+      case 'marketplace_meetup_locations':return moderator?ok([{id:batchListingId,name:'Synthetic campus entrance',version:1,enabled:true}]):ok([])
       case 'campuslink_admin_audit':return moderator?ok([
         {key:'audit-synthetic-1',category:'Announcements',action:'University announcement updated',entity:'Library study spaces during assessment week',
           actor:'Aisha Tan',recorded_at:moment(120),outcome:'Published',destination:'/clubs/admin/university-announcements/'+published[0].id},

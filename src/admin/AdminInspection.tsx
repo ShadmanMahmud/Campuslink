@@ -15,6 +15,7 @@ import { ListingSeller, ListingStatus } from '../marketplace/ListingPresentation
 import ListingPhoto from '../marketplace/ListingPhoto'
 import { safePhotoPaths } from '../marketplace/marketplaceApi'
 import './admin-inspection.css'
+import { MarketplaceGovernance, MeetupCatalog } from './MarketplaceGovernance'
 
 type Student = {id:string; name:string|null; student_id:string|null; course:string|null; university:string|null; email:string|null;
   account_state:'verified'|'incomplete'|'unverified'; can_message:boolean}
@@ -34,6 +35,7 @@ export default function AdminInspection({kind}:{kind:Inspection}) {
     <Route index element={<Directory kind={kind} />} />
     {kind==='students' && <Route path=":id" element={<StudentDetail />} />}
     {kind==='marketplace' && <Route path=":id" element={<ListingDetail />} />}
+    {kind==='marketplace' && <Route path="meetup" element={<MeetupCatalog />} />}
     <Route path="*" element={<ResultState kind="empty">This page is unavailable.</ResultState>} />
   </Routes></section>
 }
@@ -69,6 +71,7 @@ function Directory({kind}:{kind:Inspection}) {
       <Link to={`/clubs/admin/audit?history_type=university_announcement&history_id=${announcement}`}>Full history</Link>}
       <IconButton label={'Refresh '+titles[kind].toLowerCase()} onClick={retry}><RefreshCw size={18} /></IconButton></header>
     <CompactToolbar aria-label={heading+' controls'}>
+      {kind==='marketplace' && <Link to={adminBase+'marketplace/meetup'}>Meetup locations</Link>}
       <CompactSearch label={kind==='students'?'Search name or exact Student ID':'Search '+titles[kind].toLowerCase()} value={search} change={select(setSearch)} />
       {kind==='students' && <>
         <Menu label="Filter programmes" icon={<Filter size={17} />} values={[['','All programmes'],...(programmes?.data??[]).map(name=>[name,name] as const)]}
@@ -148,6 +151,7 @@ function ListingDetail() {
       {paths.length>0 && <div className="ai-photos" aria-label="Listing photographs">{paths.map((path,index)=>
         <ListingPhoto key={path} path={path} alt={row.title+' · Photo '+(index+1)} />)}</div>}
       <h2>Description</h2><p className="ai-description">{row.description}</p>
+      <MarketplaceGovernance listingId={row.id}/>
       <dl className="ai-facts">
         <div><dt>Category</dt><dd>{row.category}</dd></div><div><dt>Condition</dt><dd>{row.item_condition}</dd></div>
         <div><dt>Seller</dt><dd><ListingSeller name={row.seller_name??undefined} /></dd></div>

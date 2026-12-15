@@ -22,7 +22,7 @@ export function MarketplaceBack({ mine = false }: { mine?: boolean }) {
   </Link>
 }
 
-export function MarketplaceHeading({ mine }: { mine: boolean }) {
+export function MarketplaceHeading({ mine, restricted=false }: { mine: boolean; restricted?:boolean }) {
   return <header className={mine ? 'marketplace-heading' : 'marketplace-banner'}>
     {!mine && <svg className="marketplace-banner-art" viewBox="0 0 420 200" aria-hidden="true" focusable="false">
       <circle cx="271" cy="102" r="86" fill="none" stroke="currentColor" opacity=".43" />
@@ -37,6 +37,6 @@ export function MarketplaceHeading({ mine }: { mine: boolean }) {
       <h1>{mine ? 'My Listings' : 'Marketplace'}</h1>
       {!mine && <p>Find your next campus essential.</p>}
     </div>
-    <Link className="marketplace-create" to="/marketplace/new"><Plus size={18} aria-hidden="true" />Sell an Item</Link>
+    {!restricted && <Link className="marketplace-create" to="/marketplace/new"><Plus size={18} aria-hidden="true" />Sell an Item</Link>}
   </header>
 }

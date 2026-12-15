@@ -9,6 +9,10 @@ export type ListingFields = {
   is_negotiable: boolean
   category: typeof categories[number]
   item_condition: typeof conditions[number]
+  meetup_location_id?: string | null
+  meetup_other?: string | null
+  meetup_instructions?: string | null
+  meetup_acknowledged?: boolean
 }
 
 export type Listing = ListingFields & {
@@ -17,7 +21,13 @@ export type Listing = ListingFields & {
   status: typeof statuses[number]
   image_paths: string[] | null
   created_at: string
+  owner_archived_at?: string | null
+  moderation_state?: 'clear' | 'archived' | 'blocked'
+  meetup_location_name?: string | null
+  trade_open?: boolean
 }
+
+export const meetupWarning='CampusLink does not process payments. Buyers and sellers must meet on campus, inspect the item and arrange payment directly during the meetup. Do not send advance payments or share sensitive banking information.'
 
 export const imageExtensions = new Map([
   ['image/jpeg', 'jpg'],
