@@ -556,7 +556,7 @@ try {
           console.log('PASS Phase 6 ordered migration replay')
           if (process.argv.includes('--phase7a')) {
             await a.query('create role authenticator noinherit login')
-            for (const migration of ['20261214002400','20261214002500','20261214002600','20261214002700']) await install(a,migration)
+            for (const migration of ['20261214002400','20261214002500','20261214002600','20261214002700','20261214002800']) await install(a,migration)
             console.log('PASS Phase 7A ordered migration replay')
             await verifyStudentGovernance({a,b,as,owner,signIn,race,send,club,leader,guest,other,otherSession,
               invited,refreshed,superUser,backup})

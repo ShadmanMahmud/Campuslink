@@ -14,6 +14,7 @@ export async function verifyStudentGovernance({a,b,as,owner,signIn,race,send,clu
     "select public.decide_student_account($1,$2,$3,'Confidential synthetic administrator note','Synthetic explanation for the student',$4,$5) value",
     [user,action,expected,expires,caseId])
   const me=db=>scalar(db,'select public.read_my_student_governance() value')
+  const context=db=>scalar(db,'select public.campuslink_account_context() value')
   const myAppeals=db=>db.query('select * from public.list_my_student_appeals()')
   const submit=(db,decision,report=null)=>scalar(db,
     "select public.submit_student_appeal($1,'Synthetic appeal explanation','Synthetic supporting note',$2) value",[decision,report])
@@ -42,6 +43,13 @@ export async function verifyStudentGovernance({a,b,as,owner,signIn,race,send,clu
   assert.ok(hook.includes('pgrst.db_pre_request=public.campuslink_student_request_guard'))
   assert.equal(await scalar(a,"select has_function_privilege('anon','public.read_my_student_governance(integer)','execute') value"),false)
   assert.equal(await scalar(a,"select has_table_privilege('authenticated','campuslink_private.student_notices','select') value"),false)
+  assert.equal(await scalar(a,"select has_function_privilege('authenticated','campuslink_private.student_notice_content(campuslink_private.administrative_decisions,uuid)','execute') value"),false)
+  const unverified=randomUUID()
+  await a.query('insert into auth.users(id,email) values($1,$2)',[unverified,unverified+'@sd.taylors.edu.my'])
+  await as(a,unverified)
+  assert.deepEqual(await context(a),{category:'unavailable',state:'unavailable',authority:null,name:null})
+  await assert.rejects(me(a),denied)
+  await owner(a)
 
   const question=randomUUID(), committed=randomUUID()
   const beforeMembership=(await aMember()).rows[0].value
@@ -95,6 +103,8 @@ export async function verifyStudentGovernance({a,b,as,owner,signIn,race,send,clu
   const own=await request(a,'/rpc/read_my_student_governance',()=>me(a))
   await a.query('commit')
   assert.equal(own.suspended,true)
+  assert.deepEqual(await request(a,'/rpc/campuslink_account_context',()=>context(a)),
+    {category:'student',state:'suspended',authority:null,name:null})
   assert.equal(own.suspension.decision,suspension)
   assert.equal(own.notifications.filter(n=>n.decision_id===suspension).length,1)
   assert.equal(own.suspension.explanation,'Synthetic explanation for the student')
@@ -135,6 +145,7 @@ export async function verifyStudentGovernance({a,b,as,owner,signIn,race,send,clu
     where student_id=$1 and decision_id in ($2,$3,$4)`,[leader,suspension,reinstated,accepted]),3)
   await as(a,leader)
   assert.equal((await myAppeals(a)).rows[0].outcome,'Synthetic appeal update for the student')
+  assert.equal((await context(a)).state,'active')
   assert.equal((await a.query('select * from public.list_my_governance_reports() where id=$1',[reportId])).rowCount,0)
 
   await signIn(a,superUser,backup)
@@ -144,9 +155,16 @@ export async function verifyStudentGovernance({a,b,as,owner,signIn,race,send,clu
   await signIn(a,other,otherSession)
   await assert.rejects(administer(a,leader,'reinstate',protectedSuspension),denied)
   const protectedRow=await appealRow(a,protectedAppeal)
-  await assert.rejects(decide(a,protectedAppeal,protectedRow.revision,'accept'),denied)
+  for (const action of ['accept','deny','supersede']) {
+    await assert.rejects(decide(a,protectedAppeal,protectedRow.revision,action),denied)
+  }
+  assert.equal((await appealRow(a,protectedAppeal)).revision,protectedRow.revision)
+  await signIn(b,superUser,backup)
+  await race('Phase 7A protected appeal preliminary review versus terminal decision',
+    ()=>decide(a,protectedAppeal,protectedRow.revision,'review'),
+    ()=>decide(b,protectedAppeal,protectedRow.revision,'deny'),outcome=>assert.equal(outcome.error?.code,'PT409'))
   await signIn(a,superUser,backup)
-  await decide(a,protectedAppeal,protectedRow.revision,'accept')
+  await decide(a,protectedAppeal,(await appealRow(a,protectedAppeal)).revision,'accept')
 
   // The opposite order allows an already authorized transaction to finish.
   await as(a,guest)
@@ -214,6 +232,12 @@ export async function verifyStudentGovernance({a,b,as,owner,signIn,race,send,clu
   await as(a,leader)
   const listingAppeal=await submit(a,blocked)
   const archiveAppeal=await submit(a,archived)
+  const noticeFor=async(id)=>(await me(a)).notifications.find(n=>n.decision_id===id)?.affected_content
+  assert.deepEqual(await noticeFor(blocked),{kind:'listing',id:listing.id,label:'Synthetic seller listing'})
+  assert.deepEqual(await noticeFor(archived),{kind:'thread',id:question,label:'Synthetic question'})
+  await as(a,guest)
+  assert.equal(await noticeFor(blocked),undefined)
+  assert.equal(await noticeFor(archived),undefined)
   await signIn(a,invited,refreshed)
   await decide(a,listingAppeal,(await appealRow(a,listingAppeal)).revision,'accept')
   await decide(a,archiveAppeal,(await appealRow(a,archiveAppeal)).revision,'accept')
@@ -235,6 +259,83 @@ export async function verifyStudentGovernance({a,b,as,owner,signIn,race,send,clu
   await signIn(a,invited,refreshed)
   await decide(a,findingAppeal,(await appealRow(a,findingAppeal)).revision,'accept')
   assert.equal((await state(a,leader)).cases.find(c=>c.id===caseId).finding,'allegation')
+
+  const reply=randomUUID()
+  await as(a,leader)
+  await a.query("select public.write_academic_forum('reply',$1,$2,p_body=>'Synthetic reply text')",[committed,reply])
+  await signIn(a,other,otherSession)
+  await a.query("select public.moderate_forum_content($1,'hide_reply',1,'Confidential reply decision',$2)",[committed,reply])
+  await owner(a)
+  const replyDecision=await scalar(a,`select id value from campuslink_private.administrative_decisions
+    where entity_type='academic_reply' and entity_id=$1 and action='reply_hidden'`,[reply])
+  await as(a,leader)
+  assert.deepEqual(await noticeFor(replyDecision),{kind:'reply',id:reply,label:'Reply: Synthetic reply text'})
+  await as(a,guest)
+  assert.equal(await noticeFor(replyDecision),undefined)
+  await assert.rejects(decide(a,protectedAppeal,protectedRow.revision,'deny'),denied)
+
+  const newQuestion=async(author=leader,reporter=guest)=>{
+    const id=randomUUID()
+    await as(a,author)
+    await forum(a,'create',id)
+    await as(a,reporter)
+    const received=await report(a,id)
+    await owner(a)
+    return [await scalar(a,'select case_id value from campuslink_private.moderation_reports where id=$1',[received]),received,id]
+  }
+  const revisionFor=(db,id)=>scalar(db,"select public.read_moderation_case($1)->>'revision' value",[id])
+  const closeCase=(db,id,revision,action)=>db.query('select public.decide_moderation_case($1,$2,$3,$4)',
+    [id,revision,action,'Confidential investigation'])
+  const confirm=(db,id,revision)=>scalar(db,`select public.confirm_student_case_violation($1,$2,
+    'Confidential finding','Synthetic student-facing finding') value`,[id,revision])
+  const [findingCase,findingReport,findingQuestion]=await newQuestion()
+  const [alternativeCase]=await newQuestion()
+  const [dismissedCase,dismissedReport]=await newQuestion(guest,leader)
+  await signIn(a,other,otherSession)
+  await a.query('select public.read_moderation_evidence($1,$2)',[findingCase,findingReport])
+  await closeCase(a,findingCase,await revisionFor(a,findingCase),'resolve')
+  const linkedWarning=await administer(a,leader,'warn',currentAccount,null,findingCase)
+  await as(a,leader)
+  const linkedAppeal=await submit(a,linkedWarning)
+  await signIn(a,superUser,backup)
+  await signIn(b,other,otherSession)
+  const findingRevision=await revisionFor(a,findingCase)
+  const protectedCaseDenial={code:'42501',message:'A protected case requires Super Administrator review.'}
+  let protectedFinding
+  await race('Phase 7A protected finding before unlinked account suspension',
+    async()=>{protectedFinding=await confirm(a,findingCase,findingRevision)},
+    ()=>administer(b,leader,'suspend',currentAccount),outcome=>assert.match(outcome.error?.message??'',/protected case/))
+  await signIn(a,other,otherSession)
+  await assert.rejects(administer(a,leader,'suspend',currentAccount,null,alternativeCase),protectedCaseDenial)
+  await assert.rejects(administer(a,leader,'suspend',currentAccount,null,findingCase),protectedCaseDenial)
+  assert.ok(await administer(a,leader,'warn',currentAccount,null,alternativeCase))
+  await signIn(a,invited,refreshed)
+  assert.equal((await appealRow(a,linkedAppeal)).protected,true)
+  await assert.rejects(decide(a,linkedAppeal,(await appealRow(a,linkedAppeal)).revision,'deny'),denied)
+  await as(a,leader)
+  assert.deepEqual(await noticeFor(protectedFinding),{kind:'thread',id:findingQuestion,label:'Synthetic question'})
+  assert.doesNotMatch(JSON.stringify(await me(a)),/Confidential|reporter|actor_id|evidence_report/)
+  const findingWithdrawal=await submit(a,protectedFinding)
+  await signIn(a,superUser,backup)
+  await decide(a,findingWithdrawal,(await appealRow(a,findingWithdrawal)).revision,'accept')
+  await signIn(a,invited,refreshed)
+  assert.equal((await appealRow(a,linkedAppeal)).protected,false)
+  await decide(a,linkedAppeal,(await appealRow(a,linkedAppeal)).revision,'deny')
+
+  // A later protected outcome can follow a legitimately serialized sanction.
+  await signIn(a,other,otherSession)
+  const guestAccount=(await state(a,guest)).restrictions.account.decision
+  await signIn(b,superUser,backup)
+  await b.query('select public.read_moderation_evidence($1,$2)',[dismissedCase,dismissedReport])
+  const dismissedRevision=await revisionFor(b,dismissedCase)
+  let independentSuspension
+  await race('Phase 7A account suspension before protected case outcome',
+    async()=>{independentSuspension=await administer(a,guest,'suspend',guestAccount)},
+    ()=>closeCase(b,dismissedCase,dismissedRevision,'dismiss'),outcome=>assert.equal(outcome.error,undefined))
+  await signIn(a,other,otherSession)
+  const lifted=await administer(a,guest,'reinstate',independentSuspension)
+  await assert.rejects(administer(a,guest,'suspend',lifted,null,dismissedCase),protectedCaseDenial)
+  await assert.rejects(administer(a,guest,'suspend',lifted),protectedCaseDenial)
   await owner(a)
   console.log('PASS Phase 7A stale sessions, Storage and direct access, durable notices, findings, protected and stale appeals, reinstatement and preservation')
 }

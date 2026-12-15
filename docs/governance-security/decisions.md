@@ -93,6 +93,12 @@ Notifications are durable private records attached to the originating decision. 
 
 One appeal per eligible adverse decision is available while its effect remains current. The prototype has no fixed appeal deadline or attachment upload. A student can provide a bounded evidence note and reference their own genuinely related report. An ordinary original decision-maker cannot adjudicate when an independent ordinary administrator is available. Only the Super Administrator can reverse a protected decision. Existing module reversal rules still apply, including current Marketplace restoration prerequisites. Stale appeals can be recorded as superseded without changing the current state. Approval of appeal time limits, evidence retention and expanded continuity remains outstanding.
 
+### Phase 7A targeted review
+
+An account suspension affects every module. While a protected closed outcome or a current, unwithdrawn protected finding applies to the student, an ordinary administrator cannot impose a new account suspension through any case reference. This includes standalone actions until an owner-approved policy can distinguish unrelated grounds for account-wide suspension. Independent warnings and eligible reinstatements remain available where they do not act on a protected case or account decision. Case outcomes and finding changes serialize with this check.
+
+An authorized ordinary administrator may perform preliminary review on a protected appeal. Only the Super Administrator can terminally adjudicate it. Ordinary independent reviewer requirements remain in force.
+
 ## Owner decisions still required
 
 - Approve the protected action boundaries in the table, including treatment of protected reinstatements and new independent matters. No ordinary emergency override is proposed.

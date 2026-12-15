@@ -105,6 +105,7 @@ After Phase 6, replay the following in order:
 1. `20261214002500_student_suspension_and_session_guards.sql`
 2. `20261214002600_student_governance_history_and_notices.sql`
 3. `20261214002700_student_appeals_and_restricted_access.sql`
+4. `20261214002800_student_governance_review_corrections.sql`
 
 Migration 027 registers a database-specific PostgREST pre-request function and reloads the configuration. Check the existing database and managed PostgREST configuration beforehand. A conflicting catalog hook stops installation so an approved combined configuration can preserve existing checks. Verify the effective hook through real Data API requests in an isolated cutover rehearsal. The hook covers the Data API, while Storage and Realtime require their own RLS verification. Check private bucket visibility, previously issued bearer links, and any Realtime publications or externally maintained routes before enabling suspensions. [Supabase API security documentation](https://supabase.com/docs/guides/api/securing-your-api)
 
@@ -118,7 +119,10 @@ Phase 7B can use these backend contracts:
 | Administrator | `decide_student_account`, `confirm_student_case_violation` | Reasoned actions use the current account decision ID or case revision. Supply an internal reason and a separate student explanation. |
 | Administrator | `decide_forum_participation`, `marketplace_selling_decision` | Existing contracts remain available. The overloads accept an explicit student-facing explanation. |
 | Administrator | `campuslink_admin_student_appeals`, `decide_student_appeal` | Filter appeals by student and status. Review and terminal decisions use the current appeal revision. An accepted appeal invokes the applicable reversal and records its audit ID. |
+| Signed-in account | `campuslink_account_context` | A suspended verified student returns `category: student`, `state: suspended`, and null authority. Unavailable identities retain their unavailable state. Only active students qualify for ordinary participation. |
 | Verified student, including suspended | `read_my_student_governance`, `list_my_student_appeals`, `submit_student_appeal` | Read own notices, restrictions and appeals. Submit against an eligible own decision using an explanation, an optional evidence note and an optional own report from the same investigation. |
 | Eligible student | `list_my_governance_reports` | Return the current status of each own report without a case identifier, respondent identity or investigation details. |
 
-Mutations return `42501` for unauthorized requests, `PT409` for stale or already-used decisions, and existing module-specific errors when an authorized reversal is ineligible. The current account-context route keeps its existing unavailable state for suspended student sessions until Phase 7B routes them to self-service.
+Mutations return `42501` for unauthorized requests, `PT409` for stale or already-used decisions, and existing module-specific errors when an authorized reversal is ineligible. Phase 7B must explicitly route the new suspended-student context to self-service. The current client fails closed on the new state.
+
+Each notice may include `affected_content` with an `id`, a `kind` (`listing`, `thread` or `reply`) and a `label` for the recipient's own identifiable content. Labels show the current listing or thread title or a short excerpt of the recipient's reply. Missing or unrelated content returns `null`. The reference does not grant access to an underlying content route or expose investigation evidence. The appeal queue's `protected` field covers direct protection and applicable linked case protection. A protected appeal may be marked `under_review` by an authorized ordinary administrator. Acceptance, denial and supersession require the Super Administrator.
