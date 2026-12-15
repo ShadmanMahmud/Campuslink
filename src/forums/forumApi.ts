@@ -8,11 +8,13 @@ const moduleRecord = { moduleCode: text, moduleName: text }
 const question = object({
   ...moduleRecord, id: questionId, title: text, body: text, author: text, date: timestamp, editedAt: nullable(timestamp),
   archivedAt: nullable(timestamp), replyCount: integer, canEdit: boolean, version,
+  lockedAt: optional(nullable(timestamp)), removedAt: optional(nullable(timestamp)), own: optional(boolean), canReply: optional(boolean),
   ownReply: optional(replyId), ownReplyExcerpt: optional(text), ownReplyDate: optional(timestamp),
 })
 const reply = object({
   id: replyId, parentId: nullable(replyId), ordinal: version, author: text, date: timestamp, editedAt: nullable(timestamp),
-  body: text, canEdit: boolean, version,
+  body: text, canEdit: boolean, version, own: optional(boolean),
+  hiddenAt: optional(nullable(timestamp)), removedAt: optional(nullable(timestamp)),
 })
 const questionDetail = nullable(object({
   question, replies: array(reply), focused: nullable(reply),
@@ -50,6 +52,13 @@ export function saveForumReply(question: string, key: string, body: string, pare
 }
 export const archiveForumQuestion = (key: string, expected: number, reason: string) =>
   eventRpc('write_academic_forum', { p_action: 'archive', p_question: questionId(key), p_expected_version: expected, p_body: reason }, questionId)
+
+export const removeForumContent = (question: string, expected: number, reply?:string) =>
+  eventRpc('write_academic_forum', {p_action:reply?'remove_reply':'remove_thread',
+    p_question:questionId(question),p_reply:reply?replyId(reply):null,p_expected_version:expected}, text)
+
+export const forumSafety = (signal:AbortSignal) => eventRpc('forum_safety_status',{},
+  object({restricted:boolean,expires_at:nullable(timestamp)}),signal)
 
 export function forumError(cause: unknown) {
   const code = cause && typeof cause === 'object' && 'code' in cause ? cause.code : ''

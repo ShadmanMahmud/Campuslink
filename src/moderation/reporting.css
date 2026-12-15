@@ -1,0 +1,16 @@
+.report-dialog { width:min(100% - 24px, 480px); max-height:90dvh; overflow:auto; }
+.report-dialog .cl-confirmation-content { box-sizing:border-box; }
+.report-dialog header { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.report-dialog h2 { margin:0; font-size:20px; }
+.report-dialog form { display:grid; gap:12px; }
+.report-dialog blockquote { margin:0; color:var(--cl-text-secondary); overflow-wrap:anywhere; }
+.report-dialog summary { cursor:pointer; padding-block:8px; }
+.report-message-selection { display:grid; gap:4px; max-height:190px; overflow:auto; }
+.report-message-selection label { display:flex; align-items:start; gap:8px; padding:6px; overflow-wrap:anywhere; }
+.report-message-selection input { flex:none; }
+@media (pointer:coarse) {
+  .report-dialog summary,.report-message-selection label { min-height:44px; }
+}
+@media (max-width:40rem) {
+  .report-dialog.cl-confirmation { width:100%; max-width:none; }
+}

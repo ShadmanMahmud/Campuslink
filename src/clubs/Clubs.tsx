@@ -37,6 +37,7 @@ const AdminEventReviews = lazy(() => import('./events/AdminEventReviews'))
 const VenueAlternativePage = lazy(() => import('./events/VenueAlternativePage'))
 const AdminEventVenues = lazy(() => import('./events/AdminEventVenues'))
 const AdminInspection = lazy(() => import('../admin/AdminInspection'))
+const ReportsModeration = lazy(() => import('../admin/ReportsModeration'))
 const UniversityAnnouncements = lazy(() => import('../announcements/UniversityAnnouncements'))
 const Messaging = lazy(() => import('../messaging/Messaging'))
 const AcademicForums = lazy(() => import('../forums/AcademicForums'))
@@ -83,6 +84,7 @@ function ClubsContent({ userId, managementPreviews }: { userId: string; manageme
         <Route path="admin/students/*" element={administratorView(<AdminInspection kind="students" />)} />
         <Route path="admin/marketplace/*" element={administratorView(<AdminInspection kind="marketplace" />)} />
         <Route path="admin/audit/*" element={administratorView(<AdminInspection kind="audit" />)} />
+        <Route path="admin/reports/*" element={administratorView(<ReportsModeration />)} />
         <Route path="admin/university-announcements/*" element={administratorView(<UniversityAnnouncements admin />)} />
         <Route path="admin/messages" element={administratorView(<Messaging scope="administrator" userId={userId} />)} />
         <Route path="admin/academic-forums/*" element={administratorView(<AcademicForums userId={userId} admin />)} />

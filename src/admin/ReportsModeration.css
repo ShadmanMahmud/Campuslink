@@ -1,0 +1,30 @@
+.rm-page { width:min(100%, 980px); margin-inline:auto; padding:16px; }
+.rm-heading,.rm-actions,.rm-counts { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.rm-heading { justify-content:space-between; margin-block:8px 12px; }
+.rm-heading h1 { margin:0; font-size:26px; }
+.rm-heading p { margin:4px 0 0; }
+.rm-case-heading > div { flex:1; min-width:0; }
+.rm-tabs button { border:0; background:transparent; color:var(--cl-text-secondary); cursor:pointer; }
+.rm-tabs button[aria-current="page"] { background:var(--cl-selected); color:var(--cl-link); font-weight:700; }
+.rm-tabs button:hover { background:var(--cl-hover); }
+.rm-counts,.rm-records,.rm-timeline { list-style:none; padding:0; }
+.rm-counts { margin:0 0 12px; }
+.rm-filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr)); gap:10px; align-items:end; margin-block:12px; }
+.rm-records,.rm-evidence,.rm-timeline { display:grid; gap:8px; }
+.rm-records a { display:flex; justify-content:space-between; gap:12px; align-items:start; border-radius:8px; padding:12px; background:var(--cl-surface); color:inherit; text-decoration:none; }
+.rm-records a:hover { background:var(--cl-surface-subtle,var(--cl-surface)); text-decoration:none; }
+.rm-records :is(strong,small),.rm-timeline small { display:block; overflow-wrap:anywhere; }
+.rm-page small { color:var(--cl-text-secondary); }
+.rm-panel { display:grid; gap:8px; padding:16px; border-radius:8px; background:var(--cl-surface); margin-block:10px; overflow-wrap:anywhere; }
+.rm-panel :is(h2,h3,h4,p,ol,ul) { margin:0; }
+.rm-panel h2 { font-size:20px; }
+.rm-panel h3 { font-size:18px; }
+.rm-snapshot { display:grid; gap:4px; }
+.rm-snapshot p,.rm-timeline p { white-space:pre-wrap; }
+.rm-photos { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr)); gap:8px; }
+.rm-photos .listing-photo { height:160px; }
+.rm-back { display:inline-flex; gap:6px; align-items:center; padding-block:6px; }
+.rm-timeline { gap:12px; }
+.rm-timeline li:target { outline:2px solid var(--cl-focus); outline-offset:3px; }
+@media (max-width:40rem) { .rm-page { padding:12px; } .rm-panel { padding:12px; } }
+@media (pointer:coarse) { .rm-back { min-height:44px; } }

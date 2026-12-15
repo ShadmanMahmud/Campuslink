@@ -14,6 +14,8 @@ import { useConfirmation } from '../ui/useConfirmation'
 import ListingPhoto from '../marketplace/ListingPhoto'
 import { formatPrice } from '../marketplace/listing'
 import { safePhotoPaths } from '../marketplace/marketplaceApi'
+import ContentReportDialog from '../moderation/ContentReportDialog'
+import type { ReportTarget } from '../moderation/reportingModel'
 import { inbox, messageChanged, messagesRpc, openMessage, useMessageRevision, type History, type Message, type Recipient, type Report, type Scope, type Thread } from './messagingApi'
 import './messaging.css'
 
@@ -120,6 +122,7 @@ function Conversation({ id, scope, clubId, userId, back }: { id: string; scope: 
   const [reply, setReply] = useState<Message>()
   const [edit, setEdit] = useState<Message>()
   const [report, setReport] = useState<Message>()
+  const [marketplaceReport,setMarketplaceReport]=useState<ReportTarget>()
   const [sending, setSending] = useState(false)
   const [notice, setNotice] = useState('')
   const [problem, setProblem] = useState('')
@@ -210,8 +213,14 @@ function Conversation({ id, scope, clubId, userId, back }: { id: string; scope: 
     finally { setSending(false) }
   }
   function actions(message: Message): ContextAction[] {
-    if (message.removed) return []
     const options: ContextAction[] = []
+    if (scope==='student' && data?.thread.kind==='marketplace' && !message.own) {
+      options.push({label:'Report message',icon:<Flag size={16}/>,run:()=>setMarketplaceReport({
+        kind:'message',scope:id,item:message.id,revision:String(message.version),excerpt:message.body,
+        messages:messages?.filter(row=>row.id!==message.id&&!row.removed),
+      })})
+    }
+    if (message.removed) return options
     if (data?.can_write) options.push({label:'Reply',icon:<Reply size={16} />,run:()=>{setEdit(undefined);setReply(message)}})
     if (data?.can_write && message.own) options.push(
       {label:'Edit',icon:<Pencil size={16} />,run:()=>{setReply(undefined);setEdit(message);setDraft(message.body??'')}},
@@ -220,7 +229,7 @@ function Conversation({ id, scope, clubId, userId, back }: { id: string; scope: 
     if (!message.own && data?.can_moderate && data.can_write) options.push(
       {label:'Remove message',icon:<Trash2 size={16} />,destructive:true,run:()=>void confirmRemoval(message,true)},
     )
-    if (!message.own && scope==='student' && data?.thread.kind!=='group') options.push(
+    if (!message.own && scope==='student' && data?.thread.kind!=='group' && data?.thread.kind!=='marketplace') options.push(
       {label:'Report message',icon:<Flag size={16} />,run:()=>setReport(message)},
     )
     return options
@@ -242,6 +251,12 @@ function Conversation({ id, scope, clubId, userId, back }: { id: string; scope: 
   return <section className="cm-conversation" aria-label={thread.name}>
     <header className="cm-conversation-header">{goBack}<ThreadAvatar thread={thread} userId={userId} /><div><h2>{thread.name}</h2><small>{labels[thread.kind]}</small></div>
       {thread.kind==='group' && <ContextMenu label="Club conversation actions" actions={[{label:'Open club',to:'/clubs/'+thread.subject}]} />}
+      {scope==='student' && thread.kind==='marketplace' && <ContextMenu label="Marketplace conversation actions" actions={[
+        {label:'Report conversation',icon:<Flag size={16}/>,run:()=>setMarketplaceReport({
+          kind:'conversation',scope:id,excerpt:thread.context,messages:messages?.filter(row=>!row.removed),
+        })},
+        ...(thread.seller!==userId ? [{label:'Report listing',run:()=>setMarketplaceReport({kind:'listing',scope:thread.subject,excerpt:thread.context})}] : []),
+      ]}/>}
     </header>
     {thread.kind==='marketplace' && <div className="cm-context">
       {thread.seller && thread.cover_path && safePhotoPaths(thread.seller,[thread.cover_path]).length>0 && <ListingPhoto path={thread.cover_path} alt="" />}
@@ -287,7 +302,8 @@ function Conversation({ id, scope, clubId, userId, back }: { id: string; scope: 
       {problem && <small role="alert">{problem}</small>}{(sending || notice) && <small role="status">{sending?'Sending…':notice}</small>}
     </form> : <p className="cm-read-only">This conversation is read-only.</p>}
     {dialog.dialog}
-    {report && <ReportDialog message={report} marketplace={thread.kind==='marketplace'} close={()=>setReport(undefined)} submit={(reason, explanation)=>mutate('report',{p_id:report.id,p_body:reason,p_explanation:explanation})} />}
+    {report && <ReportDialog message={report} close={()=>setReport(undefined)} submit={(reason, explanation)=>mutate('report',{p_id:report.id,p_body:reason,p_explanation:explanation})} />}
+    {marketplaceReport && <ContentReportDialog target={marketplaceReport} close={()=>setMarketplaceReport(undefined)}/>}
   </section>
 }
 
@@ -334,7 +350,7 @@ function OfficialCompose({ close, open }: { close:()=>void;open:(id:string)=>voi
     <div className="cl-confirmation-actions"><ActionButton onClick={close}>Cancel</ActionButton><ActionButton type="submit" variant="primary" disabled={!target||!draft.trim()||busy}>{busy?'Sending…':'Send'}</ActionButton></div>
   </form></MessageDialog>
 }
-function ReportDialog({ message,marketplace,close,submit }: { message:Message; marketplace:boolean; close:()=>void; submit:(reason:string,explanation:string)=>Promise<unknown> }) {
+function ReportDialog({ message,close,submit }: { message:Message; close:()=>void; submit:(reason:string,explanation:string)=>Promise<unknown> }) {
   const [status,setStatus]=useState<'idle'|'busy'|'error'|'done'>('idle')
   const [reason,setReason]=useState('')
   const [explanation,setExplanation]=useState('')
@@ -347,8 +363,7 @@ function ReportDialog({ message,marketplace,close,submit }: { message:Message; m
   return <MessageDialog close={close} title="Report message">{status==='done' ? <p role="status">Report submitted.</p> : <form onSubmit={event=>void send(event)}>
     <blockquote>{message.body}</blockquote>
     <label className="cl-field">Reason<select required value={reason} onChange={event=>setReason(event.target.value)}>
-      <option value="">Choose a reason</option>{['Harassment','Unwanted contact','Scam or impersonation','Other harmful content',
-        ...(marketplace?['Unsafe Meetup Arrangement','Suspicious Payment Request']:[])].map(value=><option key={value}>{value}</option>)}</select></label>
+      <option value="">Choose a reason</option>{['Harassment','Unwanted contact','Scam or impersonation','Other harmful content'].map(value=><option key={value}>{value}</option>)}</select></label>
     <label className="cl-field">Explanation (optional)<textarea value={explanation} maxLength={2000} onChange={event=>setExplanation(event.target.value)} /></label>
     {status==='error' && <p role="alert">Could not submit the report.</p>}
     <div className="cl-confirmation-actions"><ActionButton onClick={close}>Cancel</ActionButton><ActionButton type="submit" variant="primary" disabled={status==='busy'||!reason}>Submit report</ActionButton></div>
@@ -362,6 +377,7 @@ function MessageReports() {
   const load=useCallback((signal:AbortSignal)=>messagesRpc<Report[]>('campuslink_message_reports',{p_search:search,p_offset:page*30},signal),[search,page])
   const read=useAsyncLoad(load,'Could not load reports.',revision,160)
   return <section className="cm-reports"><header><h2>Message Reports</h2><CompactSearch label="Search report reasons" change={value=>{setSearch(value);setPage(0)}} value={search} /></header>
+    <p><Link to="/clubs/admin/reports?module=marketplace">Marketplace reports and investigations</Link></p>
     {!read && <ResultState kind="loading">Loading reports…</ResultState>}
     {read?.error && <ResultState kind="error" retry={()=>refresh(value=>value+1)}>{read.error}</ResultState>}
     {read?.data?.length===0 && <ResultState kind="empty">No reports found.</ResultState>}

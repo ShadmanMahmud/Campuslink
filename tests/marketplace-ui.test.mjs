@@ -35,6 +35,7 @@ globalThis.__market={
  photos:{async download(){return {data:new File(['jpeg'],'book.jpg',{type:'image/jpeg'}),error:null}}}
 }
 const compile=frontendLoader({
+ '/messaging/messagingApi.ts':'export async function messagesRpc(name,args){return globalThis.__marketReport(name,args)}',
  '/messaging/MessageAction.tsx':'export default function MessageAction(){return null}',
  '/photos/identityPhotoApi.ts':'export const showMarketplacePeerAvatars=true;export const readMarketplacePeerAvatar=globalThis.__market.readPeer',
  '/marketplace/marketplaceApi.ts':`const api=globalThis.__market;export const {searchDelay,browseListings,getMarketplaceSellers,getSeller,suggestListingTitles,safePhotoPaths,getListing,updateListing,createListing,listingAction,meetupLocations,sellingNotice,photos}=api`,
@@ -161,6 +162,17 @@ await settle()
 assert.deepEqual(calls.filter(c=>c[0]==='update').at(-1)[3],{meetup_location_id:null,
   meetup_other:'Synthetic public campus entrance',meetup_instructions:null,meetup_acknowledged:true,meetup_custom_declared:true})
 listing={...row,historical_snapshot:true,trade_open:false,status:'Sold'};await mount('/marketplace/'+id,'buyer');assert.match(host.textContent,/retained when your conversation opened/)
+let reportCall
+globalThis.__marketReport=async(name,args)=>{reportCall={name,args};throw {code:'PT409',message:'You already reported this content.'}}
+await click(button('Report listing'))
+await value(host.querySelector('dialog select'),'Suspicious Payment Request')
+await value(host.querySelector('dialog textarea'),'Synthetic explanation')
+await act(async()=>host.querySelector('dialog form').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true})));await settle()
+assert.equal(reportCall.name,'submit_moderation_report')
+assert.equal(reportCall.args.p_kind,'listing')
+assert.equal(reportCall.args.p_scope,id)
+assert.equal(reportCall.args.p_reason,'Suspicious Payment Request')
+assert.match(host.querySelector('dialog [role=alert]').textContent,/already reported/)
 await act(async()=>root.unmount());await window.happyDOM.abort()
 // Real API code against a transport mock: preserve seller projection and owner filters.
 let verified=true;const queryCalls=[]

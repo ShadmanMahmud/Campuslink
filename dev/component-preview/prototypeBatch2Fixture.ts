@@ -1,6 +1,9 @@
 import type { Message, Thread } from '../../src/messaging/messagingApi'
 
 export const batchListingId = '18200000-0000-4000-8000-000000000021'
+const moderationCase = '18200000-0000-4000-8000-000000000022'
+const moderationReport = '18200000-0000-4000-8000-000000000023'
+const forumQuestion = '18200000-0000-4000-8000-000000000024'
 export const batchPrivateId = '18200000-0000-4000-8000-000000000001'
 const adminThread = '18200000-0000-4000-8000-000000000002'
 const otherThread = '18200000-0000-4000-8000-000000000003'
@@ -16,6 +19,8 @@ export function batch2Path(params:URLSearchParams,club:string) {
     'admin-student':'/clubs/admin/students/'+studentId,'admin-new-seller':'/clubs/admin/students/'+otherThread,
     'admin-marketplace':'/clubs/admin/marketplace/'+batchListingId,
     'admin-marketplace-remediation':'/clubs/admin/marketplace/'+batchListingId,
+    'admin-cases':'/clubs/admin/reports','admin-investigation':'/clubs/admin/reports/'+moderationCase,
+    'forum-report':'/academic-forums/question/'+forumQuestion,
     'admin-audit':'/clubs/admin/audit','announcement-editor':'/clubs/admin/university-announcements/new',
     busy:'/',quiet:'/',
   }
@@ -28,6 +33,7 @@ export function batch2Responses(params:URLSearchParams,club:string,actor:string)
   const active=['member','members','group','busy'].includes(surface??'')
   const moderator=/^admin-|^announcement-editor$/.test(surface??'')
   let newSellerReason=''
+  let caseStatus='pending'
   const group:Thread={id:club,kind:'group',subject:club,name:'Campus Hiking Club',context:'Campus Hiking Club',activity:moment(5),latest:'The route map is ready for Saturday.',unread:true}
   const privateThread:Thread={id:batchPrivateId,kind:'marketplace',subject:batchListingId,name:'Maya Chen',context:'Scientific calculator',listing_status:'Available',
     price:55,seller:studentId,cover_path:studentId+'/calculator.png',activity:moment(22),latest:'I can bring it to the library tomorrow.',unread:true}
@@ -57,10 +63,37 @@ export function batch2Responses(params:URLSearchParams,club:string,actor:string)
     {id:adminThread,name:'Ravi Lim',student_id:null,course:null,account_state:'unverified',can_message:false},
   ]
   const contact={id:studentId,name:'Nadia Lim',role:'Club Leader',can_message:true}
+  const caseRow={id:moderationCase,title:'Scientific calculator',status:caseStatus,target_kind:'message',
+    updated_at:moment(20),created_at:moment(22),student:'Maya Chen',report_count:1,reviewer_name:null}
+  const question={id:forumQuestion,title:'Understanding the chain rule',moduleCode:'MATH-101',moduleName:'Calculus',
+    body:'Can someone explain how to choose the inner function when taking a derivative?',author:'Maya Chen',
+    date:moment(180),editedAt:null,archivedAt:null,replyCount:0,canEdit:false,own:false,canReply:true,version:1}
   const ok=(data:unknown)=>({data,error:null})
   const err=(code:string)=>({data:null,error:{code}})
   return (name:string,args:Record<string,unknown>)=>{
     switch(name) {
+      case 'list_moderation_cases':return moderator?ok({cases:[{...caseRow,status:caseStatus}].filter(row=>
+        !args.p_status||row.status===args.p_status),counts:{[caseStatus]:1},reviewers:[]}):err('42501')
+      case 'read_moderation_case':return moderator&&args.p_case===moderationCase?ok({
+        id:moderationCase,kind:'message',title:caseRow.title,status:caseStatus,revision:moderationCase,
+        report_count:1,student:'Maya Chen',student_id:studentId,protected:false,can_override:false,target:'4',scope:batchListingId,
+        reports:[{id:moderationReport,reason:'Suspicious Payment Request',recorded_at:moment(22),has_snapshot:true}],
+        related:[],decisions:[],current:{version:2,removed:'deleted'},forum_participation:null,
+      }):err('42501')
+      case 'read_moderation_evidence':return moderator&&args.p_case===moderationCase&&args.p_report===moderationReport?ok({
+        reason:'Suspicious Payment Request',date:moment(22),explanation:'The seller asked me to transfer a deposit before seeing the item.',
+        captured:null,listing:{title:'Scientific calculator',description:'Working calculator with a protective case.',status:'Available'},
+        conversation:{message:{id:'4',version:1,body:'Could you transfer a deposit before we meet?'},support:[
+          {id:'3',version:1,body:'I can inspect it when we meet on campus.'}]},image_paths:[],seller:studentId,
+      }):err('42501')
+      case 'decide_moderation_case':
+        if(!moderator||args.p_case!==moderationCase) return err('42501')
+        caseStatus=args.p_action==='dismiss'?'dismissed':args.p_action==='resolve'?'resolved':'under_review'
+        return ok(moderationCase)
+      case 'submit_moderation_report':return moderator?err('42501'):ok(moderationReport)
+      case 'forum_safety_status':return moderator?err('42501'):ok({restricted:false,expires_at:null})
+      case 'read_academic_question':return args.p_id===forumQuestion?ok({question,replies:[],focused:null,archive:null}):err('42501')
+      case 'list_academic_modules':return surface==='forum-report'?ok([{moduleCode:question.moduleCode,moduleName:question.moduleName}]):undefined
       case 'campuslink_student_domains':return ok(['sd.taylors.edu.my'])
       case 'get_my_clubs_admin_status':return ok(moderator)
       case 'campuslink_admin_students':return moderator?ok(students.filter(row=>!args.p_id || row.id===args.p_id)
@@ -151,7 +184,7 @@ export function batch2Responses(params:URLSearchParams,club:string,actor:string)
           title:'November field briefing',status:'cancelled',essential_only:true,historical_details_unavailable:true},
       }]):undefined
       case 'discover_club_events':return quiet?ok([]):undefined
-      case 'list_academic_questions':return quiet?ok([]):undefined
+      case 'list_academic_questions':return surface==='forum-report'?ok([question]):quiet?ok([]):undefined
       default:return undefined
     }
   }

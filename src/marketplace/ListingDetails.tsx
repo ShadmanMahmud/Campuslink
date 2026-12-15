@@ -3,7 +3,7 @@ import ListingMenu from './ListingMenu'
 import { useCallback, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { IconButton } from '../ui/CompactControls'
-import { ResultState } from '../ui/InteractionControls'
+import { ActionButton, ResultState } from '../ui/InteractionControls'
 import { useParams } from 'react-router-dom'
 import ListingPhoto from './ListingPhoto'
 import { ListingAvailability, ListingSeller, ListingStatus, MarketplaceBack } from './ListingPresentation'
@@ -13,6 +13,7 @@ import useMarketplaceLoad from './useMarketplaceLoad'
 import { readMarketplacePeerAvatar, showMarketplacePeerAvatars } from '../photos/identityPhotoApi'
 import usePeerAvatarLoad from '../photos/usePeerAvatarLoad'
 import usePhotoUrl from '../photos/usePhotoUrl'
+import ContentReportDialog from '../moderation/ContentReportDialog'
 
 export default function ListingDetails({ userId }: { userId: string }) {
   const { listingId = '' } = useParams()
@@ -23,6 +24,7 @@ export default function ListingDetails({ userId }: { userId: string }) {
     return { listing, seller }
   }, [listingId])
   const [revision, setRevision] = useState(0)
+  const [reporting,setReporting] = useState(false)
   const result = useMarketplaceLoad(load, 'Could not load this listing. Please try again.', revision)
   const loadAvatar = useCallback((signal: AbortSignal) => readMarketplacePeerAvatar(listingId, signal), [listingId])
   const isPeer = Boolean(result?.data && result.data.listing.seller_id !== userId)
@@ -67,9 +69,12 @@ export default function ListingDetails({ userId }: { userId: string }) {
             <h2>Seller</h2>
             <ListingSeller name={seller?.fullName} university={seller?.university} photoSrc={sellerPhoto} />
             {listing.seller_id !== userId && listing.status === 'Available' && listing.trade_open===true && <MessageAction kind="marketplace" subject={listing.id} label="Message seller" />}
+            {listing.seller_id !== userId && <ActionButton variant="ghost" onClick={()=>setReporting(true)}>Report listing</ActionButton>}
           </section>
         </div>
       </article>
+      {reporting && <ContentReportDialog target={{kind:'listing',scope:listing.id,revision:listing.listing_revision,excerpt:listing.title}}
+        close={()=>setReporting(false)}/>}
     </>
   )
 }

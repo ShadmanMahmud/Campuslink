@@ -71,6 +71,14 @@ Sold listings retain their details and photographs without owner edits. Owners c
 
 Any wider retrospective evidence access, named-location approval, legacy transition deadline and retention or disposal policy still needs an owner decision. Listing-level reporting, message evidence snapshots and centralized investigations remain Phase 6 work.
 
+## Phase 6 case and evidence boundaries
+
+Case grouping uses the exact target and reported student. Related cases remain linked through the same listing or Forum thread and through the reported student. A protected outcome stays on its canonical case, including when another report arrives. This phase exposes no manual merge or reassignment operation. An authorized Super Administrator can reopen a protected case through a linked decision.
+
+The initial operational report limit is five submissions in a rolling hour and fifteen in a rolling day per student. An exact target can be reported once per reporter. These limits affect submission only. Case outcomes and warnings require independent administrative decisions. Review these thresholds and whether to permit supplemental submissions before hosted rollout.
+
+Supporting evidence is captured content and up to five specifically selected Marketplace messages from the same authorized conversation. The investigation never fetches a new historical conversation transcript and cannot infer what changed in reports that predate snapshots. Arbitrary attachment uploads, general private-message discovery, a longer evidence retention/disposal policy, and published named campus locations remain pending separate approval. An active protected outcome requires Super Administrator review before alternative Forum participation or Marketplace seller actions affecting the protected subject can proceed. Warnings are confidential administrative records at this stage. Notifications, suspensions, appeals and student-facing case status belong to Phase 7.
+
 ## Owner decisions still required
 
 - Approve the protected action boundaries in the table, including treatment of protected reinstatements and new independent matters. No ordinary emergency override is proposed.

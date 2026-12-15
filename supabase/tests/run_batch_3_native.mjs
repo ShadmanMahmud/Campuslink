@@ -8,6 +8,7 @@ import { authorizationCatalog, verifyAuthorizationCatalog, exercisePhase2Review 
 import { exercisePhase3 } from './phase3_administrator_native.mjs'
 import { verifyMarketplaceReview } from './marketplace_review_native.mjs'
 import { verifyMarketplaceFinal } from './marketplace_final_native.mjs'
+import { verifyModerationNative } from './phase6_moderation_native.mjs'
 
 // Pass the local module entry for the optional embedded-postgres package.
 if (!process.argv[2]) throw Error('Provide the local embedded-postgres entry path.')
@@ -548,6 +549,11 @@ try {
           other,otherSession,superUser,backup,item,saleThread})
         await install(a,'20261214002000')
         await verifyMarketplaceFinal({a,b,observer,as,owner,signIn,race,leader,guest,other,otherSession,superUser,backup})
+        if (process.argv.includes('--phase6')) {
+          for (const migration of ['20261214002100','20261214002200','20261214002300']) await install(a,migration)
+          console.log('PASS Phase 6 ordered migration replay')
+          await verifyModerationNative({a,b,as,owner,signIn,race,send,leader,guest,officer,other,otherSession,invited,refreshed,superUser,backup})
+        }
       }
     }
   } else {

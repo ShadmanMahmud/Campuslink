@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react'
-import { ArrowDownUp, ArrowLeft, BookOpen, ListFilter, MessageCircle, Plus, RefreshCw } from 'lucide-react'
+import { ArrowDownUp, ArrowLeft, BookOpen, Flag, ListFilter, MessageCircle, Plus, RefreshCw } from 'lucide-react'
 import { Link, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { CompactPages, CompactSearch, CompactToolbar, IconButton } from '../ui/CompactControls'
 import { ContextMenu } from '../ui/ContextMenu'
@@ -9,10 +9,12 @@ import { useConfirmation } from '../ui/useConfirmation'
 import { VisualAvatar } from '../ui/VisualMedia'
 import useAsyncLoad from '../lib/useAsyncLoad'
 import useClubRefresh from '../clubs/useClubRefresh'
-import { archiveForumQuestion, forumError, forumPageSize, listForumModules, listForumQuestions, readForumQuestion,
+import { archiveForumQuestion, forumError, forumPageSize, forumSafety, listForumModules, listForumQuestions, readForumQuestion, removeForumContent,
   replyId, replyPageSize, saveForumQuestion, saveForumReply, type ForumFilters, type ForumQuestion, type ForumReply } from './forumApi'
 import { normalizeDraft, normalizeModuleCode, questionFields, threadOrder, type Draft } from './forumModel'
 import './academic-forums.css'
+import ContentReportDialog from '../moderation/ContentReportDialog'
+import type { ReportTarget } from '../moderation/reportingModel'
 
 const studentPath = '/academic-forums'
 const administratorPath = '/clubs/admin/academic-forums'
@@ -77,6 +79,8 @@ function ForumFeed({ admin, base }: ForumScope) {
   },[admin,tab,search,code,course,status,sort,page])
   const loadModules = useCallback((signal: AbortSignal) => listForumModules(admin,signal),[admin])
   const data = useAsyncLoad(load,'Could not load questions.',revision,180,forumError)
+  const loadSafety=useCallback((signal:AbortSignal)=>admin?Promise.resolve(null):forumSafety(signal),[admin])
+  const safety=useAsyncLoad(loadSafety,'Could not check Forum participation.',revision)
   const modules = useAsyncLoad(loadModules,'Could not load module suggestions.',revision)
   const topics = modules?.data ?? []
   const codes = [...new Set(topics.map(module => module.moduleCode))]
@@ -93,8 +97,9 @@ function ForumFeed({ admin, base }: ForumScope) {
   const filtersApplied = Boolean(code || course || status !== 'all')
   return <>
     <header className="academic-heading"><h1>{admin ? 'Academic Forum Moderation' : 'Academic Forums'}</h1>
-      {!admin && <Link className="cl-button" data-variant="primary" to={base + '/new'}><Plus size={16} aria-hidden="true" />New question</Link>}
+      {!admin && !safety?.data?.restricted && <Link className="cl-button" data-variant="primary" to={base + '/new'}><Plus size={16} aria-hidden="true" />New question</Link>}
     </header>
+    {safety?.data?.restricted && <p role="status">Forum participation is restricted{safety.data.expires_at ? <> until <DateStamp date={safety.data.expires_at} relative={false}/></> : ''}. You can still read discussions.</p>}
     {!admin && <TabNavigation aria-label="Academic Forums sections">{Object.entries(tabs).map(([value,label]) =>
       <Link key={value} to={tabURL(value)} aria-current={tab === value ? 'page' : undefined}>{label}</Link>)}</TabNavigation>}
     <CompactToolbar aria-label="Forum search and filters">
@@ -194,10 +199,12 @@ function ReplyComposer({ title, initial, submit, cancel }: {
 }
 
 function Discussion({ admin, base, id, focus }: ForumScope & {id: string; focus: string | null}) {
+  const navigate=useNavigate()
   const {revision,refresh} = useClubRefresh()
   const confirmation = useConfirmation()
   const write = useForumWrite()
   const [target,setTarget] = useState<{kind:'reply'|'edit';reply:ForumReply} | null>(null)
+  const [report,setReport]=useState<ReportTarget>()
   const [extra,setExtra] = useState<{baseVersion:number;rows:ForumReply[];more:boolean} | null>(null)
   const [pageError,setPageError] = useState('')
   const [paging,setPaging] = useState(false)
@@ -241,10 +248,15 @@ function Discussion({ admin, base, id, focus }: ForumScope & {id: string; focus:
   if (!read) return <ResultState kind="loading">Loading discussion…</ResultState>
   if (read.error) return <ResultState kind="error" retry={refresh}>{read.error}</ResultState>
   if (!current || !detail) return <><BackToForum base={base} /><ResultState kind="empty">Question unavailable.</ResultState></>
-  const canReply = !admin && !current.archivedAt
+  const canReply = !admin && (current.canReply ?? !current.archivedAt)
   function publishReply(body: string,requestId: string,parent: string | null = null,edited?: ForumReply) {
     const key = edited?.id ?? requestId
     return write.run(()=>saveForumReply(id,key,body,parent,edited?.version),saved)
+  }
+  function remove(reply?:ForumReply) {
+    const name=reply?'reply':'thread'
+    return confirmation.confirm({title:'Remove '+name+'?',description:'This content will be removed from student view.',confirmLabel:'Remove '+name,destructive:true},
+      ()=>write.run(()=>removeForumContent(id,reply?.version??current!.version,reply?.id),reply?saved:()=>navigate(base)))
   }
   const focusReply = detail.focused && !replies.some(reply=>reply.id===highlighted) ? detail.focused : null
   return <div className="academic-reading">
@@ -254,6 +266,10 @@ function Discussion({ admin, base, id, focus }: ForumScope & {id: string; focus:
         <p className="academic-module"><Link to={`${base}?${new URLSearchParams({module:current.moduleCode})}`}>{current.moduleCode}</Link><span>{current.moduleName}</span></p>
         <ContextMenu label="Question actions" actions={[
           ...(current.canEdit ? [{label:'Edit question',to:detailPath(base,id)+'/edit'}] : []),
+          ...(!admin && !current.archivedAt && current.own ? [{label:'Remove thread',destructive:true,run:()=>void remove()}] : []),
+          ...(!admin && !current.own && !current.canEdit ? [{label:'Report thread',icon:<Flag size={16}/>,run:()=>setReport({
+            kind:'question',scope:id,revision:String(current.version),excerpt:current.title,
+          })}] : []),
           ...(admin && !current.archivedAt ? [{label:'Archive question',destructive:true,run:()=>void confirmation.confirm({
             title:'Archive question',description:'The discussion stays readable. Editing and new replies will close.',confirmLabel:'Archive question',
             destructive:true,requiredReason:'Archive reason',
@@ -264,6 +280,8 @@ function Discussion({ admin, base, id, focus }: ForumScope & {id: string; focus:
       <Identity author={current.author} date={current.date} edited={current.editedAt} />
       <p className="academic-body">{current.body}</p>
       {current.archivedAt && <p className="academic-meta"><StatusBadge state="archived">Archived</StatusBadge> <DateStamp date={current.archivedAt} relative={false} /> · Read only</p>}
+      {current.lockedAt && <p className="academic-meta"><StatusBadge state="locked">Replies locked</StatusBadge></p>}
+      {current.removedAt && <p className="academic-meta"><StatusBadge state="removed">Removed by author</StatusBadge></p>}
       {admin && detail.archive && <section aria-label="Moderation record" className="academic-audit">
         <strong>Archived by {detail.archive.moderator}</strong><p className="academic-body">{detail.archive.reason}</p>
       </section>}
@@ -277,14 +295,20 @@ function Discussion({ admin, base, id, focus }: ForumScope & {id: string; focus:
         data-depth={Math.min(depth,3)} data-focus={reply.id===highlighted || undefined}>
         <div className="academic-card-top">
           <Identity author={reply.author} date={reply.date} edited={reply.editedAt} small />
-          {reply.canEdit && <ContextMenu label={`Actions for reply by ${reply.author}`} actions={[
-            {label:'Edit reply',run:()=>setTarget({kind:'edit',reply})},
-          ]} />}
+          <ContextMenu label={`Actions for reply by ${reply.author}`} actions={[
+            ...(reply.canEdit ? [{label:'Edit reply',run:()=>setTarget({kind:'edit',reply})}] : []),
+            ...(!admin && reply.own && !current.archivedAt ? [{label:'Remove reply',destructive:true,run:()=>void remove(reply)}] : []),
+            ...(!admin && !reply.own && !reply.canEdit ? [{label:'Report reply',icon:<Flag size={16}/>,run:()=>setReport({
+              kind:'reply',scope:id,item:reply.id,revision:String(reply.version),excerpt:reply.body,
+            })}] : []),
+          ]}/>
         </div>
+        {reply.hiddenAt && <StatusBadge state="hidden">Hidden from students</StatusBadge>}
+        {reply.removedAt && <StatusBadge state="removed">Removed by author</StatusBadge>}
         {parent && <p className="academic-meta">In reply to <a href={`#academic-reply-${parent.id}`}>{parent.author}</a></p>}
         <p className="academic-body">{reply.body}</p>
         {canReply && <ActionButton variant="ghost" onClick={()=>setTarget({kind:'reply',reply})}>Reply</ActionButton>}
-        {canReply && target?.reply.id===reply.id && (target.kind==='reply' || reply.canEdit) && <ReplyComposer
+        {target?.reply.id===reply.id && (target.kind==='reply' ? canReply : reply.canEdit) && <ReplyComposer
           key={`${reply.id}:${target.kind}`} title={target.kind==='reply'?`Reply to ${reply.author}`:'Edit reply'}
           initial={target.kind==='edit'?target.reply.body:undefined}
           cancel={()=>setTarget(null)}
@@ -294,6 +318,7 @@ function Discussion({ admin, base, id, focus }: ForumScope & {id: string; focus:
       {more && <ActionButton pending={paging} onClick={()=>void nextPage()}>Load more replies</ActionButton>}
     </section>
     {confirmation.dialog}
+    {report && <ContentReportDialog target={report} close={()=>setReport(undefined)}/>}
   </div>
 }
 
@@ -308,11 +333,13 @@ function QuestionEditor({ base, question }: {base: string; question?: ForumQuest
   const write = useForumWrite()
   const load = useCallback((signal:AbortSignal)=>listForumModules(false,signal),[])
   const modules = useAsyncLoad(load,'Module suggestions unavailable. You can enter a module manually.')
+  const safety=useAsyncLoad(forumSafety,'Could not check Forum participation.')
   const suggestions = modules?.data ?? []
   const prefix = useId()
   const returnTo = question ? detailPath(base,question.id) : base
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if(safety?.data?.restricted) return
     const normalized=normalizeDraft(draft)
     const invalid=draftFields.find(name=>!normalized[name] || normalized[name].length>questionFields[name].max)
     if (invalid) { setValidation(questionFields[invalid].message); document.getElementById(prefix+invalid)?.focus(); return }
@@ -321,6 +348,7 @@ function QuestionEditor({ base, question }: {base: string; question?: ForumQuest
     const id=key.current
     void write.run(()=>saveForumQuestion(id,normalized,question?.version),saved=>navigate(detailPath(base,saved),{replace:true}))
   }
+  if(safety?.data?.restricted) return <><BackToForum base={base} to={returnTo}/><ResultState kind="empty">Forum participation is restricted. You can still read discussions.</ResultState></>
   return <div className="academic-edit">
     <BackToForum base={base} to={returnTo} />
     <h1>{question?'Edit question':'New question'}</h1>
