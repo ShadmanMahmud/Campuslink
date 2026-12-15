@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {randomUUID} from 'node:crypto'
 import {setTimeout as sleep} from 'node:timers/promises'
 
-export async function verifyStudentGovernance({a,b,as,owner,signIn,race,send,club,leader,guest,other,otherSession,
+export async function verifyStudentGovernance({a,b,as,owner,signIn,race,send,club,leader,guest,officer,other,otherSession,
   invited,refreshed,superUser,backup}) {
   const scalar=async(db,sql,args=[])=>(await db.query(sql,args)).rows[0]?.value
   const guard=async(db,path)=>{
@@ -239,6 +239,11 @@ export async function verifyStudentGovernance({a,b,as,owner,signIn,race,send,clu
   assert.equal(await noticeFor(blocked),undefined)
   assert.equal(await noticeFor(archived),undefined)
   await signIn(a,invited,refreshed)
+  const listingContext=(await appealRow(a,listingAppeal)).original
+  assert.equal(listingContext.listing,listing.id)
+  assert.equal(typeof listingContext.recorded_at,'string')
+  assert.doesNotMatch(JSON.stringify(listingContext),/Confidential listing review/)
+  assert.equal((await appealRow(a,archiveAppeal)).original.question,question)
   await decide(a,listingAppeal,(await appealRow(a,listingAppeal)).revision,'accept')
   await decide(a,archiveAppeal,(await appealRow(a,archiveAppeal)).revision,'accept')
   await owner(a)
@@ -254,6 +259,20 @@ export async function verifyStudentGovernance({a,b,as,owner,signIn,race,send,clu
   assert.equal((await state(a,leader)).cases.find(c=>c.id===caseId).finding,'allegation')
   const finding=await scalar(a,"select public.confirm_student_case_violation($1,$2,'Confidential finding','Synthetic explanation for confirmed finding') value",[caseId,await caseVersion()])
   assert.equal((await state(a,leader)).cases.find(c=>c.id===caseId).finding,'confirmed_violation')
+  await as(a,officer)
+  const lateReport=await report(a,question)
+  const ownReport=async(id)=>scalar(a,'select to_jsonb(r) value from public.list_my_governance_reports() r where r.id=$1',[id])
+  const late=await ownReport(lateReport)
+  assert.equal(late.status,'awaiting_review')
+  assert.deepEqual(Object.keys(late).sort(),['content_type','id','reason','status','submitted_at'])
+  assert.equal(await ownReport(reportId),undefined)
+  await as(a,guest)
+  assert.equal((await ownReport(reportId)).status,'resolved')
+  await signIn(a,other,otherSession)
+  await a.query('select public.read_moderation_evidence($1,$2)',[caseId,lateReport])
+  await a.query("select public.decide_moderation_case($1,$2,'acknowledge_evidence','Reviewed synthetic late report')",[caseId,await caseVersion()])
+  await as(a,officer)
+  assert.equal((await ownReport(lateReport)).status,'resolved')
   await as(a,leader)
   const findingAppeal=await submit(a,finding)
   await signIn(a,invited,refreshed)

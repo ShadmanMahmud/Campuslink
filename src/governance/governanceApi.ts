@@ -15,12 +15,13 @@ export type Notice = { decision_id: string; action: string; scope: string; expla
   affected_content: { kind: 'listing' | 'thread' | 'reply'; id: string; label: string } | null }
 export type StudentGovernance = { suspended: boolean; suspension: (Restriction & { explanation: string; next_step: string }) | null;
   selling: Restriction | null; forum: Restriction | null; notifications: Notice[] }
-export type StudentReport = { id: string; content_type: ReportKind; reason: string; submitted_at: string; status: CaseStatus }
+export type StudentReport = { id: string; content_type: ReportKind; reason: string; submitted_at: string; status: CaseStatus | 'awaiting_review' }
 export type StudentAppeal = { id: string; decision: string; action: string; explanation: string; evidence_note: string;
   status: AppealStatus; submitted_at: string; outcome: string | null }
 export type AdministratorAppeal = Omit<StudentAppeal, 'outcome'> & { student: string; student_name: string | null;
   revision: string; eligible: boolean; protected: boolean; decision_actor: string | null;
-  student_outcome: string | null; case: string | null; evidence_report: string | null }
+  student_outcome: string | null; case: string | null; evidence_report: string | null;
+  original?: {recorded_at: string; authority: string; student_explanation: string; expires_at: string | null; listing: string | null; question: string | null} }
 export type AppealAction = 'review' | 'accept' | 'deny' | 'supersede'
 export type StudentRecord = { id: string; name: string | null; student_id: string | null; course: string | null;
   university: string | null; email: string | null; account_state: 'verified' | 'incomplete' | 'unverified' | 'suspended'; can_message: boolean }

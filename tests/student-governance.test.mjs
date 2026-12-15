@@ -78,7 +78,7 @@ try {
   assert.equal(last('submit_student_appeal').p_evidence_note,'I withdrew an extra copy.')
   check(/Appeal submitted/)
   await click('View appeals'); check(/I corrected the duplicate post/)
-  await click('My Reports'); check(/Spam/);no(/Synthetic confidential|Jamie Demo.*Morgan Demo/)
+  await click('My Reports'); check(/Spam/);check(/Awaiting review/);no(/Synthetic confidential|Jamie Demo.*Morgan Demo/)
   assert.deepEqual(last('list_my_governance_reports'),{p_offset:0})
   injected=(name,args)=>name==='list_my_governance_reports' ? {error:null,data:Array.from({length:args.p_offset?1:31},(_,index)=>({
     id:`page-fixture-${index}`,reason:args.p_offset?'Second page fixture':'First page fixture',content_type:'question',
@@ -140,6 +140,8 @@ try {
   check(/A policy violation was confirmed/)
 
   await mount('review');check(/Super Administrator adjudication required/)
+  await click('Original decision details');check(/Forum posting was limited after repeated duplicate posts/)
+  assert.match(mountPoint.querySelector('a[href*="academic-forums/question/"]').getAttribute('href'),/^\/clubs\/admin\//)
   await click('Actions for Jamie Demo appeal');no(/Accept appeal|Deny appeal/)
   await click('Start preliminary review');await save({reason:'Preliminary check'})
   assert.equal(last('decide_student_appeal').p_student_outcome,null)

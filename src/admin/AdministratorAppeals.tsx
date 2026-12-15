@@ -73,6 +73,17 @@ export default function AdministratorAppeals() {
         <div className="sg-actions"><Link to={`/clubs/admin/students/${row.student}`}>{row.student_name ?? 'Student record'}</Link>
           {row.case && <Link to={`${moderationCasesPath}/${row.case}`}>Original case</Link>}</div>
         <small>Submitted {governanceDate(row.submitted_at)}{row.decision_actor && ` · Original decision by ${row.decision_actor}`}</small>
+        {row.original && <details>
+          <summary>Original decision details</summary>
+          <small>{governanceDate(row.original.recorded_at)} · {governanceLabel(row.original.authority)}
+            {row.original.expires_at && ` · Expires ${governanceDate(row.original.expires_at)}`}</small>
+          <p>{row.original.student_explanation}</p>
+          <div className="sg-actions">
+            {row.original.listing && <Link to={`/clubs/admin/marketplace/${row.original.listing}`}>Affected listing</Link>}
+            {row.original.question && <Link to={`/clubs/admin/academic-forums/question/${row.original.question}`}>Affected discussion</Link>}
+          </div>
+          <small>Decision reference {row.decision}</small>
+        </details>}
         {row.protected && <p><StatusBadge state="protected" tone="warning">Super Administrator adjudication required</StatusBadge></p>}
         {!row.eligible && (row.status === 'submitted' || row.status === 'under_review') && <p>The original decision is no longer eligible for reversal.</p>}
         <p>{row.explanation}</p>

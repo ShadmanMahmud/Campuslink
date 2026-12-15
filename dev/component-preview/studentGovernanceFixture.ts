@@ -41,7 +41,8 @@ export function createStudentGovernanceFixture(params: URLSearchParams) {
       explanation:'I’d like a review of the suspension after correcting my earlier conduct.',evidence_note:'I withdrew the duplicate posts.',submitted_at:stamp},
     {id:id(31),student:governanceStudent,student_name:'Jamie Demo',decision:id(11),action:'participation_restricted',status:'under_review',
       revision:id(33),eligible:false,protected:false,decision_actor:'Morgan Demo',student_outcome:null,case:caseId,evidence_report:null,
-      explanation:'I believe the Forum restriction was applied to the wrong discussion.',evidence_note:'',submitted_at:stamp},
+      explanation:'I believe the Forum restriction was applied to the wrong discussion.',evidence_note:'',submitted_at:stamp,
+      original:{recorded_at:stamp,authority:'administrator',student_explanation:'Forum posting was limited after repeated duplicate posts.',expires_at:expiry,listing:null,question:id(20)}},
   ]
   let contextError = false
   window.addEventListener('campuslink:preview-student-status', event => {
@@ -104,7 +105,7 @@ export function createStudentGovernanceFixture(params: URLSearchParams) {
       case 'read_my_student_governance': return administrator ? failure('42501') : ok(notices())
       case 'list_my_student_appeals': return ok(appeals)
       case 'list_my_governance_reports': return suspended ? failure('42501') : ok([
-        {id:id(41),reason:'Spam',content_type:'question',status:'under_review',submitted_at:stamp},
+        {id:id(41),reason:'Spam',content_type:'question',status:'awaiting_review',submitted_at:stamp},
         {id:id(42),reason:'Misleading information',content_type:'listing',status:'dismissed',submitted_at:stamp}])
       case 'submit_student_appeal': {
         const notice = notices().notifications.find(row => row.decision_id===args.p_decision)

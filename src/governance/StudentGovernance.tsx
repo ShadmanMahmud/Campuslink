@@ -101,7 +101,8 @@ export function MyGovernanceReports() {
     {read?.data?.length === 0 && <ResultState kind="empty">No submitted reports on this page.</ResultState>}
     <ul className="sg-list">{read?.data?.slice(0, governancePageSize).map(row => <li className="sg-panel" key={row.id}>
       <div className="sg-heading"><h3>{contentTypes[row.content_type]}</h3>
-        <StatusBadge state={row.status} tone={row.status === 'under_review' ? 'warning' : undefined}>{caseStatuses[row.status]}</StatusBadge></div>
+        <StatusBadge state={row.status} tone={row.status === 'under_review' || row.status === 'awaiting_review' ? 'warning' : undefined}>
+          {row.status === 'awaiting_review' ? 'Awaiting review' : caseStatuses[row.status]}</StatusBadge></div>
       <p>{row.reason}</p><small>Submitted <time dateTime={row.submitted_at}>{governanceDate(row.submitted_at)}</time></small>
     </li>)}</ul>
     {read?.data && <CompactPages label="My report pages" page={page} more={read.data.length > governancePageSize} change={setPage} />}

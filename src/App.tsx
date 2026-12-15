@@ -84,20 +84,25 @@ export default function App() {
   const navigate = useNavigate()
   const path = workspacePathname(pathname)
   const userId = session?.user.id ?? ''
+  const administratorSetup = governanceAccountsEnabled && path === '/admin/accept'
+  const recoveryActive = !!recoveryUser && recoveryUser === session?.user.id
   const focus = useClubRefresh()
   const studentDomains = useAsyncLoad(loadApprovedStudentDomains, 'Could not load approved student email domains.',
     focus.revision, 0, undefined, true)?.data ?? legacyStudentDomains
-  const accountScope = useMemo(() => ({userId, authRevision, accessRevision}), [userId, authRevision, accessRevision])
+  // Provider events during password setup and MFA must not discard the
+  // in-progress form. Verification still runs, and ordinary workspaces always
+  // discard prior authority on Auth events or entry from a credential flow.
+  const scopedAuthRevision = administratorSetup || recoveryActive ? null : authRevision
+  const accountScope = useMemo(() => ({userId, scopedAuthRevision, accessRevision}), [userId, scopedAuthRevision, accessRevision])
   const accountLoad = useCallback((signal: AbortSignal) =>
     governanceAccountsEnabled && accountScope.userId ? readAccountContext(signal) : Promise.resolve(null), [accountScope])
-  const accountResult = useAsyncLoad(accountLoad, 'Could not verify your CampusLink account.', focus.revision, 0, undefined, true, false)
+  const accountResult = useAsyncLoad(accountLoad, 'Could not verify your CampusLink account.', authRevision + focus.revision, 0, undefined, true, false)
   const account = accountResult?.data
   const checkingAccount = governanceAccountsEnabled && (session === undefined || (!!userId && !accountResult))
   const accountError = governanceAccountsEnabled && userId ? accountResult?.error : undefined
   const administrative = account?.category === 'administrative' && account.state === 'active' ? account : undefined
   const inactiveAccount = account?.category === 'administrative' && account.state !== 'active' ? account.state : undefined
   const suspendedStudent = account?.category === 'student' && account.state === 'suspended'
-  const administratorSetup = governanceAccountsEnabled && path === '/admin/accept'
   const adminPath = isAdministratorPath(pathname)
   const verifiedStudent = Boolean(
     governanceAccountsEnabled ? account?.category === 'student' && account.state === 'active' : session?.user.email_confirmed_at && isStudentEmail(session.user.email, studentDomains),
@@ -107,7 +112,6 @@ export default function App() {
   const authRoute = administratorSetup || ['/login','/signup','/forgot-password','/reset-password'].includes(path)
   const onboardingRoute = path === '/complete-profile'
   const normalStudentRoute = !authRoute && !adminPath && !onboardingRoute
-  const recoveryActive = !!recoveryUser && recoveryUser === session?.user.id
   const profileLoad = useCallback((signal: AbortSignal) => studentId && !recoveryActive
     ? loadStudentProfileCompletion(studentId, signal)
     : Promise.resolve(false), [studentId, recoveryActive])
