@@ -16,9 +16,9 @@ import ListingPhoto from '../marketplace/ListingPhoto'
 import { safePhotoPaths } from '../marketplace/marketplaceApi'
 import './admin-inspection.css'
 import { MarketplaceGovernance, MeetupCatalog, SellerRestrictions } from './MarketplaceGovernance'
+import StudentGovernanceOverview from './StudentGovernanceOverview'
+import type { StudentRecord as Student } from '../governance/governanceApi'
 
-type Student = {id:string; name:string|null; student_id:string|null; course:string|null; university:string|null; email:string|null;
-  account_state:'verified'|'incomplete'|'unverified'|'suspended'; can_message:boolean}
 type AdminListing = {id:string; seller_id:string; seller_name:string|null; title:string; description:string|null; category:string;
   price:number; item_condition:string; status:Listing['status']; image_paths:string[]|null; created_at:string}
 type AuditRecord = {key:string; category:string; action:string; entity:string; actor:string; recorded_at:string; outcome:string; destination:string}
@@ -120,24 +120,33 @@ function StudentStatus({row}:{row:Student}) {
 }
 function StudentDetail() {
   const {id=''}=useParams()
+  if (governanceAccountsEnabled) return <div className="ai-detail"><Back kind="students" />
+    {isId(id) ? <StudentGovernanceOverview key={id} studentId={id} identity={row => <StudentIdentity row={row} />} /> :
+      <ResultState kind="empty">This record is unavailable.</ResultState>}
+  </div>
+  return <LegacyStudentDetail id={id} />
+}
+function LegacyStudentDetail({id}:{id:string}) {
   const [revision,refresh]=useState(0)
   const load=useCallback((signal:AbortSignal)=>isId(id)?messagesRpc<Student[]>('campuslink_admin_students',{p_id:id},signal):Promise.resolve([]),[id])
   const read=useAsyncLoad(load,'Could not load this student.',revision)
   const row=read?.data?.[0]
   return <div className="ai-detail"><Back kind="students" />
     <ReadState read={read} refresh={()=>refresh(value=>value+1)} />
-    {row && <article>
-      <header className="ai-detail-header"><VisualAvatar name={row.name} /><div><h1>{studentName(row)}</h1><StudentStatus row={row} /></div>
-        {row.can_message&&<MessageAction kind="university" subject={row.id} contact={row.id} scope="administrator" label="Official message" />}</header>
-      <dl className="ai-facts">
-        <div><dt>Student ID</dt><dd>{row.student_id??'Unavailable'}</dd></div>
-        <div><dt>University email</dt><dd>{row.email??'Unavailable'}</dd></div>
-        <div><dt>Programme</dt><dd>{row.course??'Unavailable'}</dd></div>
-        <div><dt>University</dt><dd>{row.university??'Unavailable'}</dd></div>
-      </dl>
+    {row && <article><StudentIdentity row={row} />
       <SellerRestrictions key={row.id} studentId={row.id}/>
     </article>}
   </div>
+}
+function StudentIdentity({row}:{row:Student}) {
+  return <div><header className="ai-detail-header"><VisualAvatar name={row.name} /><div><h1>{studentName(row)}</h1><StudentStatus row={row} /></div>
+    {row.can_message&&<MessageAction kind="university" subject={row.id} contact={row.id} scope="administrator" label="Official message" />}</header>
+    <dl className="ai-facts">
+      <div><dt>Student ID</dt><dd>{row.student_id??'Unavailable'}</dd></div>
+      <div><dt>University email</dt><dd>{row.email??'Unavailable'}</dd></div>
+      <div><dt>Programme</dt><dd>{row.course??'Unavailable'}</dd></div>
+      <div><dt>University</dt><dd>{row.university??'Unavailable'}</dd></div>
+    </dl></div>
 }
 function ListingDetail() {
   const {id=''}=useParams()

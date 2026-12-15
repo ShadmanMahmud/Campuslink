@@ -17,7 +17,7 @@ process.once('exit',()=>{for(const directory of generated){
 
 // Real TS/TSX modules with isolated Supabase mocks; no environment files/network.
 // File URLs avoid exponentially embedding shared dependencies into nested data URLs.
-export function frontendLoader(overrides = {}) {
+export function frontendLoader(overrides = {}, environment = {}) {
   const modules = new Map()
   const directory = mkdtemp(path.join(tmpdir(),'campuslink-ui-test-')).then(value=>{generated.add(value);return value})
   let sequence=0
@@ -29,7 +29,11 @@ export function frontendLoader(overrides = {}) {
     const normalized = file.replaceAll('\\', '/')
     const override = Object.entries(overrides).find(([suffix]) => normalized.endsWith(suffix))
     if (override) { await writeFile(output,override[1]);return url }
-    let code = (await transformWithOxc(await readFile(file, 'utf8'), file, { jsx: { runtime: 'automatic' } })).code
+    let source = await readFile(file, 'utf8')
+    for (const [key, value] of Object.entries(environment)) {
+      source = source.replaceAll(`import.meta.env?.${key}`, JSON.stringify(value))
+    }
+    let code = (await transformWithOxc(source, file, { jsx: { runtime: 'automatic' } })).code
     code = code.replace(/^import\s+["'][^"']+\.css["'];?\s*$/gm, '')
     const dependencies = []
     function findImports(node) {

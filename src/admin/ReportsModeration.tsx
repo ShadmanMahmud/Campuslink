@@ -9,6 +9,10 @@ import { useConfirmation } from '../ui/useConfirmation'
 import ListingPhoto from '../marketplace/ListingPhoto'
 import { safePhotoPaths } from '../marketplace/marketplaceApi'
 import { forumReasons,marketplaceReasons,reportError,type ReportKind } from '../moderation/reportingModel'
+import { governanceAccountsEnabled } from '../auth/accountContext'
+import { GovernanceDecisionForm, type DecisionInput } from '../governance/GovernanceControls'
+import { appealsPath } from '../governance/governanceApi'
+import AdministratorAppeals from './AdministratorAppeals'
 import './ReportsModeration.css'
 
 const root='/clubs/admin/reports'
@@ -22,7 +26,7 @@ type Decision={id:string;action:string;entity_type:string;reason:string|null;act
   recorded_at:string;protected:boolean;reverses_id:string|null;investigation_id:string|null;after_values:Snapshot}
 type Snapshot={title?:string;body?:string;description?:string;author?:string;version?:string|number;course?:string;module?:string;
   question?:string;locked_at?:string|null;archived_at?:string|null;hidden_at?:string|null;removed_at?:string|null;
-  removed?:string|null;status?:string;listing_status?:string;moderation_state?:string;available?:boolean;
+  removed?:string|null;status?:string;listing_status?:string;moderation_state?:string;available?:boolean;case_outcome?:string;
   meetup_location_name?:string|null;participant_role?:'reporting_participant'|'reported_participant'}
 type Report={id:string;reason:string;recorded_at:string;has_snapshot:boolean;awaiting_review:boolean}
 type MarketplaceCaseState={listing_id:string;listing_revision:string;status:string;moderation:string;meetup_ready:boolean;
@@ -90,7 +94,9 @@ function CaseQueue() {
     setShowFilters(false)
   }
   return <section className="rm-page">
-    <header className="rm-heading"><h1>Reports &amp; Moderation</h1><Link to="/clubs/admin/announcements">Club moderation</Link></header>
+    <header className="rm-heading"><h1>Reports &amp; Moderation</h1><div className="sg-actions">
+      {governanceAccountsEnabled && <Link className="cl-button" data-variant="ghost" to={appealsPath}>Student Appeals</Link>}
+      <Link to="/clubs/admin/announcements">Club moderation</Link></div></header>
     {data?.data && <ul className="rm-counts" aria-label="Global case counts">{Object.entries(statuses).map(([key,label])=><li key={key}>
       <button type="button" className="cl-button" aria-pressed={params.get('status')===key} onClick={()=>change('status',params.get('status')===key?'':key)}>
         {label} <strong>{data.data?.counts[key as Status]??0}</strong></button>
@@ -193,6 +199,7 @@ function useCaseDecision(refresh:()=>void) {
 function CaseActions({record,refresh}:{record:CaseDetail;refresh:()=>void}) {
   const {decide,dialog}=useCaseDecision(refresh)
   const [expiration,setExpiration]=useState('')
+  const [governanceAction,setGovernanceAction]=useState<{label:string;expires?:boolean;save:(input:DecisionInput)=>Promise<unknown>}>()
   const {id,status,revision,current}=record
   const open=status==='pending'||status==='under_review'
   const forum=record.kind==='question'||record.kind==='reply'
@@ -204,22 +211,40 @@ function CaseActions({record,refresh}:{record:CaseDetail;refresh:()=>void}) {
     {p_case:id,p_question:record.scope,p_reply:record.kind==='reply'?record.target:null,p_action:action,p_version:current?.version,p_reason:reason}))
   const marketplaceAction=(action:string,label:string)=>decide(label,reason=>messagesRpc('moderate_marketplace_listing',
     {p_case:id,p_id:marketplace?.listing_id,p_revision:marketplace?.listing_revision,p_decision:action,p_reason:reason}))
-  const sellingAction=(restrict:boolean,label:string)=>decide(label,reason=>messagesRpc('marketplace_selling_decision',{
+  const runSelling=(restrict:boolean,reason:string,expires:string|null,explanation?:string)=>messagesRpc('marketplace_selling_decision',{
     p_case:id,p_seller:marketplace?.seller,p_restrict:restrict,p_reason:reason,p_expected:marketplace?.selling_decision??null,
-    p_expires:restrict&&expiration?new Date(expiration).toISOString():null,
-  }))
-  const studentAction=(action:string,label:string)=>decide(label,reason=>messagesRpc('decide_forum_participation',{
+    p_expires:expires,...(explanation ? {p_student_reason:explanation} : {}),
+  })
+  const runForum=(action:string,reason:string,expires:string|null,explanation?:string)=>messagesRpc('decide_forum_participation',{
     p_case:id,p_student:record.student_id,p_revision:participation?.revision??null,p_action:action,p_reason:reason,
-    p_expires:action==='restrict'&&expiration?new Date(expiration).toISOString():null,
-  }))
+    p_expires:expires,...(explanation ? {p_student_reason:explanation} : {}),
+  })
+  function sellingAction(restrict:boolean,label:string) {
+    if (governanceAccountsEnabled) setGovernanceAction({label,expires:restrict,save:({reason,expires,explanation})=>runSelling(restrict,reason,expires,explanation)})
+    else decide(label,reason=>runSelling(restrict,reason,restrict&&expiration?new Date(expiration).toISOString():null))
+  }
+  function studentAction(action:string,label:string) {
+    if (governanceAccountsEnabled) setGovernanceAction({label,expires:action==='restrict',save:({reason,expires,explanation})=>runForum(action,reason,expires,explanation)})
+    else decide(label,reason=>runForum(action,reason,action==='restrict'&&expiration?new Date(expiration).toISOString():null))
+  }
+  const caseResolution=record.decisions.find(entry=>entry.action==='case_resolved' && entry.investigation_id===id)
+  const finding=caseResolution && record.decisions.find(entry=>entry.action==='student_violation_confirmed' &&
+    entry.investigation_id===id && entry.after_values.case_outcome===caseResolution.id)
+  const withdrawn=finding && record.decisions.some(entry=>entry.reverses_id===finding.id)
+  const canRecordFinding=status==='resolved' && record.awaiting_evidence===0 && !finding && (!record.protected||record.can_override)
   return <section className="rm-panel" aria-label="Moderation actions">
     <h3>Case outcome</h3>
     {record.protected && <p>This outcome is protected.</p>}
+    {governanceAccountsEnabled && status==='resolved' && <p>{finding ? withdrawn ? 'The confirmed finding was withdrawn.' : 'A policy violation was confirmed.' :
+      record.awaiting_evidence>0 ? 'Review new evidence before recording a violation.' : 'No confirmed violation is recorded for this outcome.'}</p>}
     <div className="rm-actions">
       {status==='pending' && <ActionButton onClick={()=>caseAction('review','Start review')}>Start review</ActionButton>}
       {open && <><ActionButton onClick={()=>caseAction('resolve','Resolve case')}>Resolve case</ActionButton>
         <ActionButton onClick={()=>caseAction('dismiss','Dismiss case')}>Dismiss case</ActionButton></>}
       {!open&&(!record.protected||record.can_override)&&<ActionButton onClick={()=>caseAction('reopen','Reopen case')}>Reopen case</ActionButton>}
+      {governanceAccountsEnabled && canRecordFinding && <ActionButton onClick={()=>setGovernanceAction({label:'Record confirmed violation',
+        save:({reason,explanation})=>messagesRpc('confirm_student_case_violation',{p_case:id,p_revision:revision,p_reason:reason,p_student_reason:explanation})})}>
+        Record confirmed violation</ActionButton>}
     </div>
     {open && forum && current && !current.removed_at && <>
       <h3>Forum content</h3>
@@ -246,7 +271,7 @@ function CaseActions({record,refresh}:{record:CaseDetail;refresh:()=>void}) {
         <p>{marketplace.restricted ? marketplace.expires_at ? 'Restricted until '+date(marketplace.expires_at) : 'Restricted indefinitely' : 'No active selling restriction'}</p>
         {marketplace.selling_protected && !record.can_override ? <p>Super Administrator review is required for a selling decision.</p> :
           <div className="rm-actions">
-            <label className="cl-field">Selling restriction expiration (optional)<input type="datetime-local" value={expiration} onChange={event=>setExpiration(event.target.value)}/></label>
+            {!governanceAccountsEnabled && <label className="cl-field">Selling restriction expiration (optional)<input type="datetime-local" value={expiration} onChange={event=>setExpiration(event.target.value)}/></label>}
             <ActionButton onClick={()=>sellingAction(true,'Restrict selling')}>Restrict selling</ActionButton>
             {marketplace.restricted_at && <ActionButton onClick={()=>sellingAction(false,'Lift selling restriction')}>Lift selling restriction</ActionButton>}
           </div>}
@@ -259,12 +284,14 @@ function CaseActions({record,refresh}:{record:CaseDetail;refresh:()=>void}) {
       <div className="rm-actions">
         <ActionButton onClick={()=>studentAction('warn','Record warning')}>Record warning</ActionButton>
         {(!participation?.protected||record.can_override) && <>
-          <label className="cl-field">Restriction expiration (optional)<input type="datetime-local" value={expiration} onChange={event=>setExpiration(event.target.value)}/></label>
+          {!governanceAccountsEnabled && <label className="cl-field">Restriction expiration (optional)<input type="datetime-local" value={expiration} onChange={event=>setExpiration(event.target.value)}/></label>}
           <ActionButton onClick={()=>studentAction('restrict','Restrict Forum participation')}>Restrict Forum participation</ActionButton>
           {participation?.restricted_at && <ActionButton onClick={()=>studentAction('lift','Lift restriction')}>Lift restriction</ActionButton>}
         </>}
       </div>
     </>}
+    {governanceAction && <GovernanceDecisionForm key={governanceAction.label} title={governanceAction.label} submitLabel={governanceAction.label}
+      expiration={governanceAction.expires} save={governanceAction.save} close={()=>setGovernanceAction(undefined)} refresh={refresh} />}
     {dialog}
   </section>
 }
@@ -324,7 +351,7 @@ function CasePage() {
             <a href={'#decision-'+entry.reverses_id}>Original decision</a> : <small>Linked prior decision</small>)}
         </li>)}</ol>
       </section>}
-      {tab==='Actions' && <CaseActions record={data} refresh={reload}/>}
+      {tab==='Actions' && <CaseActions key={data.revision} record={data} refresh={reload}/>}
       {dialog}
     </>}
   </section>
@@ -332,5 +359,7 @@ function CasePage() {
 
 export default function ReportsModeration() {
   const {pathname}=useLocation()
-  return <Routes><Route index element={<CaseQueue/>}/><Route path=":id" element={<CasePage key={pathname}/>}/></Routes>
+  return <Routes><Route index element={<CaseQueue/>}/>
+    {governanceAccountsEnabled && <Route path="appeals" element={<AdministratorAppeals/>}/>}
+    <Route path=":id" element={<CasePage key={pathname}/>}/></Routes>
 }

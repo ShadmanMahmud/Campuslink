@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
@@ -19,6 +19,8 @@ import { CampusMark } from './ui/CampusBrand'
 import { ResultState } from './ui/InteractionControls'
 import { discardIdentityPhotoDraft } from './photos/identityPhotoDraft'
 import { governanceAccountsEnabled, readAccountContext } from './auth/accountContext'
+import { studentSuspensionEvent } from './auth/studentSuspension'
+import { restrictedAccountPath } from './governance/governanceApi'
 import useClubRefresh from './clubs/useClubRefresh'
 import './App.css'
 
@@ -29,6 +31,7 @@ const AcademicForums = lazy(() => import('./forums/AcademicForums'))
 const UniversityAnnouncements = lazy(() => import('./announcements/UniversityAnnouncements'))
 const Messaging = lazy(() => import('./messaging/Messaging'))
 const AdministratorAccounts = lazy(() => import('./admin/AdministratorAccounts'))
+const RestrictedStudent = lazy(() => import('./governance/StudentGovernance').then(module => ({default: module.RestrictedStudent})))
 
 const StudentHome = lazy(() => import('./profile/StudentHome'))
 
@@ -71,6 +74,7 @@ export function RequireStudent({
 export default function App() {
   const [session, setSession] = useState<Session | null>()
   const [authRevision, setAuthRevision] = useState(0)
+  const [accessRevision, setAccessRevision] = useState(0)
   const [profileRevision, setProfileRevision] = useState(0)
   const [logoutError, setLogoutError] = useState('')
   const [signedOut, setSignedOut] = useState(false)
@@ -83,18 +87,20 @@ export default function App() {
   const focus = useClubRefresh()
   const studentDomains = useAsyncLoad(loadApprovedStudentDomains, 'Could not load approved student email domains.',
     focus.revision, 0, undefined, true)?.data ?? legacyStudentDomains
+  const accountScope = useMemo(() => ({userId, authRevision, accessRevision}), [userId, authRevision, accessRevision])
   const accountLoad = useCallback((signal: AbortSignal) =>
-    governanceAccountsEnabled && userId ? readAccountContext(signal) : Promise.resolve(null), [userId])
-  const accountResult = useAsyncLoad(accountLoad, 'Could not verify your CampusLink account.', authRevision + focus.revision, 0, undefined, true, false)
+    governanceAccountsEnabled && accountScope.userId ? readAccountContext(signal) : Promise.resolve(null), [accountScope])
+  const accountResult = useAsyncLoad(accountLoad, 'Could not verify your CampusLink account.', focus.revision, 0, undefined, true, false)
   const account = accountResult?.data
   const checkingAccount = governanceAccountsEnabled && (session === undefined || (!!userId && !accountResult))
   const accountError = governanceAccountsEnabled && userId ? accountResult?.error : undefined
   const administrative = account?.category === 'administrative' && account.state === 'active' ? account : undefined
   const inactiveAccount = account?.category === 'administrative' && account.state !== 'active' ? account.state : undefined
+  const suspendedStudent = account?.category === 'student' && account.state === 'suspended'
   const administratorSetup = governanceAccountsEnabled && path === '/admin/accept'
   const adminPath = isAdministratorPath(pathname)
   const verifiedStudent = Boolean(
-    governanceAccountsEnabled ? account?.category === 'student' : session?.user.email_confirmed_at && isStudentEmail(session.user.email, studentDomains),
+    governanceAccountsEnabled ? account?.category === 'student' && account.state === 'active' : session?.user.email_confirmed_at && isStudentEmail(session.user.email, studentDomains),
   )
   const studentId = verifiedStudent ? session!.user.id : ''
   const backendVerified = governanceAccountsEnabled && verifiedStudent
@@ -117,6 +123,13 @@ export default function App() {
     })
     return () => subscription.unsubscribe()
   }, [])
+
+  useEffect(() => {
+    if (!governanceAccountsEnabled || !userId) return
+    const recheck = () => setAccessRevision(value => value + 1)
+    window.addEventListener(studentSuspensionEvent, recheck)
+    return () => window.removeEventListener(studentSuspensionEvent, recheck)
+  }, [userId])
 
   async function logOut() {
     setLoggingOut(true)
@@ -145,11 +158,14 @@ export default function App() {
     <WorkspaceLayout userId={administrative ? userId : studentId} administrative={administrative}
       authRevision={authRevision} profileRevision={profileRevision} accountControls={accountControls}
       limited={authRoute || onboardingRoute || recoveryActive || Boolean(administrative && !adminPath) ||
-        checkingAccount || Boolean(accountError || inactiveAccount || account?.category === 'unavailable') ||
+        checkingAccount || suspendedStudent || Boolean(accountError || inactiveAccount || account?.category === 'unavailable') ||
         (normalStudentRoute && !!studentId && profileAccess?.data !== true)}>
       {checkingAccount ? <RouteLoading label="Checking your account…" />
         : accountError ? <main className="container workspace-access"><ResultState kind="error"
           retry={focus.refresh}>{accountError}</ResultState></main>
+        : suspendedStudent && !recoveryActive ? path !== restrictedAccountPath ? <Navigate to={restrictedAccountPath} replace /> :
+          <Suspense fallback={<RouteLoading label="Loading account restrictions…" />}><RestrictedStudent key={userId}
+            refresh={focus.refresh} logout={() => void logOut()} loggingOut={loggingOut} logoutError={logoutError} /></Suspense>
         : administratorSetup ? <AdministratorSetup userId={userId} active={Boolean(administrative)} refresh={() => {
           setRecoveryUser(null)
           focus.refresh()
@@ -173,6 +189,7 @@ export default function App() {
           retry={() => setProfileRevision(value => value + 1)}>{profileAccess.error}</ResultState></main>
         : normalStudentRoute && studentId && profileAccess?.data === false ? <Navigate to="/complete-profile" replace />
         : <Routes>
+        <Route path={restrictedAccountPath} element={<Navigate to={session ? '/' : '/login'} replace />} />
         <Route path="/" element={session === null ? <main className="container student-page"><h1>Welcome to CampusLink</h1><p><Link to="/login">Log in to view your campus activity</Link></p></main> : <RequireStudent session={session} backendVerified={backendVerified} studentDomains={studentDomains}>{session && <Suspense fallback={<RouteLoading label="Loading Home…" />}><StudentHome key={session.user.id} userId={session.user.id} /></Suspense>}</RequireStudent>} />
         <Route path="/signup" element={<AuthPage key="signup" mode="signup" studentDomains={studentDomains} />} />
         <Route path="/login" element={verifiedStudent ? <Navigate to="/" replace /> : <AuthPage key="login" mode="login" studentDomains={studentDomains} />} />

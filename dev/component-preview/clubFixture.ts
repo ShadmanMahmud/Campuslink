@@ -3,6 +3,7 @@ import { createManagementFixture } from './managementFixture'
 import { createAdminFixture } from './administratorFixture'
 import { batch2Responses } from './prototypeBatch2Fixture'
 import { createPrototypeCompletionFixture } from './prototypeCompletionFixture'
+import { createStudentGovernanceFixture } from './studentGovernanceFixture'
 type Row = Record<string, unknown>
 const fixtureId = (n: number) => '11700000-0000-4000-8000-' + String(n).padStart(12, '0')
 export const previewStudent = fixtureId(1)
@@ -31,6 +32,7 @@ export const clubPreviewPath = (surface: string | null) => surface === 'activity
   : surface === 'announcements' ? '/events/announcements' : '/clubs' + (surface && pages.has(surface) ? '/' + pages.get(surface) : '')
 const leader = fixtureId(2)
 const managementParams = new URLSearchParams(location.search)
+const governance = managementParams.get('view') === 'student-governance' ? createStudentGovernanceFixture(managementParams) : null
 const adminScenario = managementParams.get('fixture') ?? 'administrator'
 export const adminFixture = managementParams.get('view') === 'administrator' ? createAdminFixture(adminScenario) : null
 const management = managementParams.get('view') === 'management' ? createManagementFixture(managementParams.get('fixture')) : null
@@ -134,7 +136,7 @@ const postResponses: Record<string, () => unknown> = {
 const art = '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="520"><rect width="800" height="520" fill="#efe1c8"/><path d="M0 405l800-90v205H0z" fill="#a86a46"/><rect x="120" y="90" width="335" height="305" rx="10" fill="#fff7e8" transform="rotate(-7 120 90)"/><path d="M196 289l106-128 108 142z" fill="none" stroke="#324950" stroke-width="6"/><circle cx="593" cy="205" r="88" fill="#5f7d6f"/><circle cx="593" cy="205" r="61" fill="#b7b994"/><path d="M454 304l194 110" stroke="#243e55" stroke-width="14" stroke-linecap="round"/></svg>'
 
 export const supabase = {
-  auth:completion?.auth,
+  auth:governance?.auth ?? completion?.auth,
   channel: () => {
     const channel = { on: () => channel, subscribe: () => channel }
     return channel
@@ -144,7 +146,7 @@ export const supabase = {
     ...query(() => (batch2 && name === 'club_membership_invitations' ? [] :
       batch2 && name === 'club_membership_terms' && ['members','member','group','busy'].includes(managementParams.get('surface')??'') ?
         terms.map(term=>({...term,student_id:completion?.profile().id,started_at:new Date(Date.now()-86_400_000).toISOString()})) :
-      completion && name === 'profiles' ? [completion.profile()] : undefined) ?? adminFixture?.table(name) ?? (name === 'club_rejoin_restrictions' && managedReview
+      name === 'profiles' && governance ? [governance.profile()] : completion && name === 'profiles' ? [completion.profile()] : undefined) ?? adminFixture?.table(name) ?? (name === 'club_rejoin_restrictions' && managedReview
       ? clubs.filter(club => managedReview.raw(club.id).membership === 'removed').map(club => ({ club_id: club.id, student_id: previewStudent }))
       : name === 'clubs' && managedReview
         ? clubs.filter(club => club.status === 'active' || club.leader_id === previewStudent)
@@ -159,7 +161,7 @@ export const supabase = {
     update: (row: Row) => completion && name === 'profiles' ? query(() => [completion.saveProfile(row)]) : query(() => null,{code:'42501'}),
   }),
   rpc: (name: string, a: Row = {}) => {
-    const demo = batch2Rpc?.(name,a) ?? completion?.rpc(name,a)
+    const demo = governance?.rpc(name,a) ?? batch2Rpc?.(name,a) ?? completion?.rpc(name,a)
     if (demo) return query(() => demo.data,demo.error)
     return adminFixture && !adminFixture.allowed() && adminFixture.privateRpc(name)
     ? query(() => null, { code: '42501' })

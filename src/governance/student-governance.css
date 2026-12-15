@@ -1,0 +1,39 @@
+.sg-content { display: grid; gap: var(--cl-space-3); min-inline-size: 0; overflow-wrap: anywhere; }
+.sg-content h1, .sg-content h2, .sg-content h3, .sg-content p, .sg-content dl { margin: 0; }
+.sg-content h1 { font-size: var(--cl-type-page); }
+.sg-content h2 { font-size: var(--cl-type-section); }
+.sg-content h3 { font-size: var(--cl-type-card); }
+.sg-content small, .sg-content dt { color: var(--cl-text-secondary); font-size: var(--cl-type-meta); }
+.sg-heading, .sg-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cl-space-2); }
+.sg-heading { justify-content: space-between; }
+.sg-heading > div:first-child { min-inline-size: 0; }
+.sg-heading p { color: var(--cl-text-secondary); margin-block-start: var(--cl-space-1); }
+.sg-list { display: grid; gap: var(--cl-space-2); margin: 0; padding: 0; list-style: none; }
+.sg-list:empty { display: none; }
+.sg-panel, .sg-form { display: grid; gap: var(--cl-space-2); min-inline-size: 0; padding: var(--cl-space-4);
+  border-radius: var(--cl-radius-card); background: var(--cl-surface); }
+.sg-form { row-gap: var(--cl-space-3); inline-size: 100%; max-inline-size: 44rem; background: var(--cl-surface-secondary); }
+.sg-form h3 { margin: 0; font-size: 1rem; }
+.sg-form textarea { resize: vertical; min-inline-size: 0; }
+.sg-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr)); gap: var(--cl-space-3); }
+.sg-facts > div { display: grid; justify-items: start; align-content: start; gap: var(--cl-space-1); min-inline-size: 0; }
+.sg-facts dd { margin: 0; }
+.sg-content .cl-status { white-space: normal; }
+.sg-content a:hover, .sg-content .sg-heading h3 a, .sg-content .sg-actions > a { text-decoration: none; }
+.sg-content a:not(.cl-button):hover { color: var(--cl-link); }
+.sg-content .sg-heading h3 a, .sg-content .sg-actions > a:not(.cl-button) { color: var(--cl-link); }
+.student-activity > .sg-content { max-inline-size: 54rem; }
+.sg-tabs button { min-height: var(--cl-control-height); padding: 4px 9px; border: 0; border-radius: var(--cl-radius-control);
+  color: var(--cl-text-secondary); background: transparent; font: inherit; font-weight: 600; white-space: nowrap; }
+.sg-tabs button:hover { color: var(--cl-text); background: var(--cl-hover); }
+.sg-tabs button[aria-current="page"] { color: var(--cl-link); background: var(--cl-selected); }
+.sg-tabs button:focus-visible { outline-offset: -2px; }
+.sg-feedback { color: var(--cl-success); }
+.sg-restricted { max-inline-size: 54rem; padding-block: var(--cl-space-5); }
+.sg-restricted > header { align-items: start; }
+
+@media (max-width: 40rem), (pointer: coarse) {
+  .sg-tabs button { min-height: var(--cl-touch-target); }
+  .student-activity .student-activity-nav.sg-activity-nav { gap: var(--cl-space-1); }
+  .student-activity .student-activity-nav.sg-activity-nav a { padding-inline: .5rem; font-size: .8125rem; }
+}

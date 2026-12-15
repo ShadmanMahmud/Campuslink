@@ -26,6 +26,8 @@ export default defineConfig(({ command, mode }) => {
       ],
     },
     envPrefix: 'CAMPUSLINK_COMPONENT_PREVIEW_',
+    define: process.env.CAMPUSLINK_COMPONENT_PREVIEW_GOVERNANCE === 'true'
+      ? {'import.meta.env.VITE_GOVERNANCE_ACCOUNTS': JSON.stringify('true')} : undefined,
     server: { host: 'localhost', port: 5188, strictPort: true, fs: { allow: [searchForWorkspaceRoot(root)] } },
   }
 })

@@ -20,6 +20,7 @@ import { ForumsPreview } from './ForumsPreview'
 import { forumPreviewPath } from './forumFixture'
 import { batch2Path } from './prototypeBatch2Fixture'
 import { completionPreviewPath } from './prototypeCompletionFixture'
+import { governancePreviewPath } from './studentGovernanceFixture'
 import App from '../../src/App'
 import { MessagingPreview } from './messaging/MessagingPreview'
 import { messagingPreviewPath } from './messaging/fixtures'
@@ -126,7 +127,7 @@ if (import.meta.env.DEV && import.meta.env.MODE === 'component-preview' && locat
   const fixture = params.get('fixture')
   const authEntry = params.get('mode') === 'signup' ? '/signup' : '/login'
   const marketplacePaths: Record<string, string> = { details: '/' + previewListing, new: '/new', edit: '/' + previewListing + '/edit', 'moderated-meetup': '/' + previewListing + '/edit', mine: '/mine', restricted:'/mine' }
-  const initialEntry = (view === 'prototype-batch-2' || view === 'prototype-batch-3') ? batch2Path(params,restrictedClub) : view === 'prototype-completion' ? completionPreviewPath(params.get('surface'),params.get('question')) : view === 'auth'
+  const initialEntry = view === 'student-governance' ? governancePreviewPath(params.get('surface')) : (view === 'prototype-batch-2' || view === 'prototype-batch-3') ? batch2Path(params,restrictedClub) : view === 'prototype-completion' ? completionPreviewPath(params.get('surface'),params.get('question')) : view === 'auth'
     ? authEntry + (fixture === 'expired' ? '#error=access_denied' : '')
     : view === 'marketplace' ? '/marketplace' + (marketplacePaths[params.get('surface') ?? ''] ?? '')
       : view === 'clubs' ? clubPreviewPath(params.get('surface'))
@@ -137,7 +138,7 @@ if (import.meta.env.DEV && import.meta.env.MODE === 'component-preview' && locat
             : view === 'profile' ? '/profile' : '/'
   createRoot(document.getElementById('root')!).render(
     <MemoryRouter initialEntries={[initialEntry]}>
-      {view === 'prototype-completion' || view === 'prototype-batch-2' || view === 'prototype-batch-3' ? <App /> : view === 'home' ? <HomePreview /> : view === 'profile' ? <ProfilePreview /> :
+      {view === 'student-governance' || view === 'prototype-completion' || view === 'prototype-batch-2' || view === 'prototype-batch-3' ? <App /> : view === 'home' ? <HomePreview /> : view === 'profile' ? <ProfilePreview /> :
         view === 'auth' ? <AuthPreview fixture={fixture} /> :
         view === 'marketplace' ? <MarketplacePreview /> : view === 'clubs' ? <ClubsPreview /> :
           view === 'management' ? <ClubsPreview management /> :

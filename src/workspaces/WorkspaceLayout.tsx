@@ -89,7 +89,7 @@ function Workspace({ userId, authRevision, profileRevision, accountControls, chi
   const studentThread = showNavigation && workspacePathname(pathname) === '/messages' && Boolean(new URLSearchParams(search).get('thread'))
   const sidebar = adminWorkspace ? (adminCompact ? 'compact' : 'expanded') : showNavigation ? (collapsed ? 'compact' : 'expanded') : 'hidden'
   const messagesPath = adminWorkspace ? '/clubs/admin/messages' : management ? `/clubs/${management.clubId}/manage/messages` : '/messages'
-  return <WorkspaceAccessContext.Provider value={{ recheck, deny }}>
+  return <WorkspaceAccessContext.Provider value={{ recheck, deny, superAdministrator: administrative?.authority === 'super_administrator' }}>
     <div className="workspace-shell" data-workspace={adminPath ? 'administrator' : managementPath ? 'club-management' : 'student'} data-sidebar={sidebar} data-student-thread={studentThread || undefined} data-admin-authorized={adminWorkspace || undefined}>
       <a className="workspace-skip" href="#workspace-content">Skip to content</a>
       <header className="site-header workspace-header">
