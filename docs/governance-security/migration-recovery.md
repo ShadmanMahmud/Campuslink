@@ -97,3 +97,28 @@ Coordinate the application rollout with this SQL sequence. Migration 019 retires
 ## Phase 6 reports and case investigation
 
 After Phase 5 review, replay `20261214002100_forum_safety_and_moderation_foundation.sql`, `20261214002200_scoped_content_reports.sql`, `20261214002300_case_investigation_and_protection.sql` and `20261214002400_moderation_evidence_review_and_marketplace_protection.sql` in order. Coordinate application deployment because Marketplace message reporting moves from the old administrator reader to case-scoped access. Verify imported report counts against existing Marketplace message reports. Older reports must have missing captured content explicitly indicated. Rehearse cross-role reads, confidential-access audit, Forum version retention and protected outcomes before activating. Include a late report on a closed case, current and pinned Marketplace evidence, and an ordinary administrator attempting linked and standalone actions against protected conversation or message outcomes. Preserve the cutover and recovery approvals already documented above.
+
+## Phase 7A backend installation planning
+
+After Phase 6, replay the following in order:
+
+1. `20261214002500_student_suspension_and_session_guards.sql`
+2. `20261214002600_student_governance_history_and_notices.sql`
+3. `20261214002700_student_appeals_and_restricted_access.sql`
+
+Migration 027 registers a database-specific PostgREST pre-request function and reloads the configuration. Check the existing database and managed PostgREST configuration beforehand. A conflicting catalog hook stops installation so an approved combined configuration can preserve existing checks. Verify the effective hook through real Data API requests in an isolated cutover rehearsal. The hook covers the Data API, while Storage and Realtime require their own RLS verification. Check private bucket visibility, previously issued bearer links, and any Realtime publications or externally maintained routes before enabling suspensions. [Supabase API security documentation](https://supabase.com/docs/guides/api/securing-your-api)
+
+Keep suspension decisions out of hosted operations until the guarded requests and restricted self-service flow are verified. Use the normal controlled recovery path if the hook or policies conflict. Retain the guard while any student suspension is active. A coordinated recovery review must account for both persisted decisions and the database-specific hook. The existing total-authenticator-loss rehearsal and owner approvals remain mandatory before hosted cutover.
+
+Phase 7B can use these backend contracts:
+
+| Caller | RPC | Contract |
+| --- | --- | --- |
+| Administrator | `campuslink_admin_student_governance` | Account, current permissions, restrictions, cases with findings, and historical decisions for one student. Case and decision lists return up to 31 rows for 30-row pagination. |
+| Administrator | `decide_student_account`, `confirm_student_case_violation` | Reasoned actions use the current account decision ID or case revision. Supply an internal reason and a separate student explanation. |
+| Administrator | `decide_forum_participation`, `marketplace_selling_decision` | Existing contracts remain available. The overloads accept an explicit student-facing explanation. |
+| Administrator | `campuslink_admin_student_appeals`, `decide_student_appeal` | Filter appeals by student and status. Review and terminal decisions use the current appeal revision. An accepted appeal invokes the applicable reversal and records its audit ID. |
+| Verified student, including suspended | `read_my_student_governance`, `list_my_student_appeals`, `submit_student_appeal` | Read own notices, restrictions and appeals. Submit against an eligible own decision using an explanation, an optional evidence note and an optional own report from the same investigation. |
+| Eligible student | `list_my_governance_reports` | Return the current status of each own report without a case identifier, respondent identity or investigation details. |
+
+Mutations return `42501` for unauthorized requests, `PT409` for stale or already-used decisions, and existing module-specific errors when an authorized reversal is ineligible. The current account-context route keeps its existing unavailable state for suspended student sessions until Phase 7B routes them to self-service.

@@ -10,6 +10,7 @@ import { verifyMarketplaceReview } from './marketplace_review_native.mjs'
 import { verifyMarketplaceFinal } from './marketplace_final_native.mjs'
 import { verifyModerationNative } from './phase6_moderation_native.mjs'
 import { verifyModerationReview } from './phase6_moderation_review_native.mjs'
+import { verifyStudentGovernance } from './phase7a_student_governance_native.mjs'
 
 // Pass the local module entry for the optional embedded-postgres package.
 if (!process.argv[2]) throw Error('Provide the local embedded-postgres entry path.')
@@ -550,10 +551,16 @@ try {
           other,otherSession,superUser,backup,item,saleThread})
         await install(a,'20261214002000')
         await verifyMarketplaceFinal({a,b,observer,as,owner,signIn,race,leader,guest,other,otherSession,superUser,backup})
-        if (process.argv.includes('--phase6') || process.argv.includes('--phase6-review')) {
+        if (process.argv.includes('--phase6') || process.argv.includes('--phase6-review') || process.argv.includes('--phase7a')) {
           for (const migration of ['20261214002100','20261214002200','20261214002300']) await install(a,migration)
           console.log('PASS Phase 6 ordered migration replay')
-          if (process.argv.includes('--phase6-review')) {
+          if (process.argv.includes('--phase7a')) {
+            await a.query('create role authenticator noinherit login')
+            for (const migration of ['20261214002400','20261214002500','20261214002600','20261214002700']) await install(a,migration)
+            console.log('PASS Phase 7A ordered migration replay')
+            await verifyStudentGovernance({a,b,as,owner,signIn,race,send,club,leader,guest,other,otherSession,
+              invited,refreshed,superUser,backup})
+          } else if (process.argv.includes('--phase6-review')) {
             await install(a,'20261214002400')
             await verifyModerationReview({a,b,as,owner,signIn,race,send,leader,guest,officer,other,otherSession,superUser,backup,saleThread})
           } else {

@@ -18,7 +18,7 @@ import './admin-inspection.css'
 import { MarketplaceGovernance, MeetupCatalog, SellerRestrictions } from './MarketplaceGovernance'
 
 type Student = {id:string; name:string|null; student_id:string|null; course:string|null; university:string|null; email:string|null;
-  account_state:'verified'|'incomplete'|'unverified'; can_message:boolean}
+  account_state:'verified'|'incomplete'|'unverified'|'suspended'; can_message:boolean}
 type AdminListing = {id:string; seller_id:string; seller_name:string|null; title:string; description:string|null; category:string;
   price:number; item_condition:string; status:Listing['status']; image_paths:string[]|null; created_at:string}
 type AuditRecord = {key:string; category:string; action:string; entity:string; actor:string; recorded_at:string; outcome:string; destination:string}
@@ -113,8 +113,9 @@ function Menu({label,icon,values,current,change}:{label:string;icon:ReactNode;va
 }
 const studentName=(row:Student)=>row.name??'Name not provided'
 function StudentStatus({row}:{row:Student}) {
-  return <StatusBadge state={row.account_state} tone={row.account_state==='verified'?'success':'warning'}>
-    {row.account_state==='verified'?'Verified student':row.account_state==='incomplete'?'Profile incomplete':'Email unverified'}
+  return <StatusBadge state={row.account_state} tone={row.account_state==='verified'?'success':row.account_state==='suspended'?'error':'warning'}>
+    {row.account_state==='verified'?'Verified student':row.account_state==='suspended'?'Suspended':
+      row.account_state==='incomplete'?'Profile incomplete':'Email unverified'}
   </StatusBadge>
 }
 function StudentDetail() {
