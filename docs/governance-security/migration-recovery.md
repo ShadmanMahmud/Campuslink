@@ -75,11 +75,13 @@ Apply `20261214000500_administrator_assurance.sql`, `20261214000600_administrato
 
 The hosted Reset password template uses a confirmation screen for the allowlisted CampusLink reset route. Deploy the compatible frontend before changing the link destination. The URL fragment carries the one-time token hash. Opening the page clears the fragment, and **Continue to reset password** sends the recovery verification request to Supabase. An expired link requires a fresh email. [Supabase email-template guidance](https://supabase.com/docs/guides/auth/auth-email-templates)
 
-Use this destination in the existing email link for the current localhost deployment. Keep the fallback for administrator invitation resends because GoTrue can send those through the recovery template with a separate callback.
+The hosted callback allowlist includes `http://localhost:5173/admin/accept?invitation=*&proof=*`. The invitation function uses this loopback origin with gateway JWT verification and the existing Super Administrator authorization check. Use `.TokenHash` in the destination fragment only for the matching CampusLink callback. Signup uses `#signup_token` on `/login`. Invitations use `#administrator_invite_token` on `/admin/accept`. Resends to confirmed invitations use recovery mail and `#administrator_resend_token` on the same callback. All three require explicit confirmation in CampusLink before the proof is sent to GoTrue.
 
 ```html
-href="{{ if eq .RedirectTo "http://localhost:5173/reset-password" }}{{ .RedirectTo }}#recovery_token={{ .TokenHash }}{{ else }}{{ .ConfirmationURL }}{{ end }}"
+href="{{ if eq .RedirectTo "http://localhost:5173/reset-password" }}{{ .RedirectTo }}#recovery_token={{ .TokenHash }}{{ else if and (ge (len .RedirectTo) 46) (eq (slice .RedirectTo 0 46) "http://localhost:5173/admin/accept?invitation=") }}{{ .RedirectTo }}#administrator_resend_token={{ .TokenHash }}{{ else }}{{ .ConfirmationURL }}{{ end }}"
 ```
+
+The other template branches retain the provider link for unrelated destinations. Keep invitation IDs and application proofs out of shared logs and use the matching hosted callback when the deployment origin changes.
 
 **Hosted-cutover blocker for total authenticator loss.** GoTrue 2.199.0 rejects enrollment of another factor from AAL1 while a verified factor remains. The last effective Super's pinned factor stays protected. Before cutover, obtain approval and prove a managed recovery method independent of the lost devices, or obtain documented owner/support intervention that preserves the separate UUID, verified identity and administrator authorization. A separately enrolled backup protects single-device loss. [GoTrue MFA enrollment guard](https://github.com/supabase/auth/blob/v2.199.0/internal/api/mfa.go)
 

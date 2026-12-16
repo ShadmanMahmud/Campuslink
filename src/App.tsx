@@ -5,6 +5,8 @@ import { supabase } from './lib/supabase'
 import AuthPage from './auth/AuthPage'
 import AdministrativeAudit from './admin/AdministrativeAudit'
 import { ForgotPassword, ResetPassword } from './auth/AuthRecovery'
+import { EmailLinkConfirmation } from './auth/EmailLinkConfirmation'
+import { cleanEmailLinkHash, readEmailLink } from './auth/emailLinkCallback'
 import { AdministratorBackup, AdministratorMfa, AdministratorSetup } from './auth/AdministratorAuth'
 import { isStudentEmail, legacyStudentDomains, studentEmailHint } from './auth/studentEmail'
 import { loadApprovedStudentDomains } from './auth/approvedStudentDomains'
@@ -80,11 +82,13 @@ export default function App() {
   const [signedOut, setSignedOut] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
   const [recoveryUser, setRecoveryUser] = useState<string | null>(null)
-  const { pathname, search } = useLocation()
+  const { pathname, search, hash } = useLocation()
   const navigate = useNavigate()
   const path = workspacePathname(pathname)
+  const [emailLink, setEmailLink] = useState(() => readEmailLink(path, search, hash))
   const userId = session?.user.id ?? ''
   const administratorSetup = governanceAccountsEnabled && path === '/admin/accept'
+  const confirmingEmailLink = emailLink && (emailLink.type === 'signup' ? path === '/login' : administratorSetup)
   const recoveryActive = !!recoveryUser && recoveryUser === session?.user.id
   const focus = useClubRefresh()
   const studentDomains = useAsyncLoad(loadApprovedStudentDomains, 'Could not load approved student email domains.',
@@ -116,6 +120,12 @@ export default function App() {
     ? loadStudentProfileCompletion(studentId, signal)
     : Promise.resolve(false), [studentId, recoveryActive])
   const profileAccess = useAsyncLoad(profileLoad, 'Could not check your profile. Try again.', profileRevision)
+
+  useEffect(() => {
+    if (hash && readEmailLink(path, search, hash)) {
+      navigate({ pathname, search, hash: cleanEmailLinkHash(hash) }, { replace: true })
+    }
+  }, [hash, navigate, path, pathname, search])
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, nextSession) => {
@@ -164,7 +174,9 @@ export default function App() {
       limited={authRoute || onboardingRoute || recoveryActive || Boolean(administrative && !adminPath) ||
         checkingAccount || suspendedStudent || Boolean(accountError || inactiveAccount || account?.category === 'unavailable') ||
         (normalStudentRoute && !!studentId && profileAccess?.data !== true)}>
-      {checkingAccount ? <RouteLoading label="Checking your account…" />
+      {confirmingEmailLink ? <EmailLinkConfirmation link={emailLink} studentDomains={studentDomains}
+        onVerified={() => setEmailLink(null)} />
+        : checkingAccount ? <RouteLoading label="Checking your account…" />
         : accountError ? <main className="container workspace-access"><ResultState kind="error"
           retry={focus.refresh}>{accountError}</ResultState></main>
         : suspendedStudent && !recoveryActive ? path !== restrictedAccountPath ? <Navigate to={restrictedAccountPath} replace /> :

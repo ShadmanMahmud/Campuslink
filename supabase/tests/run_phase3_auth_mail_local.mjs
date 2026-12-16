@@ -40,7 +40,7 @@ function authRun(withHook){
     GOTRUE_DB_DRIVER:'postgres',GOTRUE_DB_DATABASE_URL:'postgres://supabase_auth_admin:'+password+'@database:5432/postgres',
     GOTRUE_JWT_SECRET:jwtSecret,GOTRUE_JWT_ADMIN_ROLES:'service_role',GOTRUE_JWT_AUD:'authenticated',
     GOTRUE_JWT_DEFAULT_GROUP_NAME:'authenticated',
-    GOTRUE_SITE_URL:origin,GOTRUE_URI_ALLOW_LIST:origin+'/admin/accept**,'+origin+'/reset-password**',
+    GOTRUE_SITE_URL:origin,GOTRUE_URI_ALLOW_LIST:origin+'/admin/accept?invitation=*&proof=*,'+origin+'/reset-password,'+origin+'/login',
     GOTRUE_EXTERNAL_EMAIL_ENABLED:'true',GOTRUE_MAILER_AUTOCONFIRM:'false',
     GOTRUE_SMTP_HOST:'mail',GOTRUE_SMTP_PORT:'1025',GOTRUE_SMTP_ADMIN_EMAIL:'campuslink@example.invalid',
     GOTRUE_SMTP_SENDER_NAME:'CampusLink fixture',GOTRUE_RATE_LIMIT_EMAIL_SENT:'100',
@@ -56,13 +56,15 @@ async function api(path,body,token,method='POST'){
   if(!response.ok)throw Error('GoTrue '+path.split('?')[0]+' '+response.status+' '+(data.error_code??data.code??''))
   return data
 }
-async function redeem(email,path,invitation,proof,{browser=false,callbackPath='/admin/accept'}={}){
+async function redeem(email,path,invitation,proof,{browser=false,callbackPath='/admin/accept',verificationType}={}){
   const callback=new URL(callbackPath,origin)
   if(invitation)callback.searchParams.set('invitation',invitation)
   if(proof)callback.searchParams.set('proof',proof)
   const before=await fetch(mailUrl+'/api/v1/messages').then(r=>r.json())
   const previous=new Set(before.messages.map(message=>message.ID))
-  await api(path+'?redirect_to='+encodeURIComponent(callback),{email},serviceJwt)
+  const signup = path === '/signup'
+  await api(path+'?redirect_to='+encodeURIComponent(callback),
+    signup ? {email,password:randomBytes(18).toString('hex')} : {email}, signup ? undefined : serviceJwt)
   const message=await wait(async()=>{
     const index=await fetch(mailUrl+'/api/v1/messages').then(r=>r.json())
     const item=index.messages.find(message=>!previous.has(message.ID)&&message.To.some(to=>to.Address===email))
@@ -72,6 +74,15 @@ async function redeem(email,path,invitation,proof,{browser=false,callbackPath='/
     ?? message.HTML.match(/https?:\/\/127\.0\.0\.1:[0-9]+\/verify\?[^"]+/)?.[0].replaceAll('&amp;','&')
   assert.ok(link,'GoTrue verification URL missing from mail')
   if(browser)return link
+  if(verificationType){
+    const verificationUrl=new URL(link)
+    assert.equal(new URL(verificationUrl.searchParams.get('redirect_to')).href,callback.href)
+    const token=verificationUrl.searchParams.get('token')
+    assert.ok(token,'GoTrue omitted the email proof')
+    const result=await api('/verify',{type:verificationType,token_hash:token})
+    await assert.rejects(api('/verify',{type:verificationType,token_hash:token}),/otp_expired/)
+    return result.access_token
+  }
   const result=await fetch(link,{redirect:'manual'})
   const location=new URL(result.headers.get('location'))
   assert.equal(location.origin,origin)
@@ -136,12 +147,13 @@ try {
   await wait(()=>fetch(url+'/health').then(r=>r.ok),'GoTrue with exact-domain hook')
   await assert.rejects(api('/signup',{email:'public@example.invalid',password:randomBytes(18).toString('hex')}),/403/)
   await assert.rejects(api('/signup',{email:'fixture@lab.taylors.edu.my',password:randomBytes(18).toString('hex')}),/403/)
+  await redeem('mail-fixture@sd.taylors.edu.my','/signup',null,null,{callbackPath:'/login',verificationType:'signup'})
   const superInvite=randomUUID(), superProof=randomBytes(32).toString('hex')
   const bootstrap=await api('/admin/users',{email:'super@example.invalid',email_confirm:false,
     app_metadata:{campuslink_super_setup:superInvite}},serviceJwt)
   const digest=proof=>createHash('sha256').update(proof).digest('hex')
   sql('select campuslink_private.prepare_first_super_administrator('+[bootstrap.id,superInvite,'Synthetic Super',digest(superProof)].map(quote).join(',')+');')
-  const primary=await complete(await redeem(bootstrap.email,'/invite',superInvite,superProof),superProof,superInvite,'Synthetic Super')
+  const primary=await complete(await redeem(bootstrap.email,'/invite',superInvite,superProof,{verificationType:'invite'}),superProof,superInvite,'Synthetic Super')
   assert.equal(JSON.parse(Buffer.from(primary.token.split('.')[1],'base64url')).role,'authenticated')
   const enrolledBackup=await verifyTotp(primary.token,'Fixture backup authenticator')
   const login=await api('/token?grant_type=password',{email:bootstrap.email,password:primary.password})
@@ -170,7 +182,7 @@ try {
   const rotated=randomBytes(32).toString('hex')
   asUser(superToken,'select public.campuslink_prepare_admin_invitation('+quote(invite)+",'resend',null,null,"+quote(digest(rotated))+');')
   assert.equal(asUser(firstLink,'select public.campuslink_admin_setup_status('+quote(invite)+','+quote(code)+');'),'invalid')
-  const admin=await complete(await redeem(address,'/recover',invite,rotated),rotated,invite,'Synthetic campus operator')
+  const admin=await complete(await redeem(address,'/recover',invite,rotated,{verificationType:'recovery'}),rotated,invite,'Synthetic campus operator')
   assert.equal(JSON.parse(asUser(admin.token,'select public.campuslink_account_context();')).authority,'administrator')
   const recoveryLink=await redeem(address,'/recover',null,null,{browser:true,callbackPath:'/reset-password'})
   const recoveryToken=new URL(recoveryLink).searchParams.get('token')

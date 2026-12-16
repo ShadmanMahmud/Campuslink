@@ -26,6 +26,8 @@ const { StudentAuth } = await import(await compile('src/auth/StudentAuth.tsx'))
 const { readAccountContext } = await import(await compile('src/auth/accountContext.ts'))
 const { isStudentEmail } = await import(await compile('src/auth/studentEmail.ts'))
 const { ForgotPassword, ResetPassword, EmailCode } = await import(await compile('src/auth/AuthRecovery.tsx'))
+const { EmailLinkConfirmation } = await import(await compile('src/auth/EmailLinkConfirmation.tsx'))
+const { cleanEmailLinkHash, readEmailLink } = await import(await compile('src/auth/emailLinkCallback.ts'))
 const { createRoot } = await import('react-dom/client')
 const host = document.body.appendChild(document.createElement('div'))
 const root = createRoot(host)
@@ -198,6 +200,38 @@ test('Student auth preserves university validation, confirmation and the passwor
     await mountFlow('shared-recovery',h(ForgotPassword,{sharedLogin:true,onVerified:()=>{}}))
     set('email','staff@example.invalid');await submit()
     assert.equal(calls.at(-1)[1].email,'staff@example.invalid')
+
+    const signupHash = '#signup_token=' + fixtureToken
+    const signupLink = readEmailLink('/login','',signupHash)
+    assert.equal(cleanEmailLinkHash(signupHash),'')
+    assert.equal(readEmailLink('/login','',signupHash + '&signup_token=' + fixtureToken).token,null)
+    assert.equal(readEmailLink('/reset-password','',signupHash),null)
+    let confirmed = 0
+    const confirmationProps = {studentDomains:['sd.taylors.edu.my'],onVerified:()=>confirmed++}
+    const beforeSignupPreview = calls.length
+    await mountFlow('signup-link',h(EmailLinkConfirmation,{...confirmationProps,link:signupLink}))
+    assert.equal(calls.length,beforeSignupPreview)
+    await act(async()=>host.querySelector('button').click())
+    assert.deepEqual(calls.at(-1),['verify',{token_hash:fixtureToken,type:'signup'}])
+    assert.equal(confirmed,1)
+
+    const invitation = readEmailLink('/admin/accept','?invitation=synthetic-invitation',
+      '#administrator_invite_token=' + fixtureToken)
+    await mountFlow('unbound-invitation',h(EmailLinkConfirmation,{...confirmationProps,link:invitation}))
+    await act(async()=>host.querySelector('button').click())
+    assert.deepEqual(calls.at(-1),['signout',{scope:'local'}])
+    assert.equal(confirmed,1)
+    const invitedIdentity = {...identity,app_metadata:{campuslink_super_setup:'synthetic-invitation'}}
+    globalThis.__studentAuthFixture.verifyOtp = async payload=>{
+      calls.push(['verify',payload])
+      return {data:{session:{user:invitedIdentity},user:invitedIdentity},error:null}
+    }
+    const resend = readEmailLink('/admin/accept','?invitation=synthetic-invitation',
+      '#administrator_resend_token=' + fixtureToken)
+    await mountFlow('bound-invitation-resend',h(EmailLinkConfirmation,{...confirmationProps,link:resend}))
+    await act(async()=>host.querySelector('button').click())
+    assert.deepEqual(calls.at(-1),['verify',{token_hash:fixtureToken,type:'recovery'}])
+    assert.equal(confirmed,2)
   } finally {
     await act(async () => root.unmount())
     await window.happyDOM.abort()
