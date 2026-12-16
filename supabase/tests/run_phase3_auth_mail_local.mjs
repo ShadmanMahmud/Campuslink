@@ -142,6 +142,9 @@ try {
   for(const n of ['20261214000100_account_authority_foundation','20261214000500_administrator_assurance','20261214000600_administrator_onboarding','20261214000700_student_domains_and_administrator_review']){
     sql(await readFile('supabase/migrations/'+n+'.sql','utf8'))
   }
+  sql('grant usage on schema campuslink_private to authenticated;' +
+    'grant execute on function campuslink_private.is_platform_administrator() to authenticated;')
+  sql(await readFile('supabase/migrations/20261112000200_get_my_clubs_admin_status.sql','utf8'))
   docker(['rm','-f',auth])
   authRun(true)
   await wait(()=>fetch(url+'/health').then(r=>r.ok),'GoTrue with exact-domain hook')

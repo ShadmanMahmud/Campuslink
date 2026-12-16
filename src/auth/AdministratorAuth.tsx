@@ -93,27 +93,45 @@ export function TotpForm({ mode, verified }: { mode: 'signin' | 'setup' | 'backu
   </div>
 }
 
+async function loadAdministratorRecoveryReference(signal: AbortSignal) {
+  const { data, error } = await supabase.rpc('campuslink_admin_recovery_reference').abortSignal(signal)
+  if (error) throw error
+  return typeof data?.account === 'string' && typeof data?.session === 'string'
+    ? { account: data.account, session: data.session } : null
+}
+
 export function AdministratorMfa({ refresh }: { refresh: () => void }) {
   const title = useId()
-  const [reference, setReference] = useState<{account: string; session: string}>()
-  async function verified() {
-    const { data } = await supabase.rpc('campuslink_admin_recovery_reference')
-    if (data?.account && data?.session) setReference(data)
-    refresh()
-  }
+  const [attempt, setAttempt] = useState(0)
+  const [checking, setChecking] = useState(false)
+  const [refreshError, setRefreshError] = useState(false)
+  // MFA verification refreshes App's account guard and can remount this screen.
+  // Read the reference from the current Auth session when the guard returns here.
+  const recovery = useAsyncLoad(loadAdministratorRecoveryReference,
+    'Could not check for administrator recovery instructions.', attempt)
+  const reference = recovery?.data
+
   async function checkRecovery() {
-    await supabase.auth.refreshSession()
-    refresh()
+    setChecking(true)
+    setRefreshError(false)
+    try {
+      const { error } = await supabase.auth.refreshSession()
+      if (error) throw error
+      refresh()
+    } catch { setRefreshError(true) }
+    finally { setChecking(false) }
   }
   return <AuthShell titleId={title} showMobileBrand={false}><div className="student-auth-body">
     <h1 id={title}>Verify administrator access</h1>
     <p>Use your approved authenticator. Contact the project owner if you need recovery.</p>
-    <TotpForm mode="signin" verified={verified} />
     {reference && <div className="student-auth-field">
-      <p>Backup authenticator verified. If you lost your approved device, give the project owner these recovery references through your agreed support channel.</p>
+      <p role="status">Backup authenticator verified. If you lost your approved device, give the project owner these recovery references through your agreed support channel.</p>
       <code className="administrator-setup-key">Account {reference.account}<br />Session {reference.session}</code>
-      <ActionButton variant="ghost" onClick={() => void checkRecovery()}>Check recovery status</ActionButton>
+      <ActionButton variant="ghost" pending={checking} onClick={() => void checkRecovery()}>Check recovery status</ActionButton>
+      {refreshError && <ResultState kind="error">Could not refresh your session. Try checking recovery status again.</ResultState>}
     </div>}
+    {recovery?.error && <ResultState kind="error" retry={() => setAttempt(value => value + 1)}>{recovery.error}</ResultState>}
+    <TotpForm mode="signin" verified={async () => refresh()} />
   </div></AuthShell>
 }
 

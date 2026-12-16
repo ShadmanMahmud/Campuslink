@@ -18,9 +18,16 @@ globalThis.__studentAuthFixture = {
   signUp: payload => { calls.push(['signup', payload]); return signup() },
   signOut: async payload => { calls.push(['signout', payload]) },
 }
-const compile = frontendLoader({
+const authModules = {
   '/lib/supabase.ts': 'export const supabase = { auth: globalThis.__studentAuthFixture, rpc: (...args) => globalThis.__studentAuthRpc(...args) }',
-})
+}
+const compile = frontendLoader(authModules)
+const compileGovernance = frontendLoader({
+  ...authModules,
+  '/workspaces/WorkspaceLayout.tsx': 'export default function WorkspaceLayout({children}) { return children }',
+  '/clubs/Clubs.tsx': 'export default function Clubs() { return "Administrator workspace fixture" }',
+}, { VITE_GOVERNANCE_ACCOUNTS: 'true' })
+const { default: App } = await import(await compileGovernance('src/App.tsx'))
 const { default: AuthPage } = await import(await compile('src/auth/AuthPage.tsx'))
 const { StudentAuth } = await import(await compile('src/auth/StudentAuth.tsx'))
 const { readAccountContext } = await import(await compile('src/auth/accountContext.ts'))
@@ -260,5 +267,87 @@ test('Account context accepts only consistent server classifications', async () 
   ]) {
     response = invalid
     await assert.rejects(readAccountContext(signal),/could not verify the account type/i)
+  }
+})
+
+test('Administrator backup recovery survives the account guard remount and preserves primary-factor access', async () => {
+  const appRoot = createRoot(host)
+  const session = { user: { id: 'synthetic-administrator' } }
+  const reference = { account: session.user.id, session: 'synthetic-fresh-backup-session' }
+  let notify, finishVerify, verifiedFactor
+  const settle = async () => {
+    for (let i = 0; i < 6; i++) await act(async () => { await new Promise(resolve => setImmediate(resolve)) })
+  }
+  globalThis.__studentAuthFixture.onAuthStateChange = callback => {
+    notify = callback
+    callback('INITIAL_SESSION', session)
+    return { data: { subscription: { unsubscribe() {} } } }
+  }
+  globalThis.__studentAuthFixture.mfa = {
+    listFactors: async () => ({ data: { totp: [{id:'primary'}, {id:'backup'}] }, error: null }),
+    challengeAndVerify: ({ factorId, code }) => {
+      if (code !== '123456') return Promise.resolve({ error: new Error('Invalid code') })
+      verifiedFactor = factorId
+      notify('MFA_CHALLENGE_VERIFIED', { ...session })
+      return new Promise(resolve => { finishVerify = () => resolve({ error: null }) })
+    },
+  }
+  globalThis.__studentAuthFixture.refreshSession = async () => {
+    notify('TOKEN_REFRESHED', { ...session })
+    return { error: null }
+  }
+  globalThis.__studentAuthRpc = name => {
+    const data = name === 'campuslink_account_context'
+      ? { category:'administrative', state:verifiedFactor === 'primary' ? 'active' : 'mfa_required',
+        authority: verifiedFactor === 'primary' ? 'super_administrator' : null, name:null }
+      : name === 'campuslink_admin_recovery_reference' && verifiedFactor === 'backup' ? reference : null
+    return { abortSignal: async () => ({ data, error:null }) }
+  }
+  const mountApp = key => act(async () => appRoot.render(h(MemoryRouter,
+    { key, initialEntries:['/clubs/admin'] }, h(App))))
+  const select = factor => act(async () => {
+    const input = host.querySelector('select')
+    input.value = factor
+    input.dispatchEvent(new Event('change', { bubbles:true }))
+  })
+  try {
+    await mountApp('initial')
+    await settle()
+    assert.match(host.textContent, /Verify administrator access/)
+    assert.doesNotMatch(host.textContent, /Backup authenticator verified/)
+    await select('backup')
+    set('code','000000')
+    await submit()
+    assert.match(host.textContent, /The code could not be verified/)
+    assert.doesNotMatch(host.textContent, /Backup authenticator verified/)
+    set('code','123456')
+    const originalForm = host.querySelector('form')
+    await submit()
+    await settle()
+    assert.notEqual(host.querySelector('form'), originalForm)
+    assert.match(host.textContent, /Backup authenticator verified/)
+    assert.match(host.textContent, /synthetic-fresh-backup-session/)
+    assert.doesNotMatch(host.textContent, /Administrator workspace fixture/)
+    await act(async () => finishVerify())
+    await settle()
+
+    await mountApp('reloaded')
+    await settle()
+    assert.match(host.textContent, /Backup authenticator verified/)
+    const check = [...host.querySelectorAll('button')].find(button => button.textContent === 'Check recovery status')
+    await act(async () => check.click())
+    await settle()
+    assert.match(host.textContent, /Backup authenticator verified/)
+    assert.doesNotMatch(host.textContent, /Administrator workspace fixture/)
+
+    await select('primary')
+    set('code','123456')
+    await submit()
+    await act(async () => finishVerify())
+    await settle()
+    assert.match(host.textContent, /Administrator workspace fixture/)
+    assert.doesNotMatch(host.textContent, /Backup authenticator verified|synthetic-fresh-backup-session/)
+  } finally {
+    await act(async () => appRoot.unmount())
   }
 })

@@ -14,6 +14,8 @@ export async function exerciseBrowserAuth({ origin, authUrl, signingSecret, sql,
   const rpcArgs = {
     campuslink_student_domains: [],
     campuslink_account_context: [],
+    campuslink_admin_recovery_reference: [],
+    get_my_clubs_admin_status: [],
     campuslink_claim_administrator_setup: ['p_id', 'p_proof'],
     campuslink_resume_administrator_setup: [],
     campuslink_activate_administrator: ['p_id', 'p_proof', 'p_name'],
@@ -164,10 +166,21 @@ export async function exerciseBrowserAuth({ origin, authUrl, signingSecret, sql,
     assert.equal(await evaluate('location.search.includes("proof=")'), false)
     await send('Page.reload')
     await until(contains('Your account is ready.'), 'activated account after refresh')
-    await evaluate('localStorage.clear(); sessionStorage.clear()')
+    await send('Page.navigate', { url: origin + '/clubs/admin/security' })
+    await until(contains('Add backup authenticator'), 'authorized backup enrollment')
+    await evaluate('[...document.querySelectorAll("button")].find(button=>button.textContent==="Add backup authenticator").click()')
+    const backupSecret = await until('document.querySelector(".administrator-setup-key")?.textContent', 'local backup enrollment')
     await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: false })
+    await evaluate('localStorage.setItem("campuslink.appearance.v1","dark")')
     await send('Page.addScriptToEvaluateOnNewDocument', { source: 'if(location.origin===' + JSON.stringify(origin) +
       ') localStorage.setItem("campuslink.appearance.v1","dark")' })
+    await submit({ code: totp(backupSecret) })
+    await until(contains('Check recovery status'), 'backup recovery instructions after verification remounts the account guard')
+    await send('Page.reload')
+    await until(contains('Check recovery status'), 'fresh backup recovery instructions after reload')
+    await snapshot('backup-recovery-dark-390.png')
+    assert.equal(await evaluate('document.documentElement.scrollWidth>innerWidth'), false)
+    await evaluate('localStorage.clear(); sessionStorage.clear()')
     await send('Page.navigate', { url: await makeRecoveryLink() })
     await until('document.querySelector("input[name=confirmPassword]") && location.pathname==="/reset-password"', 'administrator password recovery form')
     const newPassword = crypto.randomUUID()
@@ -184,7 +197,7 @@ export async function exerciseBrowserAuth({ origin, authUrl, signingSecret, sql,
     await submit({ email: 'browser-admin@example.invalid', password: newPassword })
     await until(contains('Verify administrator access'), 'MFA still required after password recovery')
     assert.equal(await evaluate('document.documentElement.scrollWidth>innerWidth'), false)
-    console.log('PASS real Headless Edge onboarding and recovery: GoTrue mail callback, proof removal, reload, password, TOTP activation, password reset and MFA still required')
+    console.log('PASS real Headless Edge onboarding and recovery: GoTrue callback, TOTP activation, password reset, and owner-assisted backup recovery instructions after remount and reload')
   } finally {
     socket?.close()
     browser.kill()
