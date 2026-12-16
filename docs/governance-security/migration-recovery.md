@@ -73,6 +73,14 @@ Apply `20261214000500_administrator_assurance.sql`, `20261214000600_administrato
 
 **Administrator password recovery.** GoTrue starts the email reset callback at AAL1 and can require an enrolled authenticator before changing the password. The reset screen prompts for the existing factor and returns to a blank password form after verification. A new password login still requires MFA, and a backup factor used for a password change does not replace the administrator credential pinned by CampusLink.
 
+The hosted Reset password template uses a confirmation screen for the allowlisted CampusLink reset route. Deploy the compatible frontend before changing the link destination. The URL fragment carries the one-time token hash. Opening the page clears the fragment, and **Continue to reset password** sends the recovery verification request to Supabase. An expired link requires a fresh email. [Supabase email-template guidance](https://supabase.com/docs/guides/auth/auth-email-templates)
+
+Use this destination in the existing email link for the current localhost deployment. Keep the fallback for administrator invitation resends because GoTrue can send those through the recovery template with a separate callback.
+
+```html
+href="{{ if eq .RedirectTo "http://localhost:5173/reset-password" }}{{ .RedirectTo }}#recovery_token={{ .TokenHash }}{{ else }}{{ .ConfirmationURL }}{{ end }}"
+```
+
 **Hosted-cutover blocker for total authenticator loss.** GoTrue 2.199.0 rejects enrollment of another factor from AAL1 while a verified factor remains. The last effective Super's pinned factor stays protected. Before cutover, obtain approval and prove a managed recovery method independent of the lost devices, or obtain documented owner/support intervention that preserves the separate UUID, verified identity and administrator authorization. A separately enrolled backup protects single-device loss. [GoTrue MFA enrollment guard](https://github.com/supabase/auth/blob/v2.199.0/internal/api/mfa.go)
 
 **Re-invitation after revocation.** A revoked invitation remains revoked. For an authorized new attempt, the project owner verifies the case and calls `campuslink_private.retire_revoked_administrator_setup(uuid,text)` with the revoked invitation ID and a case reference. The transaction accepts only the bound ordinary pending administrator that never activated. It preserves the old UUID and audit record, and retires that Auth identity and its managed sessions and factors. The Super Administrator can then issue a normal invitation to the same address. GoTrue must create a new UUID. Do not use this process for a student account, an activated administrator or the Super Administrator.

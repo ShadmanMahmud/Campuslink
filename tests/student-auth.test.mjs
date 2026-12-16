@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import React, { act } from 'react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { Window } from 'happy-dom'
 import { frontendLoader } from './helpers/frontendLoader.mjs'
 
@@ -144,7 +144,7 @@ test('Student auth preserves university validation, confirmation and the passwor
       getUser: async()=>({data:{user:identity},error:null}),
       updateUser: async payload=>{calls.push(['update',payload]);return {error:null}},
     })
-    const mountFlow = (key,element)=>act(async()=>root.render(h(MemoryRouter,{key},element)))
+    const mountFlow = (key,element,path='/')=>act(async()=>root.render(h(MemoryRouter,{key,initialEntries:[path]},element)))
     await mountFlow('verify',h(EmailCode,{email:identity.email,changeEmail:()=>{},onVerified:id=>{verified=id}}))
     assert.ok(host.textContent.includes('f•••@sd.taylors.edu.my'))
     assert.ok(!host.textContent.includes(identity.email))
@@ -157,9 +157,30 @@ test('Student auth preserves university validation, confirmation and the passwor
     set('email','student@example.invalid');await submit();assert.ok(alarm())
     set('email',identity.email);await submit()
     assert.equal(calls.at(-1)[1].options.redirectTo,'http://localhost/reset-password')
-    await mountFlow('unauthorized-reset',h(ResetPassword,{recoveryUser:null,signedInUser:identity.id,clearRecovery:()=>{}}))
+    const resetProps = {recoveryUser:null,signedInUser:identity.id,onVerified:id=>{verified=id},clearRecovery:()=>{}}
+    await mountFlow('unauthorized-reset',h(ResetPassword,resetProps))
     assert.equal(host.querySelector('form'),null)
-    await mountFlow('authorized-reset',h(ResetPassword,{recoveryUser:identity.id,signedInUser:identity.id,clearRecovery:()=>{}}))
+    const fixtureToken = 'synthetic-recovery-proof-123'
+    const recoveryPath = '/reset-password#recovery_token=' + fixtureToken
+    function RecoveryLocation() {
+      return h('output', {'data-recovery-hash':useLocation().hash})
+    }
+    verified=null
+    rejected=true
+    const beforePreview = calls.length
+    await mountFlow('expired-reset-link',h(React.Fragment,null,h(ResetPassword,resetProps),h(RecoveryLocation)),recoveryPath)
+    assert.equal(calls.length,beforePreview)
+    assert.equal(host.querySelector('[data-recovery-hash]').dataset.recoveryHash,'')
+    assert.equal(host.querySelector('form'),null)
+    await act(async()=>host.querySelector('button').click())
+    assert.deepEqual(calls.at(-1),['verify',{token_hash:fixtureToken,type:'recovery'}])
+    assert.match(alarm().textContent,/reset link is invalid or expired/)
+    assert.equal(verified,null)
+    rejected=false
+    await mountFlow('fresh-reset-link',h(ResetPassword,resetProps),recoveryPath)
+    await act(async()=>host.querySelector('button').click())
+    assert.equal(verified,identity.id)
+    await mountFlow('authorized-reset',h(ResetPassword,{...resetProps,recoveryUser:identity.id}))
     set('password','new fixture password');set('confirmPassword','other');await submit()
     assert.match(alarm().textContent,/matching passwords/)
     set('confirmPassword','new fixture password');await submit()

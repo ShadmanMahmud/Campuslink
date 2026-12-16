@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { ActionButton } from '../ui/InteractionControls'
 import { AuthShell, PasswordField } from './StudentAuth'
@@ -120,17 +120,53 @@ export function ForgotPassword({ onVerified, sharedLogin = false, studentDomains
   </div></AuthShell>
 }
 
-export function ResetPassword({ recoveryUser, signedInUser, clearRecovery, sharedAccountActive = false, studentDomains = legacyStudentDomains }: {
-  recoveryUser: string | null; signedInUser: string | null | undefined; clearRecovery: () => void; sharedAccountActive?: boolean
+export function ResetPassword({ recoveryUser, signedInUser, onVerified, clearRecovery, sharedAccountActive = false, studentDomains = legacyStudentDomains }: {
+  recoveryUser: string | null; signedInUser: string | null | undefined; onVerified: (id: string) => void; clearRecovery: () => void; sharedAccountActive?: boolean
   studentDomains?: readonly string[]
 }) {
   const title = useId(), errorId = useId()
+  const { pathname, search, hash } = useLocation()
+  const navigate = useNavigate()
+  const [linkToken, setLinkToken] = useState(() => {
+    const tokens = new URLSearchParams(hash.slice(1)).getAll('recovery_token')
+    return tokens.length === 1 && /^[A-Za-z0-9_-]{20,256}$/.test(tokens[0]) ? tokens[0] : null
+  })
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [saved, setSaved] = useState(false)
   const [requiresAuthenticator, setRequiresAuthenticator] = useState(false)
   const request = useRef(false)
   const valid = !!recoveryUser && signedInUser === recoveryUser
+  useEffect(() => {
+    const fragment = new URLSearchParams(hash.slice(1))
+    if (!fragment.has('recovery_token')) return
+    fragment.delete('recovery_token')
+    navigate({ pathname, search, hash: fragment.toString() }, { replace: true })
+  }, [hash, navigate, pathname, search])
+
+  async function verifyLink() {
+    if (!linkToken || request.current) return
+    request.current = true
+    setBusy(true)
+    setError('')
+    try {
+      const { data, error } = await supabase.auth.verifyOtp({ token_hash: linkToken, type: 'recovery' })
+      if (error) {
+        if (error.code === 'otp_expired') setLinkToken(null)
+        setError(error.code === 'otp_expired' ? 'This reset link is invalid or expired. Request a new reset.' : authFeedback(error.code))
+        return
+      }
+      setLinkToken(null)
+      if (!data.session || !data.user?.email_confirmed_at || data.session.user.id !== data.user.id) {
+        if (data.session) await supabase.auth.signOut({ scope: 'local' })
+        setError('Could not verify the recovery session. Request a new reset.')
+        return
+      }
+      onVerified(data.user.id)
+    } catch { setError('CampusLink could not connect. Please try again.') }
+    finally { request.current = false; setBusy(false) }
+  }
+
   async function update(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!valid || request.current) return
@@ -163,9 +199,10 @@ export function ResetPassword({ recoveryUser, signedInUser, clearRecovery, share
   }
   if (saved && signedInUser === null) return <Navigate to="/login" replace state={{ passwordReset: true }} />
   return <AuthShell titleId={title}><div className="student-auth-body">
-    <h1 id={title}>{saved ? 'Password updated' : requiresAuthenticator && valid ? 'Verify your authenticator' : 'Choose a new password'}</h1>
+    <h1 id={title}>{saved ? 'Password updated' : linkToken ? 'Confirm your password reset' : requiresAuthenticator && valid ? 'Verify your authenticator' : 'Choose a new password'}</h1>
     {error && <p id={errorId} role="alert" className="student-auth-notice">{error}</p>}
     {saved ? <ActionButton variant="primary" pending={busy} onClick={() => void finish()}>Return to sign in</ActionButton>
+      : linkToken ? <ActionButton variant="primary" pending={busy} onClick={() => void verifyLink()}>Continue to reset password</ActionButton>
       : valid && requiresAuthenticator ? <>
         <p>Verify an enrolled authenticator before changing your password.</p>
         <TotpForm mode="signin" verified={async () => setRequiresAuthenticator(false)} />

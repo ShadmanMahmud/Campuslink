@@ -174,7 +174,7 @@ export default function App() {
           setRecoveryUser(null)
           focus.refresh()
         }} />
-        : inactiveAccount === 'mfa_required' && !recoveryActive ? <AdministratorMfa refresh={focus.refresh} />
+        : inactiveAccount === 'mfa_required' && !recoveryActive && path !== '/reset-password' ? <AdministratorMfa refresh={focus.refresh} />
         : inactiveAccount && inactiveAccount !== 'mfa_required' ? <main className="container workspace-access">
           <h1>{inactiveAccount === 'pending' ? 'Administrator setup pending' : 'Administrator account suspended'}</h1>
           <ResultState kind="error">{inactiveAccount === 'pending'
@@ -186,7 +186,7 @@ export default function App() {
             <ResultState kind="error">Verify your email or contact CampusLink for account access.</ResultState>
           </main>
         : recoveryActive && path !== '/reset-password' ? <Navigate to="/reset-password" replace />
-        : administrative && !adminPath && !(recoveryActive && path === '/reset-password') ?
+        : administrative && !adminPath && path !== '/reset-password' ?
           <Navigate to="/clubs/admin" replace />
         : normalStudentRoute && studentId && !profileAccess ? <RouteLoading label="Checking your profile…" />
         : normalStudentRoute && studentId && profileAccess?.error ? <main className="container"><ResultState kind="error"
@@ -199,6 +199,7 @@ export default function App() {
         <Route path="/login" element={verifiedStudent ? <Navigate to="/" replace /> : <AuthPage key="login" mode="login" studentDomains={studentDomains} />} />
         <Route path="/forgot-password" element={<ForgotPassword onVerified={setRecoveryUser} sharedLogin={governanceAccountsEnabled} studentDomains={studentDomains} />} />
         <Route path="/reset-password" element={<ResetPassword recoveryUser={recoveryUser} signedInUser={session === undefined ? undefined : session?.user.id ?? null}
+          onVerified={setRecoveryUser}
           clearRecovery={() => {
             setRecoveryUser(null)
             navigate('/login', { replace: true, state: { passwordReset: true } })

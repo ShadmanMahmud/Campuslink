@@ -172,7 +172,12 @@ try {
   assert.equal(asUser(firstLink,'select public.campuslink_admin_setup_status('+quote(invite)+','+quote(code)+');'),'invalid')
   const admin=await complete(await redeem(address,'/recover',invite,rotated),rotated,invite,'Synthetic campus operator')
   assert.equal(JSON.parse(asUser(admin.token,'select public.campuslink_account_context();')).authority,'administrator')
-  const reset=await redeem(address,'/recover',null,null,{callbackPath:'/reset-password'})
+  const recoveryLink=await redeem(address,'/recover',null,null,{browser:true,callbackPath:'/reset-password'})
+  const recoveryToken=new URL(recoveryLink).searchParams.get('token')
+  assert.ok(recoveryToken,'GoTrue omitted the recovery proof')
+  // The confirmation screen sends this POST only after an explicit user action.
+  const {access_token:reset}=await api('/verify',{type:'recovery',token_hash:recoveryToken})
+  await assert.rejects(api('/verify',{type:'recovery',token_hash:recoveryToken}),/otp_expired/)
   assert.notEqual(sessionId(reset),sessionId(admin.token))
   assert.equal(JSON.parse(asUser(reset,'select public.campuslink_account_context();')).state,'mfa_required')
   const replacementPassword=randomBytes(18).toString('hex')
