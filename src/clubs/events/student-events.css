@@ -12,6 +12,8 @@
 }
 .student-activity .student-activity-header h1 { font-size: var(--cl-editorial-display); line-height: 1.12; letter-spacing: -.04em; }
 .student-activity-header .student-event-art { position: absolute; z-index: -1; inset: 0 0 0 auto; width: min(62%, 28rem); color: var(--cl-editorial-art-accent); opacity: .56; }
+.student-activity .student-activity-nav { column-gap: var(--cl-space-4); row-gap: var(--cl-space-1); }
+.student-activity-links { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cl-space-1); }
 .student-activity .student-activity-nav a {
   display: inline-flex;
   align-items: center;

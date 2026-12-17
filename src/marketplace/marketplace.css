@@ -248,7 +248,7 @@
   background: var(--cl-surface);
   overflow-wrap: anywhere;
 }
-.listing-card-link { display: block; color: inherit; border-radius: inherit; text-decoration: none; }
+.listing-card-link { display: flex; flex: 1; flex-direction: column; color: inherit; border-radius: inherit; text-decoration: none; }
 .listing-card-link:hover h2 { color: var(--cl-link); }
 .listing-photo {
   position: relative;
@@ -266,7 +266,8 @@
 .listing-card .listing-photo img { object-fit: cover; }
 .listing-photo-fallback { display: grid; justify-items: center; gap: var(--cl-space-1); padding: var(--cl-space-2); text-align: center; font-size: var(--cl-type-meta); }
 .listing-photo[data-loading="true"] .listing-photo-fallback svg { opacity: .56; }
-.listing-card-body { display: grid; gap: var(--cl-space-1); padding: clamp(.55rem, 2cqi, .95rem); }
+.listing-card-body { display: flex; flex: 1; flex-direction: column; gap: var(--cl-space-1); padding: clamp(.55rem, 2cqi, .95rem); }
+.listing-card-body .listing-card-price { margin-block-start: auto; }
 .listing-card h2 { font-size: clamp(.9rem, 2.1cqi, 1rem); font-weight: 680; }
 .listing-meta, .listing-field-note { font-size: var(--cl-type-meta); color: var(--cl-text-secondary); }
 .listing-card-price, .listing-detail-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--cl-space-1) var(--cl-space-2); }
@@ -280,7 +281,10 @@
   gap: var(--cl-space-2);
   margin-top: auto;
   padding: var(--cl-space-2) clamp(.55rem, 2cqi, .95rem);
-  border-top: 1px solid var(--cl-border);
+}
+.listing-card-footer > :last-child { flex: none; }
+@media (max-width: 40rem) {
+  .listing-card-footer { display: grid; justify-items: start; gap: var(--cl-space-1); }
 }
 .listing-seller { display: flex; align-items: center; gap: var(--cl-space-2); min-width: 0; }
 .listing-seller .cl-visual-avatar:has(img) { width: 2.5rem; height: 2.5rem; overflow: hidden; }

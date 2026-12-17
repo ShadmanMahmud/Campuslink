@@ -89,7 +89,7 @@
 .student-profile-form input {
   width: 100%;
   min-width: 0;
-  min-height: var(--cl-touch-target);
+  min-height: 38px;
   padding: var(--cl-space-2) var(--cl-space-3);
   border: 1px solid var(--cl-border-control);
   border-radius: var(--cl-radius-control);
@@ -105,6 +105,9 @@
   margin-top: var(--cl-space-3);
 }
 .student-profile-form .student-profile-actions { margin-top: var(--cl-space-1); }
+@media (max-width: 48rem), (pointer: coarse) {
+  .student-profile-form input { min-height: var(--cl-touch-target); font-size: 1rem; }
+}
 .student-profile-saved { margin: 0; color: var(--cl-success); font-size: var(--cl-type-body); }
 .student-profile-save-error {
   display: flex;

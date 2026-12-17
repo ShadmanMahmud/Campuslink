@@ -19,13 +19,15 @@ export default function ActivityHub({ userId }: { userId: string }) {
       <EventArtwork />
     </header>
     <nav className={`clubs-nav student-activity-nav${governanceAccountsEnabled ? ' sg-activity-nav' : ''}`} aria-label="Campus activity">
-      <NavLink end to="/events"><CalendarDays size={16} aria-hidden="true" />Club Events</NavLink>
-      <NavLink to="/events/announcements"><Megaphone size={16} aria-hidden="true" />Announcements</NavLink>
-      {governanceAccountsEnabled && <>
+      <div className="student-activity-links" role="group" aria-label="Campus updates">
+        <NavLink end to="/events"><CalendarDays size={16} aria-hidden="true" />Club Events</NavLink>
+        <NavLink to="/events/announcements"><Megaphone size={16} aria-hidden="true" />Announcements</NavLink>
+      </div>
+      {governanceAccountsEnabled && <div className="student-activity-links" role="group" aria-label="Your activity records">
         <NavLink to="/events/notices"><Bell size={16} aria-hidden="true" />Notices</NavLink>
         <NavLink to="/events/my-reports"><ClipboardList size={16} aria-hidden="true" />My Reports</NavLink>
         <NavLink to="/events/appeals"><Scale size={16} aria-hidden="true" />My Appeals</NavLink>
-      </>}
+      </div>}
     </nav>
     <Routes>
       <Route index element={<EventDiscoveryPage userId={userId} hideHeading />} />

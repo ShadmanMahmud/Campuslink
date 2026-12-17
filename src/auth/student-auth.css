@@ -178,7 +178,7 @@
   .student-auth-password button { inset-block:0; }
   .student-auth-forgot { display:inline-flex; align-items:center; min-height:44px; }
   .student-auth-switch a { display:inline-flex; align-items:center; min-height:44px; }
-  .student-auth-body { gap: var(--cl-space-5); }
+  .student-auth-body { gap: var(--cl-space-4); }
 }
 
 @media (max-width: 26rem) {

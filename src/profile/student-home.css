@@ -27,7 +27,7 @@
 
 .student-home-explore h2 {
   margin: 0 0 var(--cl-space-3);
-  font-size: var(--cl-editorial-section);
+  font-size: var(--cl-type-section);
   letter-spacing: -.02em;
 }
 

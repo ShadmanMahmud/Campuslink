@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { LogOut } from 'lucide-react'
 import { messagesRpc } from '../messaging/messagingApi'
 import useAsyncLoad from '../lib/useAsyncLoad'
-import { CompactPages } from '../ui/CompactControls'
+import { CompactPages, CompactToolbar } from '../ui/CompactControls'
 import { ActionButton, ResultState, StatusBadge, TabNavigation } from '../ui/InteractionControls'
 import { GovernanceDecisionForm, GovernanceReadState, GovernanceRefresh, RestrictionStatus } from './GovernanceControls'
 import { appealStatuses, caseStatuses, contentTypes, governanceDate, governanceLabel, governancePageSize,
@@ -142,8 +142,10 @@ export function RestrictedStudent({refresh, logout, loggingOut, logoutError}: {
   const [view, setView] = useState<'notices' | 'appeals'>('notices')
   return <main className="container sg-restricted sg-content">
     <header className="sg-heading"><div><h1>Account suspended</h1><p>Review your restrictions, official notices and appeals.</p></div>
-      <div className="sg-actions"><GovernanceRefresh label="Refresh account status" refresh={refresh} />
-        <ActionButton variant="ghost" pending={loggingOut} pendingLabel="Signing out…" onClick={logout}><LogOut size={16} aria-hidden="true" />Log out</ActionButton></div>
+      <CompactToolbar aria-label="Account status and sign-out controls" className="sg-actions">
+        <GovernanceRefresh label="Refresh account status" refresh={refresh} />
+        <ActionButton variant="ghost" pending={loggingOut} pendingLabel="Signing out…" onClick={logout}><LogOut size={16} aria-hidden="true" />Log out</ActionButton>
+      </CompactToolbar>
     </header>
     {logoutError && <ResultState kind="error">{logoutError}</ResultState>}
     <TabNavigation className="sg-tabs" aria-label="Restricted account sections">

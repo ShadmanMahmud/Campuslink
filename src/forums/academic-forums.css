@@ -54,6 +54,7 @@
 .academic-form-pair { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2fr); gap:12px; }
 .academic-form :is(input,textarea) { box-sizing:border-box; width:100%; min-height:38px; padding:6px 10px; border:1px solid var(--cl-border-control); border-radius:var(--cl-radius-control); background:var(--cl-surface); color:var(--cl-text); font:inherit; }
 .academic-form textarea { resize:vertical; min-height:5rem; }
+.academic-composer textarea { field-sizing:content; min-block-size:3rem; max-block-size:10rem; }
 .academic-forums .cl-search input { min-height:38px; }
 .academic-back { justify-self:start; }
 @media(max-width:48rem) {

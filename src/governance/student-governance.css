@@ -30,10 +30,11 @@
 .sg-tabs button:focus-visible { outline-offset: -2px; }
 .sg-feedback { color: var(--cl-success); }
 .sg-restricted { max-inline-size: 54rem; padding-block: var(--cl-space-5); }
-.sg-restricted > header { align-items: start; }
+.sg-restricted > header { align-items: start; gap: var(--cl-space-2) var(--cl-space-4); }
+.sg-restricted > header > div:first-child { flex: 1 1 16rem; }
 
 @media (max-width: 40rem), (pointer: coarse) {
   .sg-tabs button { min-height: var(--cl-touch-target); }
-  .student-activity .student-activity-nav.sg-activity-nav { gap: var(--cl-space-1); }
+  .student-activity .student-activity-nav.sg-activity-nav { display: grid; gap: var(--cl-space-1); }
   .student-activity .student-activity-nav.sg-activity-nav a { padding-inline: .5rem; font-size: .8125rem; }
 }
