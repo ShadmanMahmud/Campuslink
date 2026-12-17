@@ -62,7 +62,7 @@
 .event-attendance { display:grid; gap:var(--cl-space-2); min-width:0; }
 .event-management-workspace[data-management-tab="attendance"] .organizer-event-header h2 { font-size:var(--cl-type-page); }
 .event-management-workspace .event-attendance > :is(h3,p) { margin:0; }
-.event-attendance :is(.event-attendance-tools,.event-attendance-history) { margin-block:var(--cl-space-6) 0; }
+.event-attendance :is(.event-attendance-tools,.event-attendance-history) { margin-block:var(--cl-space-4) 0; }
 .event-attendance :is(.event-attendance-tools,.event-attendance-history) > h4 { font-size:var(--cl-type-section); }
 .event-attendance-state { display:flex; align-items:center; flex-wrap:wrap; gap:var(--cl-space-2); }
 .event-attendance .event-attendance-state > .cl-status { align-self:center; }

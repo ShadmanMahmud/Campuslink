@@ -15,7 +15,7 @@
   border-radius: var(--cl-radius-card);
 }
 .officer-permission-heading { display: flex; align-items: center; gap: var(--cl-space-2); }
-.officer-permission-editor h3 { margin: 0; font-size: var(--cl-type-card); }
+.officer-permission-editor h3 { margin: 0; font-size: var(--cl-type-card); overflow-wrap: anywhere; }
 .officer-permission-editor p { margin: 0; font-size: var(--cl-type-body); }
 .officer-permission-heading p, .officer-permission-editor small { color: var(--cl-text-secondary); }
 .officer-permission-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 18px; margin-block: 8px 12px; }
@@ -28,4 +28,11 @@
 @media (max-width: 40rem) {
   .officer-permission-groups { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .officer-permission-editor .officer-permission-groups .clubs-checkbox { min-height: var(--cl-touch-target); }
+  .officer-permission-actions {
+    position: sticky;
+    z-index: 1;
+    inset-block-end: env(safe-area-inset-bottom, 0px);
+    padding-block: var(--cl-space-2);
+    background: var(--cl-surface);
+  }
 }

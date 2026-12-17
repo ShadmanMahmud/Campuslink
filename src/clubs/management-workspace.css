@@ -92,7 +92,7 @@
 .management-heading { display: flex; align-items: center; gap: 11px; }
 .management-heading .cl-visual-avatar { min-width: 46px; min-height: 46px; border-radius: 10px; }
 .management-heading .club-brand-avatar:has(img) { width: 46px; height: 46px; }
-.management-heading h1 { font-size: clamp(22px, 2.4vw, 31px); margin: 0; letter-spacing: -.025em; line-height: 1.16; }
+.management-heading h1 { font-size: var(--cl-type-page); margin: 0; letter-spacing: -.025em; line-height: 1.16; overflow-wrap: anywhere; }
 .management-heading span { font-size: 12px; color: var(--cl-text-secondary); }
 .management-metrics { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 9px; }
 .management-metrics > a {
@@ -166,6 +166,7 @@
   .management-mobile strong { font-size: 13px; }
   .management-mobile small { color: var(--cl-text-secondary); font-size: 11px; }
   .management-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .management-quick a:not(:first-child) { background: transparent; }
   .management-quick a, .management-event-links a, .management-attention a, .management-nav > :is(a,.management-disabled) { min-height: 44px; }
   .management-workspace :is(.clubs-secondary,.auth-button,.cl-icon-button) { min-height: 44px; }
   .management-workspace .management-route :is(input:not([type=checkbox]):not([type=file]),select,textarea) { max-width: 100%; }

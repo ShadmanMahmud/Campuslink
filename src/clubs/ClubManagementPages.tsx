@@ -1,4 +1,5 @@
 import { useConfirmation } from '../ui/useConfirmation'
+import { ArrowLeft } from 'lucide-react'
 import { useCallback, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import useAsyncLoad from '../lib/useAsyncLoad'
@@ -36,7 +37,7 @@ export default function ClubManagementPage({ userId, kind, preview }: { userId: 
   if (!allowed || !club) return <p role="alert">This management page is unavailable for this club or account. <Link to={'/clubs/' + clubId}>Back to club</Link></p>
   return (
     <section className={`section-card clubs-card club-management-surface${kind === 'invitations' ? ' club-invitation-management' : ''}`}>
-      {kind === 'settings' && <Link to={'/clubs/' + clubId}>Back to club details</Link>}
+      {kind === 'settings' && <Link className="cl-button" data-variant="ghost" to={'/clubs/' + clubId}><ArrowLeft size={16} aria-hidden="true" />Back to club details</Link>}
       <h2>{kind === 'settings' ? 'Club Settings' : 'Manage Invitations'}</h2>
       {kind === 'settings' && <section className="management-section" aria-labelledby="club-general-title">
         <h3 id="club-general-title">General information</h3><dl className="management-settings-facts">
@@ -60,8 +61,8 @@ export default function ClubManagementPage({ userId, kind, preview }: { userId: 
         <>
           {showClubPaymentProofs && club.leader_id === userId && <ClubPaymentProofQueue clubId={clubId} />}
           {club.leader_id === userId && (settings.policy === 'request_approval' || settings.policy === 'officer_approval') &&
-            <ClubJoinApprovals key={settings.policy} clubId={clubId} policy={settings.policy} fee={settings.fee_myr} />}
-          <ManageInvitations key={settings.policy ?? 'restricted'} clubId={clubId} duration={settings.duration_months} fee={settings.fee_myr}
+            <ClubJoinApprovals key={`approvals-${settings.policy}`} clubId={clubId} policy={settings.policy} fee={settings.fee_myr} />}
+          <ManageInvitations key={`invitations-${settings.policy ?? 'restricted'}`} clubId={clubId} duration={settings.duration_months} fee={settings.fee_myr}
             isLeader={club.leader_id === userId} policy={settings.policy} />
         </>
       )}

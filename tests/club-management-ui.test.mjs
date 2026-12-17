@@ -172,7 +172,16 @@ role='manager';approvalPending=true
 await mount(React.createElement(ManagementPage,{userId:user,kind:'invitations'}))
 assert.equal(host.querySelector('[aria-label="Membership approvals"]'),null)
 role='leader'
-await mount(React.createElement(ManagementPage,{userId:user,kind:'invitations'}))
+const originalError = console.error
+const duplicateKeys = []
+try {
+  console.error = (...args) => {
+    if (String(args[0]).includes('same key')) duplicateKeys.push(args[1])
+    originalError(...args)
+  }
+  await mount(React.createElement(ManagementPage,{userId:user,kind:'invitations'}))
+} finally { console.error = originalError }
+assert.deepEqual(duplicateKeys, [], 'Approval and invitation sections have distinct identities for the same policy')
 assert.match(host.querySelector('[aria-label="Membership approvals"]').textContent,/Requesting Student/)
 await click(button('Decline'));await click(button('Cancel'))
 assert.ok(!calls.some(c=>c[0]==='join-decision'))

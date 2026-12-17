@@ -123,7 +123,7 @@ export default function OfficerPermissionEditor({ clubId, officer, page, checkLe
         {!values.events && <p>Event permissions are unavailable. You can still update Club permissions.</p>}
         {saved?.events?.legacy && <p>This installation supports attendance and walk-in permissions only.</p>}
       </div>}
-      <div className="clubs-actions">
+      <div className="clubs-actions officer-permission-actions">
         <ActionButton type="submit" variant="primary" pending={busy} pendingLabel="Saving…" disabled={!values || (!clubChanged && !eventChanged)}>Save changes</ActionButton>
         <ActionButton variant="ghost" disabled={busy} onClick={cancel}>Cancel</ActionButton>
       </div>
