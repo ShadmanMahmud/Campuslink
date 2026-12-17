@@ -52,7 +52,7 @@ The 29 governance migrations are installed and individually verified in the prot
 
 ### Event Inspection compatibility
 
-The administrator inspection header loaded through the official Event read, while the embedded lifecycle view failed on `get_club_event_capabilities`. That RPC requires a verified student identity and returns `42501` to independent administrator identities. The lifecycle view and its pre-action refresh now use the existing administrator lifecycle read and current administrator check. Club Leaders continue to use the student capabilities and version checks. The ordinary administrator opened the affected hosted Event and its revisions, arrangements, lifecycle and audit sections without the warning. A separate Super Administrator browser confirmation remains pending.
+The administrator inspection header loaded through the official Event read, while the embedded lifecycle view failed on `get_club_event_capabilities`. That RPC requires a verified student identity and returns `42501` to independent administrator identities. The lifecycle view and its pre-action refresh now use the existing administrator lifecycle read and current administrator check. Club Leaders continue to use the student capabilities and version checks. Both the independent ordinary administrator and the independent Super Administrator opened the affected hosted Event and its revisions, arrangements, lifecycle and audit sections without the warning. The Event and its historical records were left intact.
 
 ## Owner decisions and cutover gates
 
