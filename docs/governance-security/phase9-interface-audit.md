@@ -1,10 +1,10 @@
 # Phase 9 interface audit and implementation plan
 
-17 December 2026 (Kuala Lumpur). Baseline `55fabdb` on `feature/governance-security`. This is an audit and implementation proposal for owner review. The [Phase 8 hosted checks and strict separation](phase8-verification.md#hosted-operational-checkpoint) are paused.
+17 December 2026 (Kuala Lumpur). Audit baseline `55fabdb` on `feature/governance-security`. The owner approved the implementation sequence after audit checkpoint `329765b`. Implementation is on `codex/phase-9-interface`. The [Phase 8 hosted checks and strict separation](phase8-verification.md#hosted-operational-checkpoint) are paused.
 
 ## Approved direction
 
-Phase 9 covers the full visual redesign described in [governance specification §§19–23](specification.md#19-ui-and-visual-design-direction). Apply the current [UI Design Contract](../ui-design-contract.md) and [screen-level acceptance criteria](ui-acceptance.md). Preserve the Midnight Blue palette, active CampusLink assets, Student Home Smart Stack and identity imagery. Use grouped navigation, restrained semantic colour, readable type and compact Lucide controls. The approved reference products inform density and hierarchy. CampusLink keeps its own visual identity and terminology. The earlier green palette in the historical redesign notes is superseded by the current contract. The specification calls for a separately approved visual workflow, so treat the sequence below as a proposal and seek approval before implementation.
+Phase 9 follows [governance specification §§19–23](specification.md#19-ui-and-visual-design-direction), the current [UI Design Contract](../ui-design-contract.md) and the [screen-level acceptance criteria](ui-acceptance.md). Preserve white and near-white Student Mode surfaces in Light mode, the Midnight Blue palette, active CampusLink assets, Student Home Smart Stack and identity imagery. Use grouped navigation, restrained semantic colour, readable type and compact Lucide controls. The approved reference products inform density and hierarchy. CampusLink keeps its own visual identity and terminology. The current contract supersedes the earlier green palette in the historical redesign notes.
 
 ## Audit findings
 
@@ -19,7 +19,7 @@ Rendered evidence comes from browser measurements, screenshots and accessibility
 
 The focused design contract, Workspace, Student Governance and Club Management baseline passed all five test entries. Club Management emitted an existing React warning for a duplicate `request_approval` key. Trace its record identity in checkpoint 3 and verify each eligible action appears exactly once. This audit made no runtime changes.
 
-## Proposed delivery sequence
+## Approved delivery sequence
 
 | Review checkpoint | Implementation scope | Verify before continuing |
 | --- | --- | --- |
@@ -30,3 +30,11 @@ The focused design contract, Workspace, Student Governance and Club Management b
 | 5. Consolidated acceptance | Integrate the approved batches, review the actual rendered components, and refine gaps before the review checkpoint. | Run TypeScript, lint, production build, frontend regressions, and focused permission/integration tests in disposable environments. Test 1440, 1280, 768, 390 and 360px in both themes, plus breakpoint edges, zoom and long content. Check keyboard and dialog focus, 44×44px mobile targets, WCAG AA contrast, status wording, reduced motion, and browser console/network failures. Publish one or two synthetic PNGs per affected page or material permission state to the separate private review repository, with source SHA and viewport. |
 
 Throughout Phase 9, keep existing route and query contracts, RPC payloads, RLS, role checks, Storage privacy, rollout flags, audit attribution, and protected-decision checks. Use existing authorized payloads for counts, outcomes and visibility. Leave any new capability or policy question open for separate approval. The owner reviews rendered evidence before advancing each implementation batch. A local design pass leaves the hosted cutover checklist open.
+
+## Implementation and validation
+
+- **Foundations** `2d1dda2` aligns Club Management and University Administration at the 768px drawer breakpoint, preserves the desktop rail at 769px, and removes shell transitions for reduced-motion users. Edge measured both drawer triggers at least 44×44px.
+- **Student** `6159d0b` groups Campus Activity destinations, clarifies restricted-account controls, aligns listing prices and status rows, and tightens Profile, Auth, Forum and Messaging layouts. The existing Smart Stack and photo-first Marketplace remain in place.
+- **Club Management** `0289d91` gives the individual Officer editor a reachable mobile footer, preserves attendance-only access and partial-record warnings, and fixes the duplicate React key by giving approval and invitation sections distinct keys for the same membership policy. Targeted tests cover different Officer permissions, stale edits and partial saves.
+- **University Administration** `0d8ec74` clarifies Club Post Moderation navigation and adds a Super-only Protected Decisions shortcut backed by the existing Audit filter. Rendered checks cover filtered results, before/after history and ordinary-role denial. The mounted regression checks linked reversal navigation and return with the protection filter intact. The synthetic preview serves the existing production logos.
+- **Consolidated** 80 automated checks pass with the local fixture and contract suites. ESLint, TypeScript and the production build pass. Headless Edge covers 50 combinations across five viewports and the Light and Dark themes for Student, Club Leader, limited Officer, ordinary Administrator and Super Administrator. It checks page overflow and shared text contrast. Targeted snapshots cover 27 representative views. Hosted verification remains paused and requires separate acceptance. [Private screenshot inventory](https://github.com/ShadmanMahmud/campuslink_ui_review/tree/main/governance-phase-9/current)

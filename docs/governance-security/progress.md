@@ -169,3 +169,8 @@ Hosted installation requires a fresh protected recovery drill, approval of the i
 
 - On 17 December 2026 (Kuala Lumpur), the owner postponed the remaining hosted Phase 8 verification and strict account separation. The [hosted checklist](phase8-verification.md#hosted-operational-checkpoint) retains the unfinished checks and activation gates.
 - The [interface audit and proposed delivery sequence](phase9-interface-audit.md) record four role perspectives, selected rendered viewport and theme checks, and scope safeguards. The work is documentation only. GOV-19.01–19.04 and the Phase 9 review gate remain open until implementation and acceptance.
+
+## Phase 9 implementation checkpoint
+
+- Completed the approved shared-shell, Student, Club Management and University Administration batches. The individual Officer editor has reachable mobile actions and the membership approval and invitation keys are distinct. The production Audit view has a Super-only Protected Decisions shortcut with the existing filter and history navigation.
+- The final local checkpoint passed 80 automated checks, ESLint, TypeScript, production build and the 50-state synthetic Edge matrix. See the [Phase 9 implementation evidence](phase9-interface-audit.md#implementation-and-validation) for stage results. The separate private screenshot inventory contains representative synthetic states. GOV-19 acceptance remains pending independent review. The Phase 8 hosted hold remains in effect.

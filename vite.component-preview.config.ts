@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url'
+import { readFileSync } from 'node:fs'
 import react from '@vitejs/plugin-react'
 import { defineConfig, searchForWorkspaceRoot } from 'vite'
 
@@ -11,11 +12,13 @@ export default defineConfig(({ command, mode }) => {
     plugins: [react(), {
       name: 'preview-approved-brand',
       configureServer(server) {
-        server.middlewares.use((request, _response, next) => {
-          if (request.url && /^\/brand\/(symbol-(light|dark)|favicon)\.svg(?:\?|$)/.test(request.url)) {
-            request.url = request.url.replace('/brand/', '/brand/a/')
-          }
-          next()
+        const marks = new Map(['symbol-light.svg', 'symbol-dark.svg', 'favicon.svg'].map(name =>
+          [`/brand/${name}`, readFileSync(new URL(`./public/brand/${name}`, import.meta.url))]))
+        server.middlewares.use((request, response, next) => {
+          const asset = marks.get(request.url?.split('?')[0] ?? '')
+          if (!asset) return next()
+          response.setHeader('Content-Type', 'image/svg+xml')
+          response.end(asset)
         })
       },
     }],
