@@ -45,7 +45,7 @@ export default function AdministratorAppeals() {
     })
   }
 
-  return <section className="sg-content" aria-label="Administrator appeal review">
+  return <section className="sg-content sg-admin-appeals" aria-label="Administrator appeal review">
     <Link className="cl-button" data-variant="ghost" to={moderationCasesPath}><ArrowLeft size={16} aria-hidden="true" />Cases</Link>
     <header className="sg-heading"><h1>Student Appeals</h1><CompactToolbar aria-label="Appeal controls">
       <ContextMenu label="Filter appeal status" triggerIcon={<Filter size={17} aria-hidden="true" />}
@@ -70,7 +70,7 @@ export default function AdministratorAppeals() {
         <div className="sg-heading"><h2>{governanceLabel(row.action)}</h2><div className="sg-actions"><AppealStatusBadge status={row.status} />
           {available.length > 0 && <ContextMenu label={`Actions for ${row.student_name ?? 'student'} appeal`} actions={available.map(action =>
             ({label: actionLabels[action],run: () => {setSaved(false); setEdit({id: row.id,action})}}))} />}</div></div>
-        <div className="sg-actions"><Link to={`/clubs/admin/students/${row.student}`}>{row.student_name ?? 'Student record'}</Link>
+        <div className="sg-actions sg-appeal-links"><Link to={`/clubs/admin/students/${row.student}`}>{row.student_name ?? 'Student record'}</Link>
           {row.case && <Link to={`${moderationCasesPath}/${row.case}`}>Original case</Link>}</div>
         <small>Submitted {governanceDate(row.submitted_at)}{row.decision_actor && ` · Original decision by ${row.decision_actor}`}</small>
         {row.original && <details>
@@ -78,7 +78,7 @@ export default function AdministratorAppeals() {
           <small>{governanceDate(row.original.recorded_at)} · {governanceLabel(row.original.authority)}
             {row.original.expires_at && ` · Expires ${governanceDate(row.original.expires_at)}`}</small>
           <p>{row.original.student_explanation}</p>
-          <div className="sg-actions">
+          <div className="sg-actions sg-appeal-links">
             {row.original.listing && <Link to={`/clubs/admin/marketplace/${row.original.listing}`}>Affected listing</Link>}
             {row.original.question && <Link to={`/clubs/admin/academic-forums/question/${row.original.question}`}>Affected discussion</Link>}
           </div>

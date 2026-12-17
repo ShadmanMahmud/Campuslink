@@ -5,7 +5,7 @@ import {MemoryRouter, useLocation, useNavigate} from 'react-router-dom'
 import {frontendLoader} from './helpers/frontendLoader.mjs'
 
 const window = new Window({url:'http://localhost'})
-for (const name of ['window','document','HTMLElement','Event','CustomEvent','MouseEvent','KeyboardEvent','FormData']) {
+for (const name of ['window','document','Element','HTMLElement','Event','CustomEvent','MouseEvent','KeyboardEvent','FormData']) {
   Object.defineProperty(globalThis,name,{value:name==='window'?window:window[name],configurable:true})
 }
 globalThis.IS_REACT_ACT_ENVIRONMENT=true
@@ -156,6 +156,24 @@ try {
   assert.equal(last('decide_student_appeal').p_action,'accept');check(/Your appeal was accepted/)
   await click('Filter appeal status');await click('Denied');check(/No appeals match these filters/)
   assert.equal(last('campuslink_admin_student_appeals').p_status,'denied')
+
+  const settleAudit = async () => {
+    await act(async()=>{await new Promise(resolve=>setTimeout(resolve,175))})
+    await settle()
+  }
+  await mount('audit','super');await settleAudit();check(/Warning issued/)
+  await click('Protected Decisions','nav a')
+  await settleAudit()
+  assert.equal(last('campuslink_administrative_decisions').p_protected,true)
+  check(/Account reinstated/);no(/Warning issued/)
+  await act(async()=>mountPoint.querySelector('.ai-audit .management-record-summary').click());await settleAudit()
+  check(/Entity history/);check(/Before.*Suspended.*After.*Active/)
+  await click('Original decision','a');await settleAudit();check(/Entity history/)
+  await click('Protected Decisions','main a');await settleAudit()
+  assert.equal(last('campuslink_administrative_decisions').p_protected,true);no(/Warning issued/)
+  await mount('audit')
+  assert.equal(mountPoint.querySelector('a[href*="protected=true"]'),null)
+  assert.equal(last('campuslink_administrative_decisions'),undefined)
   console.log('PASS student governance routes, suspension, self-service, decision payloads, investigation findings, protected and stale appeals')
 } finally {
   if(root) await act(async()=>root.unmount())

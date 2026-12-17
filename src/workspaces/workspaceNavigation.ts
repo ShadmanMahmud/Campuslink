@@ -1,4 +1,4 @@
-import { MessageSquare, Building2, CalendarDays, GraduationCap, House, Megaphone, ShoppingBag, UsersRound, ShieldCheck, ScrollText, ContactRound } from 'lucide-react'
+import { MessageSquare, Building2, CalendarDays, GraduationCap, House, LockKeyhole, Megaphone, ShoppingBag, UsersRound, ShieldCheck, ScrollText, ContactRound } from 'lucide-react'
 
 export const studentDestinations = [
   { to: '/', label: 'Home', mobileLabel: 'Home', icon: House },
@@ -18,12 +18,13 @@ export const administratorDestinations = [
   { to: '/clubs/admin/academic-forums', label: 'Academic Forums', icon: GraduationCap },
   { to: '/clubs/admin/messages', label: 'Messages', icon: MessageSquare },
   { to: '/clubs/admin/reports', label: 'Reports & Moderation', icon: ShieldCheck },
-  { to: '/clubs/admin/announcements', label: 'Moderation', icon: ShieldCheck },
+  { to: '/clubs/admin/announcements', label: 'Club Post Moderation', icon: ShieldCheck },
   { to: '/clubs/admin/university-announcements', label: 'Announcements', icon: Megaphone },
   { to: '/clubs/admin/audit', label: 'Audit Logs', icon: ScrollText },
 ] as const
 
 export const superAdministratorDestination = { to: '/clubs/admin/administrators', label: 'Administrators', icon: UsersRound }
+export const protectedDecisionsDestination = { to: '/clubs/admin/audit?protected=true', label: 'Protected Decisions', icon: LockKeyhole }
 
 export const secondaryDestinations = [
   { to: '/messages', label: 'Messages', icon: MessageSquare },

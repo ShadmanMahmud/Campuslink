@@ -3,20 +3,23 @@ import { useEffect, useId, useRef } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { IconButton } from '../ui/CompactControls'
 import { governanceAccountsEnabled } from '../auth/accountContext'
-import { administratorDestinations, superAdministratorDestination } from './workspaceNavigation'
+import { administratorDestinations, protectedDecisionsDestination, superAdministratorDestination } from './workspaceNavigation'
 import { workspacePathname } from './workspacePreference'
 import './administratorWorkspace.css'
 
-function administratorSection(path: string, superAdministrator: boolean) {
+function administratorSection(path: string, search: string, superAdministrator: boolean) {
   const pathName = workspacePathname(path)
   if (superAdministrator && pathName === superAdministratorDestination.to) return pathName
+  if (superAdministrator && pathName === '/clubs/admin/audit' && new URLSearchParams(search).get('protected') === 'true') {
+    return protectedDecisionsDestination.to
+  }
   if (pathName.startsWith('/clubs/admin/messages/moderation') || pathName.startsWith('/clubs/admin/messages/reports')) return '/clubs/admin/announcements'
   return administratorDestinations.find(({ to }) => pathName === to || (to !== '/clubs/admin' && pathName.startsWith(to + '/')))?.to
 }
 
 function Destinations({ preview, onSelect, hidden, superAdministrator }: { preview: boolean; onSelect?: () => void; hidden?: boolean; superAdministrator: boolean }) {
-  const { pathname } = useLocation()
-  const active = administratorSection(pathname, superAdministrator)
+  const { pathname, search } = useLocation()
+  const active = administratorSection(pathname, search, superAdministrator)
   return <nav aria-label={hidden ? 'Mobile administrator tools' : 'Administrator tools'} className="admin-nav">
     {administratorDestinations.filter(item => !governanceAccountsEnabled || superAdministrator || preview || item.to !== '/clubs/admin/audit').map(item => {
       const { to, label, icon: Icon } = item
@@ -26,10 +29,10 @@ function Destinations({ preview, onSelect, hidden, superAdministrator }: { previ
           <Icon aria-hidden="true" /><span>{label}</span>
         </Link>
     })}
-    {superAdministrator && <Link to={superAdministratorDestination.to} onClick={onSelect}
-      aria-current={active === superAdministratorDestination.to ? 'page' : undefined} title={superAdministratorDestination.label}>
-      <superAdministratorDestination.icon aria-hidden="true" /><span>{superAdministratorDestination.label}</span>
-    </Link>}
+    {superAdministrator && [protectedDecisionsDestination, superAdministratorDestination].map(({to,label,icon:Icon}) =>
+      <Link key={to} to={to} onClick={onSelect} aria-current={active === to ? 'page' : undefined} aria-label={label} title={label}>
+        <Icon aria-hidden="true" /><span>{label}</span>
+      </Link>)}
   </nav>
 }
 
@@ -57,8 +60,8 @@ export default function AdminNavigation({ compact, toggle, preview, superAdminis
     </div>
     <div className="admin-mobile-bar">
       <button ref={mobileTrigger} type="button" className="workspace-icon" aria-haspopup="dialog" aria-controls={dialogId}
-        aria-label="Open administrator navigation" onClick={() => drawer.current?.showModal()}><Menu size={20} aria-hidden="true" /></button>
-      <span>{[...administratorDestinations,superAdministratorDestination].find(item => item.to === administratorSection(pathname, superAdministrator))?.label ?? 'University Administration'}</span>
+        aria-label="Open administrator navigation" title="Open administrator navigation" onClick={() => drawer.current?.showModal()}><Menu size={20} aria-hidden="true" /></button>
+      <span>{[...administratorDestinations,protectedDecisionsDestination,superAdministratorDestination].find(item => item.to === administratorSection(pathname, search, superAdministrator))?.label ?? 'University Administration'}</span>
     </div>
     <dialog className="admin-drawer" ref={drawer} id={dialogId} aria-labelledby={dialogId + '-title'}
       onClose={() => {

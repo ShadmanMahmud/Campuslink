@@ -16,6 +16,7 @@
 .administrator-accounts h1,
 .administrator-account-dialog h2 {
   margin: 0;
+  font-size: var(--cl-type-page);
 }
 
 .administrator-account-list,
@@ -115,9 +116,10 @@
   background: #fff;
 }
 
-@media (max-width: 700px) {
+@media (max-width: 48rem) {
   .administrator-account-record {
     grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--cl-space-2);
   }
 
   .administrator-account-record .cl-context {

@@ -5,11 +5,24 @@ export const governanceStudent = id(1)
 const caseId = id(21)
 const stamp = '2026-12-15T02:10:00Z'
 const expiry = '2027-01-15T02:10:00Z'
+const auditBase = {module:'student_governance', entity_type:'student_account', entity_id:governanceStudent,
+  entity_name:'Jamie Demo', recorded_at:stamp, reason:'Synthetic decision made after the review.', page_offset:0,
+  reverses_id:null, reversal_id:null}
+const auditRows = [
+  {...auditBase, id:id(71), action:'account_reinstated', actor_name:'Riley Demo', actor_authority:'super_administrator',
+    protected:true, reverses_id:id(70), before:{status:'Suspended'}, after:{status:'Active'}},
+  {...auditBase, id:id(70), action:'account_suspended', actor_name:'Riley Demo', actor_authority:'super_administrator',
+    protected:true, reversal_id:id(71), before:{status:'Active'}, after:{status:'Suspended'}},
+  {...auditBase, id:id(72), action:'warning_issued', actor_name:'Morgan Demo', actor_authority:'administrator',
+    protected:false, before:{warning:'None'}, after:{warning:'Issued'}},
+]
 
 export function governancePreviewPath(surface: string | null) {
   if (surface === 'student-record') return `/clubs/admin/students/${governanceStudent}`
   if (surface === 'review') return '/clubs/admin/reports/appeals'
   if (surface === 'case') return `/clubs/admin/reports/${caseId}`
+  if (surface === 'audit') return '/clubs/admin/audit'
+  if (surface === 'administrators') return '/clubs/admin/administrators'
   if (surface === 'my-reports') return '/events/my-reports'
   if (surface === 'restricted') return '/clubs/mine'
   return '/events/notices'
@@ -17,7 +30,7 @@ export function governancePreviewPath(surface: string | null) {
 
 export function createStudentGovernanceFixture(params: URLSearchParams) {
   const surface = params.get('surface')
-  const administrator = ['student-record','review','case'].includes(surface ?? '')
+  const administrator = ['student-record','review','case','audit','administrators'].includes(surface ?? '')
   const superAdministrator = params.get('role') === 'super'
   const userId = administrator ? id(superAdministrator ? 3 : 2) : governanceStudent
   const shortExpiry = params.has('short') ? Date.now() + 3000 : null
@@ -100,6 +113,20 @@ export function createStudentGovernanceFixture(params: URLSearchParams) {
       case 'get_my_clubs_admin_status': return ok(administrator)
       case 'campuslink_student_domains': return ok(['sd.taylors.edu.my'])
       case 'campuslink_message_inbox': return ok({threads:[],unread:false})
+      case 'campuslink_administrative_decisions':
+        if (!administrator || (!superAdministrator && !args.p_history)) return failure('42501')
+        return ok(auditRows.filter(row => (!args.p_history || row.entity_id === args.p_entity_id) &&
+          (args.p_protected == null || row.protected === args.p_protected) &&
+          (!args.p_search || row.entity_name.toLowerCase().includes(String(args.p_search).toLowerCase()))))
+      case 'campuslink_audit_filter_options': return superAdministrator ? ok({actors:[{value:id(3),label:'Riley Demo'}],
+        authorities:['super_administrator','administrator'], modules:['student_governance'],
+        actions:auditRows.map(row=>row.action),entityTypes:['student_account']}) : failure('42501')
+      case 'campuslink_admin_account_counts': return superAdministrator ? ok({active:1,pending:1,suspended:1}) : failure('42501')
+      case 'campuslink_admin_accounts': return superAdministrator ? ok([
+        {id:id(3),name:'Riley Demo',email:'riley.admin@example.test',authority:'super_administrator',status:'active',delivery:'',expires_at:''},
+        {id:id(4),name:'Morgan Demo',email:'morgan.admin@example.test',authority:'administrator',status:'pending',delivery:'sent',expires_at:expiry},
+        {id:id(5),name:'Avery Demo',email:'avery.admin@example.test',authority:'administrator',status:'suspended',delivery:'',expires_at:''},
+      ].filter(row=>!args.p_status || row.status===args.p_status)) : failure('42501')
       case 'campuslink_admin_students': return ok([account()])
       case 'campuslink_admin_student_governance': return administrator ? ok(overview()) : failure('42501')
       case 'read_my_student_governance': return administrator ? failure('42501') : ok(notices())

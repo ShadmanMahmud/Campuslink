@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowLeft, Filter, RefreshCw } from 'lucide-react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { ArrowLeft, Filter, LockKeyhole, RefreshCw } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { CompactPages, CompactSearch, CompactToolbar, IconButton } from '../ui/CompactControls'
 import { ActionButton, ResultState, StatusBadge } from '../ui/InteractionControls'
@@ -38,11 +38,13 @@ export default function AdministrativeAudit({entityOnly=false}:{entityOnly?:bool
   const [params, setParams] = useSearchParams()
   const [revision, setRevision] = useState(0)
   const [showFilters, setShowFilters] = useState(false)
+  const filterId = useId()
   const listPosition = useRef(0)
   const active = useRef<HTMLDetailsElement>(null)
   const focus = params.get('focus')
   const type = params.get('history_type'), id = params.get('history_id')
   const historical = Boolean(type && id)
+  const protectedOnly = params.get('protected') === 'true'
   const pageKey = historical ? 'history_page' : 'page'
   const page = Math.min(1000, Math.max(0, Math.trunc(Number(params.get(pageKey)) || 0)))
   const load = useCallback((signal: AbortSignal) => {
@@ -83,12 +85,12 @@ export default function AdministrativeAudit({entityOnly=false}:{entityOnly?:bool
   }
   const back = new URLSearchParams(params)
   for (const key of ['history_type','history_id','history_page','focus']) back.delete(key)
-  return <main className="admin-inspection">
-    <header className="ai-header"><h1>{historical ? 'Entity history' : 'Audit Logs'}</h1>
+  return <main className="admin-inspection ai-audit">
+    <header className="ai-header"><h1>{historical ? 'Entity history' : protectedOnly ? 'Protected Decisions' : 'Audit Logs'}</h1>
       {historical && <IconButton label="Refresh entity history" onClick={refresh}><RefreshCw size={17}/></IconButton>}
     </header>
-    {historical ? <><Link className="cl-button" data-variant="ghost" to={entityOnly?'/clubs/admin':`?${back}`}><ArrowLeft size={16}/>{entityOnly?'University Administration':'Audit log'}</Link>
-      <p className="ai-audit-entity">{rows[0]?.entity_name??words(type ?? '')} · {id}</p></> :
+    {historical ? <><Link className="cl-button" data-variant="ghost" to={entityOnly?'/clubs/admin':`?${back}`}><ArrowLeft size={16} aria-hidden="true" />{entityOnly?'University Administration':protectedOnly?'Protected Decisions':'Audit log'}</Link>
+      <div className="ai-audit-entity"><strong>{rows[0]?.entity_name ?? words(type ?? '')}</strong><small>Record reference {id}</small></div></> :
       <CompactToolbar aria-label="Audit controls">
         <CompactSearch label="Search audit log" value={params.get('search') ?? ''} change={value => setParams(prior => {
           const next = new URLSearchParams(prior)
@@ -97,10 +99,10 @@ export default function AdministrativeAudit({entityOnly=false}:{entityOnly?:bool
           next.delete('page')
           return next
         },{replace:true})}/>
-        <IconButton label="Filter audit log" onClick={() => setShowFilters(value => !value)} aria-expanded={showFilters}><Filter size={17}/></IconButton>
+        <IconButton label="Filter audit log" onClick={() => setShowFilters(value => !value)} aria-expanded={showFilters} aria-controls={showFilters ? filterId : undefined}><Filter size={17}/></IconButton>
         <IconButton label="Refresh audit log" onClick={refresh}><RefreshCw size={17}/></IconButton>
       </CompactToolbar>}
-    {!historical && showFilters && <form className="ai-audit-filters" onSubmit={event => {
+    {!historical && showFilters && <form id={filterId} aria-label="Audit filters" className="ai-audit-filters" onSubmit={event => {
       event.preventDefault()
       const fields = new FormData(event.currentTarget)
       const next = new URLSearchParams(params)
@@ -136,21 +138,22 @@ export default function AdministrativeAudit({entityOnly=false}:{entityOnly?:bool
         const newDay = index === 0 || day !== dayFormat.format(new Date(rows[index-1].recorded_at))
         const meta = <>{entry.actor_name ?? 'Name unavailable'} · {words(entry.actor_authority)} · <time dateTime={entry.recorded_at}>{timeFormat.format(new Date(entry.recorded_at))}</time></>
         const protection = entry.legacy ? <StatusBadge state="legacy">Legacy record</StatusBadge> :
-          entry.protected && <StatusBadge state="protected">Protected</StatusBadge>
+          entry.protected && <StatusBadge state="protected" tone="warning"><LockKeyhole size={13} aria-hidden="true" />Protected</StatusBadge>
         return <div key={entry.id} onClickCapture={event => {
           if (!historical && event.target instanceof Element && event.target.closest('a')) listPosition.current = window.scrollY
         }}>
           {newDay && <h2 className="ai-audit-date">{day}</h2>}
           {historical ? <details ref={entry.id === focus ? active : undefined} open={entry.id === focus} className="ai-audit-entry" data-selected={entry.id === focus}>
-            <summary><strong>{actionText(entry.action)}</strong> {protection}<span>{meta}</span></summary>
+            <summary><strong>{actionText(entry.action)}</strong> {protection}<span className="ai-audit-meta">{meta}</span></summary>
             {entry.reason && <p>{entry.reason}</p>}
             <dl className="ai-facts">{[...new Set([...Object.keys(entry.before),...Object.keys(entry.after)])].map(field => <div key={field}>
-              <dt>{words(field)}</dt><dd>{String(entry.before[field] ?? '—')} → {String(entry.after[field] ?? '—')}</dd>
+              <dt>{words(field)}</dt><dd className="ai-audit-values"><span><small>Before</small>{String(entry.before[field] ?? '—')}</span>
+                <span><small>After</small>{String(entry.after[field] ?? '—')}</span></dd>
             </div>)}</dl>
             {entry.reverses_id && <Link to={historyLink(entry,entry.reverses_id)}>Original decision</Link>}
             {entry.reversal_id && <Link to={historyLink(entry,entry.reversal_id)}>Linked reversal</Link>}
           </details> :
-            <ManagementRecord heading="h3" title={actionText(entry.action)} meta={<>{entry.entity_name??actionText(entry.entity_type)} · {meta}</>}
+            <ManagementRecord heading="h3" title={actionText(entry.action)} meta={<>{entry.entity_name??actionText(entry.entity_type)} · {words(entry.module)} · {meta}</>}
               status={protection} to={historyLink(entry)} />}
         </div>
       })}

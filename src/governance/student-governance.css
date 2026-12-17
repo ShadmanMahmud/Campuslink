@@ -32,6 +32,15 @@
 .sg-restricted { max-inline-size: 54rem; padding-block: var(--cl-space-5); }
 .sg-restricted > header { align-items: start; gap: var(--cl-space-2) var(--cl-space-4); }
 .sg-restricted > header > div:first-child { flex: 1 1 16rem; }
+.sg-admin-appeals { max-inline-size: 61rem; }
+.sg-admin-appeals .sg-panel > p { max-inline-size: 70ch; }
+.sg-appeal-links { column-gap: var(--cl-space-3); }
+.sg-appeal-links > a { display: inline-flex; align-items: center; }
+.sg-admin-appeals summary { cursor: pointer; align-content: center; }
+
+@media (max-width: 48rem), (pointer: coarse) {
+  .sg-appeal-links > a, .sg-admin-appeals summary { min-block-size: var(--cl-touch-target); }
+}
 
 @media (max-width: 40rem), (pointer: coarse) {
   .sg-tabs button { min-height: var(--cl-touch-target); }

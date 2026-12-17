@@ -37,10 +37,20 @@
 @media (pointer:coarse) {
   .ai-marketplace-governance summary { min-height:44px; align-content:center; }
 }
-.ai-audit-date { font-size:14px; margin:10px 0 6px; }
-.ai-audit-entity { color:var(--cl-text-secondary); font-size:13px; overflow-wrap:anywhere; }
-.ai-audit-entry { background:var(--cl-surface); border-radius:8px; padding:12px; overflow-wrap:anywhere; }
-.ai-audit-entry[data-selected="true"] { outline:1px solid currentColor; outline-offset:-1px; }
-.ai-audit-entry summary { cursor:pointer; }
-.ai-audit-entry summary span { display:inline-block; margin-inline-start:6px; }
-.ai-audit-entry a { display:inline-block; margin:12px 12px 0 0; }
+.ai-audit .ai-header { margin-block-end: var(--cl-space-3); }
+.ai-audit-date { color:var(--cl-text-secondary); font-size:var(--cl-type-meta); margin:var(--cl-space-3) 0 var(--cl-space-2); }
+.ai-audit-entity { display:grid; gap:var(--cl-space-1); margin-block:var(--cl-space-2); overflow-wrap:anywhere; }
+.ai-audit-entity small, .ai-audit-meta, .ai-audit-values small { color:var(--cl-text-secondary); font-size:var(--cl-type-meta); }
+.ai-audit-entry { background:var(--cl-surface); border-radius:var(--cl-radius-card); padding:var(--cl-space-3); overflow-wrap:anywhere; }
+.ai-audit-entry[data-selected="true"] { background:var(--cl-selected); outline:1px solid var(--cl-focus); outline-offset:-1px; }
+.ai-audit-entry summary { align-content:center; cursor:pointer; }
+.ai-audit-meta { display:block; margin-block-start:var(--cl-space-1); }
+.ai-audit-entry .ai-facts { gap:var(--cl-space-3); margin-block:var(--cl-space-3) 0; }
+.ai-audit-values { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--cl-space-2); }
+.ai-audit-values small { display:block; }
+.ai-audit-entry a, .ai-audit-filters > a { display:inline-flex; align-items:center; min-block-size:var(--cl-control-height); }
+.ai-audit-entry a { margin-inline-end:var(--cl-space-3); }
+@media (max-width:48rem), (pointer:coarse) {
+  .ai-audit-entry summary, .ai-audit-entry a, .ai-audit-filters > a { min-block-size:var(--cl-touch-target); }
+  .ai-audit-filters :is(input,select) { min-block-size:var(--cl-touch-target); min-inline-size:0; max-inline-size:100%; }
+}
