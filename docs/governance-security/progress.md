@@ -164,3 +164,8 @@ Hosted installation requires a fresh protected recovery drill, approval of the i
 
 - Corrected in-session administrator setup and MFA continuity, per-report review status on closed cases, and the original decision context for appeal review. Migration `20261214002900` changes two read projections with no existing record rewrite.
 - Completed the 79-case frontend regression, worker WASM fixture, TypeScript, lint and production build. The isolated PostgreSQL fixture and real service lanes exercised the ordered migrations, GoTrue and PostgREST boundaries, private Storage and the high-risk browser flows. See the [verification and cutover checklist](phase8-verification.md) for the test boundaries and pending approvals.
+
+## Phase 9 interface audit and planning
+
+- On 17 December 2026 (Kuala Lumpur), the owner postponed the remaining hosted Phase 8 verification and strict account separation. The [hosted checklist](phase8-verification.md#hosted-operational-checkpoint) retains the unfinished checks and activation gates.
+- The [interface audit and proposed delivery sequence](phase9-interface-audit.md) record four role perspectives, selected rendered viewport and theme checks, and scope safeguards. The work is documentation only. GOV-19.01–19.04 and the Phase 9 review gate remain open until implementation and acceptance.
