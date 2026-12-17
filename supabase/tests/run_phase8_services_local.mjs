@@ -7,6 +7,9 @@ import { createServer } from 'node:http'
 import { connect } from 'node:net'
 import { createClient } from '@supabase/supabase-js'
 import { verifyServiceBrowser } from './phase8_browser_local.mjs'
+import { createProtectedFileHandler } from '../functions/protected-file/handler.mjs'
+
+const deliveryBoundary = '20261214003100_protected_file_storage_boundary.sql'
 
 // Only pinned local images, an isolated network, temporary volumes and synthetic identities.
 const tag = `campuslink-p8-${randomBytes(4).toString('hex')}`
@@ -102,8 +105,8 @@ async function install() {
   for (const line of ledger.trim().split(/\r?\n/).slice(1)) await apply(line.split(',')[0])
   for (const version of ['20261205000100','20261205000200','20261212001300','20261212001400',
     '20261212001500','20261212001600','20261212001700']) await apply(version)
-  for (const file of files.filter(name=>name.startsWith('20261214'))) await apply(file)
-  assert.deepEqual(files.filter(file=>!installed.has(file)),[])
+  for (const file of files.filter(name=>name.startsWith('20261214') && name!==deliveryBoundary)) await apply(file)
+  assert.deepEqual(files.filter(file=>!installed.has(file)),[deliveryBoundary])
   console.log(`PASS ${installed.size} repository migrations on disposable PostgreSQL with provider-managed Auth, Storage and Realtime schemas`)
 }
 
@@ -133,6 +136,60 @@ async function verifyStorage({storage,student,reporter,admin,rpc,suspensionBody}
   assert.deepEqual(check(await download(student.token),'Storage after reinstatement'),bytes)
   assert.equal(sql(`select owner_id from storage.objects where bucket_id='marketplace-images' and name=${quote(path.slice('marketplace-images/'.length))}`),student.id)
   console.log('PASS real Storage object bytes and ownership, anonymous and unrelated denial, signed URL creation denial and existing bearer-link behavior')
+  return {path, bytes}
+}
+
+async function verifyProtectedDelivery({auth,storage,student,reporter,admin,rpc,suspensionBody,fixture}) {
+  const {path, bytes} = fixture
+  const [bucket, ...segments] = path.split('/')
+  const name = segments.join('/')
+  const handler = createProtectedFileHandler({
+    authenticate: async token => (await request(auth,'/user',{token})).ok,
+    authorize: async (token, target) => {
+      const result = await rpc('can_deliver_protected_file',token,{p_bucket:target.bucket,p_path:target.path})
+      return result.ok && result.data===true
+    },
+    download: target => fetch(storage+`/object/authenticated/${target.bucket}/${target.path}`,{
+      headers:{Authorization:`Bearer ${service}`},cache:'no-store',
+    }),
+  })
+  const deliver = (token, target={bucket,path:name}) => handler(new Request('http://fixture/protected-file',{
+    method:'POST', headers:token ? {Authorization:`Bearer ${token}`} : {}, body:JSON.stringify(target),
+  }))
+  async function verifyResult(token, status) {
+    const response = await deliver(token)
+    assert.equal(response.status,status)
+    assert.match(response.headers.get('cache-control'),/private, no-store/)
+    assert.equal(response.headers.get('cdn-cache-control'),'no-store')
+    if (status===200) assert.deepEqual(Buffer.from(await response.arrayBuffer()),bytes)
+    else await response.body?.cancel()
+  }
+  await verifyResult(student.token,200)
+  await verifyResult(reporter.token,404)
+  await verifyResult(null,401)
+  assert.equal((await deliver(student.token,{bucket,path:'../other.png'})).status,400)
+
+  const signed = check(await request(storage,'/object/sign/'+path,{method:'POST',token:service,body:{expiresIn:180}}),'bearer issued before boundary')
+  const signedPath = signed.signedURL.replace(/^\/storage\/v1/, '')
+  appSql(await readFile('supabase/migrations/'+deliveryBoundary,'utf8'))
+  const rawDownload = () => request(storage,'/object/authenticated/'+path,{token:student.token})
+  assert.equal((await rawDownload()).ok,false,'old download path remains closed for an active student')
+  assert.equal((await request(storage,'/object/sign/'+path,{method:'POST',token:student.token,body:{expiresIn:30}})).ok,false)
+  const freshUpload = `${bucket}/${student.id}/${randomUUID()}.png`
+  assert.equal((await request(storage,'/object/upload/sign/'+freshUpload,{method:'POST',token:student.token,body:{}})).ok,false)
+  check(await request(storage,'/object/'+freshUpload,{method:'POST',token:student.token,bytes}),'ordinary upload after closing direct download')
+  await verifyResult(student.token,200)
+
+  const overview = check(await rpc('campuslink_admin_student_governance',admin.token,{p_student:student.id}),'delivery test revision')
+  const decision = check(await rpc('decide_student_account',admin.token,{...suspensionBody,p_expected:overview.restrictions.account.decision}),'delivery test suspension')
+  await verifyResult(student.token,404)
+  // The new boundary closes direct authenticated reads and new signing.
+  // Existing bearer URLs have an independent expiry and cache lifecycle.
+  assert.deepEqual(check(await request(storage,signedPath),'legacy bearer URL remains independent'),bytes)
+  check(await rpc('decide_student_account',admin.token,{...suspensionBody,p_action:'reinstate',p_expected:decision}),'delivery test reinstatement')
+  await verifyResult(student.token,200)
+  assert.equal((await rawDownload()).ok,false)
+  console.log('PASS protected delivery with real GoTrue, PostgREST and Storage, unchanged JWT, no-store responses, closed direct routes and preserved upload')
 }
 
 async function verifyRealtime({realtime,admin,reporter,student,rpc}) {
@@ -320,7 +377,7 @@ try {
   check(await submitQuestion(student.token,randomUUID()),'student operation after reinstatement using same Auth JWT')
   console.log('PASS GoTrue sessions, real PostgREST request guard, Forum and report isolation, suspended notice and appeal, concurrent adjudication and reinstatement')
 
-  await verifyStorage({storage,student,reporter,admin,rpc,suspensionBody})
+  const storageFixture = await verifyStorage({storage,student,reporter,admin,rpc,suspensionBody})
   if (process.argv.includes('--browser')) {
     let activeSuspension
     await verifyServiceBrowser({auth,rest,storage,anonymous,student,
@@ -332,6 +389,7 @@ try {
       },
     })
   }
+  await verifyProtectedDelivery({auth,storage,student,reporter,admin,rpc,suspensionBody,fixture:storageFixture})
   rehearseRecovery()
   if (process.argv.includes('--realtime')) await verifyRealtime({realtime,admin,reporter,student,rpc})
 } finally {

@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase'
+import { readProtectedFile } from '../lib/protectedFiles'
 import { rpc } from './postsApi'
 export type PostImage = { image_id: string; post_id: string; path: string }
 export const maxImageBytes = 5 * 1024 * 1024
@@ -59,17 +60,18 @@ export async function savePostWithImages(fields: Record<string, unknown>, clubId
   return ''
 }
 export async function downloadPostImage(path: string, signal: AbortSignal) {
-  const { data, error } = await bucket().download(path, undefined, { signal, cache: 'no-store' })
-  if (error) {
-    const code = 'statusCode' in error ? String(error.statusCode) : ''
+  let data: Blob
+  try {
+    data = await readProtectedFile('club-post-images', path, signal)
+  } catch (error) {
+    const code = error && typeof error === 'object' && 'statusCode' in error ? String(error.statusCode) : ''
     let canRead = false
-    // An RLS denial and a genuinely missing object can both look like a 404.
-    // This existing boolean RPC checks audience access without bypassing Storage.
-    if (code === '404' && !signal.aborted) {
+    // The old Storage transport can return a 404 for a permitted post.
+    if (import.meta.env?.VITE_PROTECTED_FILE_DELIVERY !== 'true' && code === '404' && !signal.aborted) {
       try {
         const result = await supabase.rpc('club_post_image_access', { p_path: path, p_action: 'read' }).abortSignal(signal)
         canRead = !result.error && result.data === true
-      } catch { /* Preserve the original download failure if this check fails. */ }
+      } catch { /* Preserve the download failure. */ }
     }
     throw new Error(/^\d{3}$/.test(code)
       ? `Image unavailable (Storage response ${code}${canRead ? '; post access confirmed' : ''})`

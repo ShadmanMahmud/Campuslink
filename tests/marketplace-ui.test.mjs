@@ -35,6 +35,7 @@ globalThis.__market={
  photos:{async download(){return {data:new File(['jpeg'],'book.jpg',{type:'image/jpeg'}),error:null}}}
 }
 const compile=frontendLoader({
+ '/lib/protectedFiles.ts': `export async function readProtectedFile(_bucket,path){ return (await globalThis.__market.photos.download(path)).data }`,
  '/messaging/messagingApi.ts':'export async function messagesRpc(name,args){return globalThis.__marketReport(name,args)}',
  '/messaging/MessageAction.tsx':'export default function MessageAction(){return null}',
  '/photos/identityPhotoApi.ts':'export const showMarketplacePeerAvatars=true;export const readMarketplacePeerAvatar=globalThis.__market.readPeer',

@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase'
+import { readProtectedFile } from '../lib/protectedFiles'
 
 export const showClubPaymentProofs = import.meta.env?.VITE_CLUB_PAYMENT_PROOFS === 'true'
 export const proofLimit = 2 * 1024 * 1024
@@ -44,8 +45,8 @@ export async function readProofQueue(clubId: string, page: number, signal: Abort
 
 export async function readProofImage(path: string, signal: AbortSignal) {
   if (!isPath(path)) throw new Error('Invalid receipt.')
-  const { data, error } = await supabase.storage.from(bucket).download(path, {}, { signal, cache: 'no-store' })
-  if (error || !isReceiptImage(data)) throw new Error('Could not open the receipt.')
+  const data = await readProtectedFile(bucket, path, signal)
+  if (!isReceiptImage(data)) throw new Error('Could not open the receipt.')
   return data
 }
 

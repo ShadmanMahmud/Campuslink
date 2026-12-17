@@ -6,7 +6,7 @@ import { useCallback, useEffect, useId, useImperativeHandle, useMemo, useRef, us
 import { useAdminEventRead } from './useAdminEvent'
 import { cleanupEventImages, getAdminRevisionImages, uploadEventPhotoFiles } from './eventPhotosApi'
 import { photoFailure, photoPreparationError } from './eventPhotoErrors'
-import { supabase } from '../../lib/supabase'
+import { readProtectedFile } from '../../lib/protectedFiles'
 import useAsyncLoad from '../../lib/useAsyncLoad'
 import { rpc } from '../postsApi'
 import { LocalImagePreview } from '../PostImages'
@@ -17,7 +17,6 @@ import EventArtwork from './EventArtwork'
 
 const schema = array(object({ image_id: id('image'), path: text, mime_type: oneOf('image/jpeg', 'image/png', 'image/webp'), position: integer }))
 type Photo = ReturnType<typeof schema>[number]
-const bucket = () => supabase.storage.from('club-event-images')
 const missing = (e: unknown) => !!e && typeof e === 'object' && 'code' in e && ['42883', 'PGRST202'].includes(String(e.code))
 function EventImage({ path, editorial = false, alt = 'Event photograph' }: { path: string; editorial?: boolean; alt?: string }) {
   const focus = useClubRefresh()
@@ -29,8 +28,8 @@ function EventImageRequest({ path, editorial, alt }: { path: string; editorial: 
     const controller = new AbortController(); let local = ''
     void (async () => {
       try {
-        const { data, error } = await bucket().download(path, undefined, { signal: controller.signal, cache: 'no-store' })
-        if (error || !data || !['image/jpeg', 'image/png', 'image/webp'].includes(data.type)) throw error || Error('Invalid image')
+        const data = await readProtectedFile('club-event-images', path, controller.signal)
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(data.type)) throw Error('Invalid image')
         if (!controller.signal.aborted) { local = URL.createObjectURL(data); setUrl(local); setError('') }
       } catch (cause) { if (!controller.signal.aborted) setError(`Image unavailable. ${photoFailure('download', cause).message}`) }
     })()

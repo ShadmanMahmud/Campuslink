@@ -109,7 +109,11 @@ assert.match(richHtml, /rel="noopener noreferrer"/)
 assert.ok(!richHtml.includes('href="javascript:'))
 assert.match(richHtml, /&lt;script&gt;/)
 let imagesApiCode = (await transformWithOxc((await readFile('src/clubs/postImagesApi.ts', 'utf8')).replace("import { supabase } from '../lib/supabase'", 'const supabase = globalThis.__postTestClient'), 'postImagesApi.ts')).code
+const protectedFilesSource = (await readFile('src/lib/protectedFiles.ts', 'utf8'))
+  .replace("import { supabase } from './supabase'", 'const supabase = globalThis.__postTestClient')
+const protectedFiles = url((await transformWithOxc(protectedFilesSource, 'protectedFiles.ts')).code)
 imagesApiCode = imagesApiCode.replaceAll('"./postsApi"', JSON.stringify(apiUrl))
+  .replaceAll('"../lib/protectedFiles"', JSON.stringify(protectedFiles))
 const imageApi = await import(url(imagesApiCode))
 const png = new File([new Uint8Array([137,80,78,71,13,10,26,10])], 'image.png', { type: 'image/png' })
 let downloadResult = { data: png, error: null }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ImageIcon } from 'lucide-react'
-import { photos } from './marketplaceApi'
+import { readProtectedFile } from '../lib/protectedFiles'
 import { imageExtensions } from './listing'
 
 export default function ListingPhoto({ path, alt }: { path?: string; alt: string }) {
@@ -14,12 +14,9 @@ export default function ListingPhoto({ path, alt }: { path?: string; alt: string
 
     async function loadPhoto(photoPath: string) {
       try {
-        const { data, error } = await photos.download(photoPath, undefined, {
-          signal: controller.signal,
-          cache: 'no-store',
-        })
+        const data = await readProtectedFile('marketplace-images', photoPath, controller.signal)
         if (controller.signal.aborted) return
-        if (error || !imageExtensions.has(data.type)) {
+        if (!imageExtensions.has(data.type)) {
           setFailed(true)
           return
         }

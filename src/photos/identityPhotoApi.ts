@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase'
+import { readProtectedFile } from '../lib/protectedFiles'
 import { identityPhotoId, identityPhotoMime, identityPhotoSpecs, isIdentityPhotoMime, type IdentityPhotoKind } from '../../supabase/functions/_shared/identityPhotoSpec'
 
 export const showIdentityPhotos = import.meta.env?.VITE_IDENTITY_PHOTOS === 'true'
@@ -26,8 +27,7 @@ export async function readIdentityPhoto(kind: IdentityPhotoKind, subject: string
 
 export async function downloadIdentityPhoto(kind: IdentityPhotoKind, slot: Pick<PhotoSlot, 'bucket' | 'path'>, signal: AbortSignal) {
   if (!slot.path || slot.bucket !== identityPhotoSpecs[kind].bucket || !activePath.test(slot.path)) return undefined
-  const { data, error } = await supabase.storage.from(slot.bucket).download(slot.path, {}, { signal, cache: 'no-store' })
-  if (error) throw error
+  const data = await readProtectedFile(slot.bucket, slot.path, signal)
   return isIdentityPhotoMime(data.type) && data.size <= identityPhotoSpecs[kind].limit ? data : undefined
 }
 
