@@ -269,10 +269,14 @@
   .workspace-content {
     padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
   }
-    .workspace-icon, .workspace-appearance select, .workspace-selector select,
+  .workspace-icon, .workspace-appearance select, .workspace-selector select,
   .workspace-secondary a, .workspace-account-identity a, .workspace-account-links a, .nav-logout { min-height: var(--cl-touch-target); }
   .workspace-header .workspace-management-label { display:none; }
   .workspace-messages, .workspace-avatar-trigger { width:var(--cl-touch-target); height:var(--cl-touch-target); min-width:var(--cl-touch-target); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace-shell, .workspace-navigation a, .workspace-icon, .workspace-account-panel { transition: none; }
 }
 
 @media (max-width: 24rem) {

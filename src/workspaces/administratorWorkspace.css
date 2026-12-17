@@ -74,11 +74,11 @@
 .admin-review-list a:hover { color: var(--cl-link); }
 .admin-quick { display: flex; flex-wrap: wrap; gap: 7px; }
 
-@media (max-width: 700px) {
+@media (max-width: 48rem) {
   .workspace-shell[data-admin-authorized] { display: block; }
   .admin-rail { display: none; }
   .admin-mobile-bar { display: flex; align-items: center; gap: 7px; padding-inline: 10px; background: var(--cl-surface-secondary); font-size: 13px; font-weight: 650; }
-  .admin-mobile-bar > button { min-width: 44px; min-height: 44px; }
+  .admin-mobile-bar > button { min-inline-size: var(--cl-touch-target); min-block-size: var(--cl-touch-target); }
   .admin-workspace-content :is(.auth-form .admin-check,.auth-form .clubs-checkbox,.event-filters input,.event-filters select) { min-height: 44px; }
   .admin-event-jumps a, .admin-workspace-content .management-toolbar input[type=search], .admin-workspace-content .admin-venue-form :is(input:not([type=checkbox]),textarea,button) { min-height: 44px; }
   .admin-event-detail > .admin-event-back, .admin-workspace-content .venue-calendar-toolbar :is(input,select) { min-height: 44px; }

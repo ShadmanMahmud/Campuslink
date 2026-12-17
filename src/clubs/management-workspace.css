@@ -161,6 +161,7 @@
   .management-workspace { display: block; }
   .management-rail { display: none; }
   .management-mobile { display: flex; align-items: center; gap: 7px; padding: 5px 10px; background: var(--cl-surface-secondary); }
+  .management-mobile > button { flex: none; min-inline-size: var(--cl-touch-target); min-block-size: var(--cl-touch-target); }
   .management-mobile strong, .management-mobile small { display: block; line-height: 1.3; }
   .management-mobile strong { font-size: 13px; }
   .management-mobile small { color: var(--cl-text-secondary); font-size: 11px; }
