@@ -162,6 +162,8 @@ Hosted installation requires a fresh protected recovery drill, approval of the i
 
 ## Phase 8 consolidated verification
 
+- Resumed hosted verification from the validated Phase 9 interface checkpoint. All 29 operator-ledger hashes match the migration files. A read-only hosted check confirmed strict separation is off, the legacy assignment remains, and both independent administrator roles have a verified pinned primary factor. The ordinary administrator has a recorded primary-factor AAL2 session. The [hosted operational checkpoint](phase8-verification.md#hosted-operational-checkpoint) records the remaining signed-in checks, continuity items and recovery prerequisites.
+
 - Corrected in-session administrator setup and MFA continuity, per-report review status on closed cases, and the original decision context for appeal review. Migration `20261214002900` changes two read projections with no existing record rewrite.
 - Completed the 79-case frontend regression, worker WASM fixture, TypeScript, lint and production build. The isolated PostgreSQL fixture and real service lanes exercised the ordered migrations, GoTrue and PostgREST boundaries, private Storage and the high-risk browser flows. See the [verification and cutover checklist](phase8-verification.md) for the test boundaries and pending approvals.
 
