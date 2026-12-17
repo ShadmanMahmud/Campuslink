@@ -50,6 +50,10 @@ The 29 governance migrations are installed and individually verified in the prot
 - **Realtime.** The hosted service acknowledged a subscription request. `public.club_applications` has RLS and denies anonymous SELECT, but it is still absent from the publication. No change delivery was verified. Manual and focus refresh remain available. If instant withdrawal updates are required, approve the scoped publication change and verify delivery to authorized accounts plus denial to an unrelated account and a revoked existing subscription before relying on it.
 - **Previously issued Storage links.** A 23-hour aggregate scan found no signing-route events in the available hosted Storage and gateway logs. That window cannot rule out older links, links issued elsewhere, or cached responses. Confirm issuer, last issue time, and maximum token and cache lifetimes before accepting expiry. Keep signing keys and existing objects intact while the gate is open. [Storage bearer-link procedure](hosted-recovery-checklist.md#4-resolve-mfa-and-bearer-link-gates)
 
+### Event Inspection compatibility
+
+The administrator inspection header loaded through the official Event read, while the embedded lifecycle view failed on `get_club_event_capabilities`. That RPC requires a verified student identity and returns `42501` to independent administrator identities. The lifecycle view and its pre-action refresh now use the existing administrator lifecycle read and current administrator check. Club Leaders continue to use the student capabilities and version checks. The ordinary administrator opened the affected hosted Event and its revisions, arrangements, lifecycle and audit sections without the warning. A separate Super Administrator browser confirmation remains pending.
+
 ## Owner decisions and cutover gates
 
 | Priority | Decision or check | Recommended resolution and consequence |

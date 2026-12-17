@@ -31,6 +31,18 @@ type ManagementContext = {
   details: Awaited<ReturnType<typeof getEventDetails>> | null
   arrangementsPath: string
 }
+
+async function readLifecycleAccess(event: EventId, administrator: boolean, signal: AbortSignal, knownCaps?: ManagementContext['caps']) {
+  if (administrator) await requireEventAdmin(signal)
+  const [lifecycle, caps] = await Promise.all([
+    getEventLifecycle(event, signal),
+    // Independent administrators have lifecycle access without student eligibility.
+    administrator ? null : knownCaps ?? getEventCapabilities(event, signal),
+  ])
+  if (signal.aborted || (!administrator && !caps?.is_current_leader)) throw { code: '42501' }
+  if (lifecycle.event_id !== event || (caps && lifecycle.status !== caps.effective_status)) throw { code: 'PT409' }
+  return { lifecycle, caps }
+}
 export default function Lifecycle({ userId, event, club, administrator, plan, embedded=false, revisionsPanel, auditPanel, onChanged, onStarting, revalidating=false, management }: { userId: string; event: EventId; club: string | null; administrator: boolean; plan: PlanId | null; embedded?: boolean; revisionsPanel?: ReactNode; auditPanel?:ReactNode; onChanged?:(message:string)=>void; onStarting?:()=>void; revalidating?:boolean; management?: ManagementContext }) {
   const panel = management?.tab
   const sharedCaps = management?.caps
@@ -51,10 +63,7 @@ export default function Lifecycle({ userId, event, club, administrator, plan, em
   const lock = useRef(false), barrier = useRef(false), active = useRef<AbortController | null>(null)
   useEffect(() => () => active.current?.abort(), [])
   const load = useCallback(async (signal: AbortSignal) => {
-    if (administrator) await requireEventAdmin(signal)
-    const [lifecycle, caps] = await Promise.all([getEventLifecycle(event, signal), sharedCaps ?? getEventCapabilities(event, signal)])
-    if (lifecycle.event_id !== event || lifecycle.status !== caps.effective_status) throw { code: 'PT409' }
-    if (!administrator && !caps.is_current_leader) throw { code: '42501' }
+    const { lifecycle, caps } = await readLifecycleAccess(event, administrator, signal, sharedCaps)
     let title = 'Event lifecycle', clubName = 'Club information unavailable', eventClub = club
     if (administrator && plan) {
       const inspection = await getModerationPlan(plan, signal)
@@ -84,7 +93,7 @@ export default function Lifecycle({ userId, event, club, administrator, plan, em
     if (!readData || revoked) return []
     try {
       if (administrator) await requireEventAdmin(signal)
-      if (!administrator && !readData.caps.can_edit_arrangements) return []
+      if (!administrator && !readData.caps?.can_edit_arrangements) return []
       if(administrator && readData.lifecycle.arrangements?.venue_id)return [(await getVenueDetail(readData.lifecycle.arrangements.venue_id,signal)).venue]
       return await getVenues(false, eventPage(venuePage), signal)
     } catch (failure) {
@@ -98,10 +107,8 @@ export default function Lifecycle({ userId, event, club, administrator, plan, em
   useEffect(() => { if (read?.error) { setEditor(null); setAction(null); setReason(''); setStudentNotice('') } }, [read?.error])
   function invalidate() { window.dispatchEvent(new CustomEvent('campuslink:student-event-change', { detail: { userId } })) }
   async function fresh(expected: number, signal: AbortSignal) {
-    if (administrator) await requireEventAdmin(signal)
-    const [lifecycle, caps] = await Promise.all([getEventLifecycle(event, signal), getEventCapabilities(event, signal)])
-    if (signal.aborted || (!administrator && !caps.is_current_leader)) throw { code: '42501' }
-    if (lifecycle.event_id !== event || lifecycle.version !== expected || lifecycle.status !== caps.effective_status) throw { code: 'PT409' }
+    const { lifecycle, caps } = await readLifecycleAccess(event, administrator, signal)
+    if (lifecycle.version !== expected) throw { code: 'PT409' }
     return { lifecycle, caps }
   }
   async function run(work: (signal: AbortSignal) => Promise<string>) {
@@ -131,14 +138,14 @@ export default function Lifecycle({ userId, event, club, administrator, plan, em
   const adminCanReclaim = administrator && current?.lifecycle.can_reclaim_venue === true
   const adminCanCancel = administrator && current?.lifecycle.can_admin_cancel === true
   const privateAction = action?.kind === 'admin-cancel' || action?.kind === 'reclaim'
-  const actionAllowed = action && current && (action.kind === 'cancel' ? !administrator && current.caps.can_cancel_event : action.kind === 'freeze' ? adminCanFreeze : action.kind === 'reclaim' ? adminCanReclaim : action.kind === 'admin-cancel' ? adminCanCancel : adminCanUnfreeze)
+  const actionAllowed = action && current && (action.kind === 'cancel' ? !administrator && current.caps?.can_cancel_event : action.kind === 'freeze' ? adminCanFreeze : action.kind === 'reclaim' ? adminCanReclaim : action.kind === 'admin-cancel' ? adminCanCancel : adminCanUnfreeze)
   const actionForm = action && actionAllowed && <form className="auth-form" onSubmit={e => {
         e.preventDefault(); if (!reason.trim() || (!privateAction && !studentNotice.trim()) || reason.trim().length > 2000 || studentNotice.trim().length > 2000) return
         const snapshot = action
         if (!window.confirm(snapshot.kind === 'reclaim' ? 'Release the confirmed venue and booking buffers? The Event will remain frozen and require approved replacement arrangements.' : snapshot.kind === 'admin-cancel' ? 'Permanently cancel this Event now? Any active booking will be released and affected students will receive a cancellation update.' : snapshot.kind === 'cancel' ? 'Cancel the Event? Registrations and invitation history are preserved; payments and refunds must be handled externally.' : snapshot.kind === 'freeze' ? (current.lifecycle.operational_freeze ? 'Pause registration and attendance until the Event is resumed? If still frozen at scheduled end, the Event will be cancelled.' : 'Freeze this Event until its original scheduled start? If that deadline has passed, cancellation is immediate.') : 'Unfreeze only if Supabase confirms the cancellation deadline has not passed?')) return
         void run(async signal => {
           const latest = await fresh(snapshot.version, signal)
-          if (snapshot.kind === 'cancel') { if (administrator || !latest.caps.can_cancel_event) throw { code: '42501' }; const result = await cancelPublishedEvent(event, snapshot.version, reason.trim(), studentNotice.trim()); return `Supabase confirmed Event status: ${result.status}. Participation history is preserved; external refunds remain outside CampusLink. A replacement date or venue requires a new Event request.` }
+          if (snapshot.kind === 'cancel') { if (administrator || !latest.caps?.can_cancel_event) throw { code: '42501' }; const result = await cancelPublishedEvent(event, snapshot.version, reason.trim(), studentNotice.trim()); return `Supabase confirmed Event status: ${result.status}. Participation history is preserved; external refunds remain outside CampusLink. A replacement date or venue requires a new Event request.` }
           if (!administrator) throw { code: '42501' }
           if (snapshot.kind === 'reclaim') {
             if (!latest.lifecycle.can_reclaim_venue) throw { code: 'PT409' }
@@ -188,7 +195,7 @@ export default function Lifecycle({ userId, event, club, administrator, plan, em
         {auditPanel && <a href="#admin-event-audit">History</a>}
       </nav>}
       {management && overview && current.lifecycle.arrangements && <p>Expected attendance: {current.lifecycle.arrangements.expected_attendance}</p>}
-      {management && overview && current.lifecycle.venue_reclaimed && current.caps.can_edit_arrangements && <Link to={management.arrangementsPath}>Reschedule Event</Link>}
+      {management && overview && current.lifecycle.venue_reclaimed && current.caps?.can_edit_arrangements && <Link to={management.arrangementsPath}>Reschedule Event</Link>}
       {management && overview && current.lifecycle.reclamation_active_episode && <Link to={management.arrangementsPath}>View replacement approval status</Link>}
       {management && arrangements && current.history.filter(row => row.current && row.requires_administrator && !row.review).slice(0, 1).map(row => <section key={row.request_id}>
         <h3>Proposed arrangements awaiting university approval</h3>
@@ -196,27 +203,27 @@ export default function Lifecycle({ userId, event, club, administrator, plan, em
       </section>)}
       {arrangements && <section id="effective-event-arrangements"><h3>{embedded?'Event Overview':'Currently effective arrangements'}</h3>{current.lifecycle.arrangements ? <LifecycleArrangement hideTitle revision={current.lifecycle.arrangements} venue={current.lifecycle.venue_reclaimed ? "Venue reclaimed" : sharedDetails && !sharedDetails.historical_details_unavailable ? sharedDetails.location : venueName(current.lifecycle.arrangements.venue_id)} /> : <p>Private arrangements are unavailable under the current club access rules.</p>}</section>}
       {embedded && administrator ? <AdminCancellationRequests userId={userId} event={event} version={current.lifecycle.version} title={current.title} status={current.lifecycle.status} statusControls={<><div className="clubs-actions">{adminCanFreeze && <button disabled={disabled} onClick={() => begin('freeze')}>Freeze Event</button>}{adminCanUnfreeze && <button disabled={disabled} onClick={() => begin('unfreeze')}>Unfreeze Event</button>}{adminCanReclaim && <button disabled={disabled} onClick={() => begin('reclaim')}>Reclaim Venue</button>}{adminCanCancel && <button disabled={disabled} onClick={() => begin('admin-cancel')}>Cancel Event Immediately</button>}</div>{actionForm}</>} /> : <>      <div className="clubs-actions">
-        {arrangements && !administrator && current.caps.can_edit_arrangements && current.lifecycle.arrangements && <button disabled={disabled} onClick={() => { setRevisionDirty(false);setEditor({ version: current.lifecycle.version, planId: current.lifecycle.arrangements!.plan_id, fields: revisionFields(current.lifecycle.arrangements!) }); setAction(null); setReason(''); setNotice('') }}>{current.lifecycle.venue_reclaimed ? 'Reschedule Event' : 'Revise Published Arrangements'}</button>}
-        {overview && !administrator && current.caps.can_cancel_event && <button className={management ? 'event-cancel-action' : undefined} disabled={disabled} onClick={() => begin('cancel')}>Cancel Published Event</button>}
+        {arrangements && !administrator && current.caps?.can_edit_arrangements && current.lifecycle.arrangements && <button disabled={disabled} onClick={() => { setRevisionDirty(false);setEditor({ version: current.lifecycle.version, planId: current.lifecycle.arrangements!.plan_id, fields: revisionFields(current.lifecycle.arrangements!) }); setAction(null); setReason(''); setNotice('') }}>{current.lifecycle.venue_reclaimed ? 'Reschedule Event' : 'Revise Published Arrangements'}</button>}
+        {overview && !administrator && current.caps?.can_cancel_event && <button className={management ? 'event-cancel-action' : undefined} disabled={disabled} onClick={() => begin('cancel')}>Cancel Published Event</button>}
         {adminCanFreeze && <button disabled={disabled} onClick={() => begin('freeze')}>Freeze Event</button>}{adminCanUnfreeze && <button disabled={disabled} onClick={() => begin('unfreeze')}>Unfreeze Event</button>}{adminCanReclaim && <button disabled={disabled} onClick={() => begin('reclaim')}>Reclaim Venue</button>}{adminCanCancel && <button disabled={disabled} onClick={() => begin('admin-cancel')}>Cancel Event Immediately</button>}
       </div></>}
 
 
-      {arrangements && editor && !administrator && current.caps.can_edit_arrangements && <section><details className="event-context-help"><summary>Revision requirements</summary><p>Any revision from or to on-campus arrangements requires university approval. Off-campus revisions can activate directly when permitted. Confirmed registrations remain valid.</p><p>After any invitation or registration activity, Supabase fixes the audience, admission mode and fee. Capacity cannot fall below occupied places. Historical activity is checked by Supabase, not inferred from current participant lists.</p></details><label>Revision reason (required)<textarea required maxLength={2000} value={reason} onChange={e => setReason(e.target.value)} /></label>{editor.version !== current.lifecycle.version && <p role="alert">This editor is based on an older version. Reload and reopen it before submitting.</p>}
+      {arrangements && editor && !administrator && current.caps?.can_edit_arrangements && <section><details className="event-context-help"><summary>Revision requirements</summary><p>Any revision from or to on-campus arrangements requires university approval. Off-campus revisions can activate directly when permitted. Confirmed registrations remain valid.</p><p>After any invitation or registration activity, Supabase fixes the audience, admission mode and fee. Capacity cannot fall below occupied places. Historical activity is checked by Supabase, not inferred from current participant lists.</p></details><label>Revision reason (required)<textarea required maxLength={2000} value={reason} onChange={e => setReason(e.target.value)} /></label>{editor.version !== current.lifecycle.version && <p role="alert">This editor is based on an older version. Reload and reopen it before submitting.</p>}
       </section>}
     </>}
-    {editor && !administrator && !revoked && !read?.error && (!current || current.caps.can_edit_arrangements) && <div hidden={!arrangements || !current || !current.caps.can_edit_arrangements || blocked}>
+    {editor && !administrator && !revoked && !read?.error && (!current || current.caps?.can_edit_arrangements) && <div hidden={!arrangements || !current || !current.caps?.can_edit_arrangements || blocked}>
       <EventPhotoEditor onDirty={()=>setRevisionDirty(true)} published planId={editor.planId} prepare={preparePhotos} disabled={disabled || !current || editor.version !== current.lifecycle.version} revalidating={!current} />
     </div>}
     {current && <>
-      {arrangements && editor && !administrator && current.caps.can_edit_arrangements && <section>
+      {arrangements && editor && !administrator && current.caps?.can_edit_arrangements && <section>
         <ArrangementForm publishedRevision fields={editor.fields} change={fields => {setRevisionDirty(true);setEditor({ ...editor, fields })}} venues={venues?.data?.slice(0, eventPageSize) ?? []} busy={disabled || editor.version !== current.lifecycle.version} cancel={() => { if((revisionDirty || reason.trim())&&!discardPlanningDraft())return;setEditor(null); setReason('');setRevisionDirty(false) }} save={() => {
           if (!reason.trim() || reason.trim().length > 2000) { setError('A revision reason of 1–2,000 characters is required.'); return }
           const snapshot = editor
           // Freeze the validated media preparation context before native confirmation can trigger focus reloads.
           const prepareMedia=preparePhotos.current
           if (!window.confirm('Submit this full immutable revision? Supabase determines whether it activates or waits for administrator approval. Existing bookings remain effective until approval. Confirmed registrations are preserved.')) return
-          void run(async signal => { const latest = await fresh(snapshot.version, signal); if (!latest.caps.can_edit_arrangements) throw { code: 'PT422' }; if(!prepareMedia)throw photoFailure('preparation',{code:'PHOTO_NOT_READY'});const imageIds = await prepareMedia(); if (signal.aborted) throw { code: '42501' }; const result = await reviseEvent(event, snapshot.version, { ...arrangementInput(snapshot.fields), ...(imageIds ? { imageIds } : {}) }, reason.trim()); return result.status === 'applied' ? 'Supabase confirmed activation of the revised arrangements.' : latest.lifecycle.venue_reclaimed ? 'Replacement submitted for university review. The Event remains frozen.' : 'Supabase confirmed a pending administrator revision. Current arrangements and reservation remain effective.' })
+          void run(async signal => { const latest = await fresh(snapshot.version, signal); if (!latest.caps?.can_edit_arrangements) throw { code: 'PT422' }; if(!prepareMedia)throw photoFailure('preparation',{code:'PHOTO_NOT_READY'});const imageIds = await prepareMedia(); if (signal.aborted) throw { code: '42501' }; const result = await reviseEvent(event, snapshot.version, { ...arrangementInput(snapshot.fields), ...(imageIds ? { imageIds } : {}) }, reason.trim()); return result.status === 'applied' ? 'Supabase confirmed activation of the revised arrangements.' : latest.lifecycle.venue_reclaimed ? 'Replacement submitted for university review. The Event remains frozen.' : 'Supabase confirmed a pending administrator revision. Current arrangements and reservation remain effective.' })
         }} />
         {editor.fields.campusKind === 'on_campus' && <>{venues?.error && <p role="alert">{venues.error}</p>}<CompactPages label="Event page navigation" page={venuePage} more={(venues?.data?.length ?? 0) > eventPageSize} busy={!venues || busy} change={setVenuePage} /></>}
       </section>}

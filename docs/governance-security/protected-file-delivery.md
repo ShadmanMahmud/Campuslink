@@ -14,6 +14,18 @@ The disposable rehearsal passed protected delivery, old authenticated-path denia
 
 ## Hosted rollout checklist
 
+### Current hosted checkpoint
+
+Migration `20261214003000` and the `protected-file` worker from `6d6af62ac985813978282dfd3650a83cba17a355` are installed. The upload and direct-download policies in `20261214003100` are still pending. Strict administrator separation is off and the local frontend rollout flag is still off.
+
+The fresh matched capture has seven private buckets and 15 objects. The internal Docker drill restored stable Auth and application data, verified row counts across 104 tables, and checked the exact object bytes, bucket metadata and original ownership. The restored catalog matched the hosted Storage policy fingerprint and Marketplace seller RPC grants. Both hosted cleanup schedules were restored. Recovery artifacts and the rollout ledger remain in operator-only storage.
+
+Authenticated hosted reads returned decodable, no-store images from `club-avatars`, `club-covers`, `marketplace-images`, `club-post-images` and `club-event-images`. An unauthenticated repeat was denied. The same dedicated student token returned HTTP 200 before suspension, 404 without bytes during suspension, and 200 after reinstatement through the worker. The warmed legacy Club cover URL still returned 200 during the suspension. The dedicated account was reinstated.
+
+Before applying migration 031, verify the student-avatar owner and unrelated perspectives, use a dedicated paid membership fixture for the empty proof bucket, and finish the enabled-frontend display and standard upload checks. Verify legacy authenticated cache drain and any prior bearer URLs separately. No hosted signing key was revoked and no existing object was deleted.
+
+### Execution order
+
 1. Verify the current recovery point and establish the approved release window. Apply only `20261214003000_protected_file_authorization.sql`. Confirm authenticated-only EXECUTE and positive and negative authorization through actual test sessions.
 2. Deploy the `protected-file` Edge Function using the project's supported Edge Function deployment mechanism. The function performs its own Auth and database checks. Verify gateway authentication and CORS with the actual hosted auth signing configuration and loopback frontend. Verify private, no-store responses on success and denial, no CDN hit for a repeated request, and confirm no tokens, paths, or image bodies are printed to shared logs.
 3. Serve the frontend with `VITE_PROTECTED_FILE_DELIVERY=true`. Verify each affected asset type, standard upload, and authorized Event and post cleanup before closing the old path. The flag is off by default for release ordering. Once on, the frontend never retries through direct Storage. Refresh old app builds during the window.
